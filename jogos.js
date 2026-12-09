@@ -451,11 +451,87 @@ const CAPA_LABIRINTO = `
   <text x="24" y="104" font-family="Arial Black,Arial,sans-serif" font-size="40" font-weight="900" fill="#ffd166" stroke="#1a1238" stroke-width="3">MALUCO</text>
 </svg>`;
 
+const CAPA_CHOCOLATE = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="oc-pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6e6"/><stop offset="1" stop-color="#f3a3c4"/></linearGradient>
+    <linearGradient id="oc-ch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a4224"/><stop offset="1" stop-color="#3d1d0e"/></linearGradient>
+    <radialGradient id="oc-vi" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a0018" stop-opacity=".75"/></radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#oc-pa)"/>
+  <g stroke="#e889b2" stroke-width="2" opacity=".7">
+    <path d="M0 250H640M0 290H640M0 330H640"/>
+    <path d="M60 250V290M180 250V290M300 250V290M420 250V290M540 250V290M120 290V330M240 290V330M360 290V330M480 290V330M600 290V330"/>
+  </g>
+  <rect x="0" y="236" width="640" height="14" fill="#d4588f"/>
+  <g transform="translate(455 70) rotate(12)">
+    <rect x="0" y="0" width="140" height="190" rx="10" fill="url(#oc-ch)" stroke="#2a1208" stroke-width="4"/>
+    <g fill="#8d5230" stroke="#2a1208" stroke-width="2"><rect x="12" y="12" width="52" height="46" rx="6"/><rect x="76" y="12" width="52" height="46" rx="6"/><rect x="12" y="70" width="52" height="46" rx="6"/><rect x="76" y="70" width="52" height="46" rx="6"/><rect x="12" y="128" width="52" height="46" rx="6"/><rect x="76" y="128" width="52" height="46" rx="6"/></g>
+    <rect x="-8" y="110" width="156" height="90" fill="#e34487" stroke="#7a0f3d" stroke-width="3"/>
+    <text x="70" y="165" text-anchor="middle" font-family="Comic Sans MS,Arial,sans-serif" font-size="30" font-weight="900" fill="#fff">13</text>
+  </g>
+  <g transform="translate(470 230)" fill="#3d1d0e"><circle cx="0" cy="0" r="5"/><circle cx="-20" cy="18" r="4"/><circle cx="30" cy="40" r="6"/></g>
+  <text x="36" y="104" font-family="Comic Sans MS,Arial Black,Arial,sans-serif" font-size="54" font-weight="900" fill="#c2185b" stroke="#fff" stroke-width="5" paint-order="stroke">Odio el</text>
+  <text x="36" y="170" font-family="Comic Sans MS,Arial Black,Arial,sans-serif" font-size="58" font-weight="900" fill="#5a2a12" stroke="#fff" stroke-width="5" paint-order="stroke">chocolate</text>
+  <text x="40" y="212" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#7a0f3d">mod de Baldi's Basics · por Wantho</text>
+  <rect width="640" height="360" fill="url(#oc-vi)"/>
+</svg>`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.29.0";
+window.ARCADIA_VERSAO = "1.30.0";
 
 window.JOGOS = [
+  {
+    // Mod de fã feito por Wantho. NÃO é um jogo original da Arcádia: está aqui só
+    // para ser jogado e divulgado. A Arcádia fez só a página e os controles de toque.
+    id: "odio-el-chocolate",
+    versao: "1.0.0",
+    atualizadoEm: "2026-12-09",
+    nome: "Odio el chocolate",
+    genero: "Terror",
+    subgenero: "Mod de Baldi's Basics",
+    corGenero: "#e34487",
+    tags: ["Mod", "Baldi's Basics", "Primeira pessoa", "3D", "Sustos", "Single-player", "Celular"],
+    criadoEm: "2026-12-09",
+    lancadoEm: "2026-12-09T02:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Wantho (mod de fã · não é da Arcádia)",
+    duracao: "10–20 min",
+    classificacao: "10+",
+    finais: 1,
+    caminho: "jogos/odio-el-chocolate/index.html",
+    capa: CAPA_CHOCOLATE,
+    sinopse:
+      "Mod de fã de Baldi's Basics feito por Wantho, não pela Arcádia. Ache as 13 barras de chocolate pela escola e fuja antes que te peguem.",
+    descricao: [
+      "Atenção: este jogo NÃO é da Arcádia. Odio el chocolate (\"odeio chocolate\") é um mod de fã de Baldi's Basics criado por Wantho. Ele está aqui só para ser jogado e divulgado. Se gostar, siga a Wantho no itch.io (wantho.itch.io), onde está a versão original para Windows e Android.",
+      "No modo principal você precisa achar 13 chocolates espalhados pela escola e depois achar a saída, sem deixar o stamina acabar e sem ser pego. O modo Low Cortisol é o mais fácil e é o recomendado para a primeira vez. Depois dá para tentar o modo Baltazar e o Triple Trouble, que é bem mais difícil.",
+      "A versão que roda no navegador foi feita por fãs (odioelchocolate.net). A Arcádia só colocou o jogo aqui e adicionou os controles de toque para dar para jogar no celular."
+    ],
+    mecanicas: [
+      "13 chocolates para achar e uma saída para encontrar",
+      "Quatro modos: Main, Low Cortisol (mais fácil), Baltazar e Triple Trouble (difícil)",
+      "Barra de stamina para correr e três espaços de item",
+      "Inimigos que te perseguem pela escola, com sustos e sons altos"
+    ],
+    controles: [
+      ["W A S D", "Andar"],
+      ["Mouse", "Olhar (clique no jogo para prender o mouse)"],
+      ["Clique", "Pegar chocolate / abrir porta"],
+      ["Botão direito", "Usar item"],
+      ["Rodinha", "Trocar de item"],
+      ["Shift", "Correr"],
+      ["Espaço", "Olhar para trás"],
+      ["Esc", "Pausar"],
+      ["Celular", "Joystick à esquerda, arraste para olhar, toque para pegar, botões à direita"]
+    ],
+    avisos: "Sustos, luzes piscando e sons altos. Na primeira vez o jogo baixa uns 110 MB. Não é um jogo da Arcádia: é um mod de fã feito por Wantho.",
+    tecnologia: [
+      "Feito por Wantho na Unity, como mod de Baldi's Basics (o jogo original é da Basically Games)",
+      "Versão para navegador (Unity WebGL) feita por fãs, de odioelchocolate.net",
+      "Controles de toque da Arcádia: o joystick, o arrastar e os botões viram teclado e mouse para o jogo"
+    ]
+  },
   {
     id: "labirinto-maluco",
     versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)

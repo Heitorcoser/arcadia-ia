@@ -41,6 +41,8 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
+    // jogos Unity (pasta Build/, ~110 MB) ficam fora da cópia offline: estourariam o espaço do celular
+    if (/\/Build\//.test(u.pathname)) return;
     if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?|mp3|ogg|wav)$/i.test(u.pathname)) e.respondWith(copiaPrimeiro(req));
     else e.respondWith(redePrimeiro(req));
   } else if (CDNS.test(req.url)) e.respondWith(copiaPrimeiro(req));

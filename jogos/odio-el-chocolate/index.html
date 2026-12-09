@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Odio el chocolate (mod de Wantho)</title>
+<!--
+  Odio el chocolate — mod de fã de Baldi's Basics feito por Wantho.
+  NÃO é um jogo original da Arcádia: está aqui só para ser jogado e divulgado.
+  Original (Windows): https://wantho.itch.io/odio-el-chocolate
+  A versão de navegador (WebGL) em Build/ veio do port feito por fãs em
+  https://odioelchocolate.net. O que é da Arcádia é só esta página: o
+  carregador e os controles de toque para celular.
+-->
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151515;color:#fff;font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+  #game{position:fixed;left:50%;top:50%;width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));transform:translate(-50%,-50%)}
+  canvas{display:block;width:100%;height:100%;outline:none}
+  #loading{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#171717;padding:24px}
+  #loading h1{margin:0;font-size:clamp(20px,4vw,34px);color:#f06aa4}
+  #loading small{opacity:.7;max-width:420px;line-height:1.4}
+  progress{width:min(70vw,320px);accent-color:#e34487;justify-self:center}
+  #erro{position:fixed;inset:20px;overflow:auto;background:#370e16;padding:20px;z-index:30;white-space:pre-wrap;border-radius:12px}
+  [hidden]{display:none!important}
+
+  /* ---------- controles de toque (só aparecem em celular/tablet) ---------- */
+  #toque{position:fixed;inset:0;z-index:10;display:none}
+  #toque.on{display:block}
+  #joy{position:absolute;width:128px;height:128px;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:rgba(227,68,135,.18);display:none;transform:translate(-50%,-50%);pointer-events:none}
+  #joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.55)}
+  /* no celular o jogo encolhe um pouco para sobrar uma faixa de cada lado:
+     os botões ficam na faixa da direita e não tampam os menus do jogo */
+  body.toque #game{--faixa:78px;width:min(calc(100vw - 2 * var(--faixa)),calc(100vh * 16 / 9));height:min(100vh,calc((100vw - 2 * var(--faixa)) * 9 / 16))}
+  #dica-joy{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:2px dashed rgba(255,255,255,.3);display:grid;place-items:center;font-size:10px;line-height:1.1;color:rgba(255,255,255,.6);text-align:center;pointer-events:none}
+  #botoes{position:absolute;right:max(8px,env(safe-area-inset-right));top:0;bottom:0;width:62px;display:flex;flex-direction:column;justify-content:center;gap:clamp(4px,1.6vh,10px)}
+  #botoes button,#topo button{appearance:none;border:2px solid rgba(255,255,255,.45);background:rgba(30,30,30,.6);color:#fff;border-radius:50%;width:min(58px,15vh);height:min(58px,15vh);font:700 10px/1.05 system-ui,sans-serif;display:grid;place-items:center;padding:0;margin:0 auto}
+  #botoes button b{display:block;font-size:18px;line-height:1}
+  #botoes button.ativo,#topo button.ativo{background:rgba(227,68,135,.75);border-color:#fff}
+  #topo{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
+  #topo button{width:46px;height:46px;font-size:18px}
+  #girar{position:fixed;inset:0;z-index:20;display:none;place-content:center;gap:12px;text-align:center;background:#151515;padding:24px;font-size:18px}
+  #girar b{font-size:48px}
+  @media (orientation:portrait){ body.toque #girar{display:grid} }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="unity-canvas" width="1366" height="768" tabindex="0" aria-label="Odio el chocolate"></canvas>
+  <div id="loading">
+    <h1>Odio el chocolate</h1>
+    <progress max="1" value="0"></progress>
+    <p>Carregando… 0%</p>
+    <small>Mod de fã de Baldi's Basics feito por <b>Wantho</b>. Não é um jogo original da Arcádia.<br>Na primeira vez baixa uns 110 MB, então pode demorar.</small>
+  </div>
+</div>
+
+<div id="toque" aria-hidden="true">
+  <div id="dica-joy">andar</div>
+  <div id="joy"><i></i></div>
+  <div id="topo">
+    <button id="b-pausa" title="Pausar (Esc)">⏸</button>
+  </div>
+  <div id="botoes">
+    <button id="b-pegar" title="Pegar / abrir (clique)"><span><b>●</b>pegar</span></button>
+    <button id="b-item" title="Usar item (botão direito)"><span><b>✋</b>usar</span></button>
+    <button id="b-trocar" title="Trocar item (rodinha)"><span><b>⇄</b>item</span></button>
+    <button id="b-atras" title="Olhar para trás (Espaço)"><span><b>↩</b>atrás</span></button>
+    <button id="b-correr" title="Correr (Shift)"><span><b>»</b>correr</span></button>
+  </div>
+</div>
+<div id="girar"><b>⟳</b>Gire o celular para jogar deitado.</div>
+
+<pre id="erro" hidden></pre>
+
+<script>
+'use strict';
+const ID = 'odio-el-chocolate';
+const avisar = (evento, extra = {}) => { try { parent.postMessage({ fonte: 'arcadia-jogo', id: ID, evento, ...extra }, '*'); } catch (e) {} };
+const $ = s => document.querySelector(s);
+const canvas = $('#unity-canvas');
+function mostrarErro(msg) { const e = $('#erro'); e.textContent = 'Não deu para abrir o jogo:\n\n' + msg; e.hidden = false; }
+window.alert = mostrarErro;
+
+// ---------- carregar o Unity ----------
+const V = '1-web';
+const loader = document.createElement('script');
+loader.src = 'Build/web.loader.js?v=' + V;
+loader.onerror = () => mostrarErro('O player WebGL não carregou. Confira sua internet e tente de novo.');
+loader.onload = () => createUnityInstance(canvas, {
+  dataUrl: 'Build/web.data?v=' + V,
+  frameworkUrl: 'Build/web.framework.js?v=' + V,
+  codeUrl: 'Build/web.wasm?v=' + V,
+  streamingAssetsUrl: 'StreamingAssets',
+  companyName: 'Wantho',
+  productName: 'Odio el chocolate',
+  productVersion: '1-web',
+  devicePixelRatio: Math.min(devicePixelRatio || 1, 1.5),
+  showBanner: (m, tipo) => { if (tipo === 'error') mostrarErro(m); else console.warn(m); }
+}, p => {
+  $('progress').value = p;
+  $('#loading p').textContent = 'Carregando… ' + Math.round(p * 100) + '%';
+}).then(inst => {
+  window.unityInstance = inst;
+  $('#loading').hidden = true;
+  canvas.focus();
+  if (TOQUE) $('#toque').classList.add('on');
+}).catch(e => mostrarErro(String(e && e.message || e)));
+document.body.appendChild(loader);
+canvas.addEventListener('pointerdown', () => canvas.focus());
+
+// ---------- controles de toque ----------
+// O jogo só entende teclado e mouse. No celular, cada toque vira um evento de
+// teclado/mouse "de mentira" que é entregue ao canvas do Unity:
+//   joystick (metade esquerda) → W A S D
+//   arrastar (resto da tela)   → mover o mouse (girar a câmera)
+//   tocar rápido               → clique esquerdo (pegar, abrir porta, menus)
+//   botões                     → Shift, Espaço, botão direito, rodinha, Esc
+const TOQUE = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('toque');
+const SENS = 1.2; // quanto a câmera gira por pixel arrastado
+
+const TECLAS = {
+  w: { key: 'w', code: 'KeyW', keyCode: 87 }, a: { key: 'a', code: 'KeyA', keyCode: 65 },
+  s: { key: 's', code: 'KeyS', keyCode: 83 }, d: { key: 'd', code: 'KeyD', keyCode: 68 },
+  shift: { key: 'Shift', code: 'ShiftLeft', keyCode: 16, location: 1 },
+  espaco: { key: ' ', code: 'Space', keyCode: 32 },
+  esc: { key: 'Escape', code: 'Escape', keyCode: 27 }
+};
+const apertadas = new Set();
+function tecla(nome, desce) {
+  if (desce === apertadas.has(nome)) return;
+  desce ? apertadas.add(nome) : apertadas.delete(nome);
+  const t = TECLAS[nome];
+  const e = new KeyboardEvent(desce ? 'keydown' : 'keyup', { key: t.key, code: t.code, location: t.location || 0, shiftKey: nome === 'shift' ? desce : apertadas.has('shift'), bubbles: true, cancelable: true });
+  Object.defineProperty(e, 'keyCode', { get: () => t.keyCode });
+  Object.defineProperty(e, 'which', { get: () => t.keyCode });
+  canvas.dispatchEvent(e);
+}
+
+// posição do "mouse" falso: fica sempre dentro do canvas
+const mouse = { x: 0, y: 0 };
+function centro() { const r = canvas.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+function dentro(x, y) { const r = canvas.getBoundingClientRect(); return { x: Math.min(r.right - 1, Math.max(r.left, x)), y: Math.min(r.bottom - 1, Math.max(r.top, y)) }; }
+function evMouse(tipo, x, y, extra = {}) {
+  const e = new MouseEvent(tipo, { clientX: x, clientY: y, screenX: x, screenY: y, bubbles: true, cancelable: true, view: window, ...extra });
+  canvas.dispatchEvent(e);
+}
+function moverMouse(dx, dy, x, y) {
+  const p = dentro(x, y); mouse.x = p.x; mouse.y = p.y;
+  evMouse('mousemove', p.x, p.y, { movementX: Math.round(dx), movementY: Math.round(dy) });
+}
+function clicar(x, y, botao = 0) {
+  const p = dentro(x, y);
+  evMouse('mousemove', p.x, p.y, { movementX: 0, movementY: 0 });
+  evMouse('mousedown', p.x, p.y, { button: botao, buttons: botao === 2 ? 2 : 1 });
+  setTimeout(() => evMouse('mouseup', p.x, p.y, { button: botao, buttons: 0 }), 70);
+}
+
+if (TOQUE) {
+  document.body.classList.add('toque');
+  const camada = $('#toque');
+  const joy = { id: null, x: 0, y: 0, t: 0, moveu: false };
+  const olhar = new Map(); // identifier → {x, y, x0, y0, t}
+
+  function joyDirecao(dx, dy) {
+    const m = 50, lim = 0.35;
+    const nx = dx / m, ny = dy / m;
+    tecla('w', ny < -lim); tecla('s', ny > lim);
+    tecla('a', nx < -lim); tecla('d', nx > lim);
+  }
+
+  camada.addEventListener('touchstart', e => {
+    if (e.target.closest('button')) return; // botões têm o próprio tratamento
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (joy.id === null && t.clientX < innerWidth * 0.42) {
+        Object.assign(joy, { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), moveu: false });
+        const j = $('#joy'); j.style.display = 'block'; j.style.left = joy.x + 'px'; j.style.top = joy.y + 'px';
+        $('#dica-joy').hidden = true;
+        continue;
+      }
+      olhar.set(t.identifier, { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t: performance.now() });
+    }
+  }, { passive: false });
+
+  camada.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joy.id) {
+        let dx = t.clientX - joy.x, dy = t.clientY - joy.y;
+        const d = Math.hypot(dx, dy), m = 50;
+        if (d > 10) joy.moveu = true;
+        if (d > m) { dx = dx / d * m; dy = dy / d * m; }
+        $('#joy i').style.transform = `translate(${dx}px,${dy}px)`;
+        joyDirecao(dx, dy);
+        continue;
+      }
+      const o = olhar.get(t.identifier); if (!o) continue;
+      const dx = t.clientX - o.x, dy = t.clientY - o.y;
+      o.x = t.clientX; o.y = t.clientY;
+      moverMouse(dx * SENS, dy * SENS, t.clientX, t.clientY);
+    }
+  }, { passive: false });
+
+  function fim(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joy.id) {
+        // toque rápido sem arrastar no lado esquerdo também é um clique (menus)
+        if (!joy.moveu && performance.now() - joy.t < 300) clicar(joy.x, joy.y);
+        joy.id = null; joyDirecao(0, 0);
+        $('#joy').style.display = 'none'; $('#joy i').style.transform = '';
+        continue;
+      }
+      const o = olhar.get(t.identifier); if (!o) continue;
+      olhar.delete(t.identifier);
+      if (Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 12 && performance.now() - o.t < 350) clicar(o.x0, o.y0);
+    }
+  }
+  camada.addEventListener('touchend', e => { if (!e.target.closest('button')) e.preventDefault(); fim(e); }, { passive: false });
+  camada.addEventListener('touchcancel', fim);
+
+  // botões: segurar (correr, olhar para trás) ou tocar (pegar, usar item, trocar, pausar)
+  function segurar(id, nome) {
+    const b = $(id);
+    b.addEventListener('touchstart', e => { e.preventDefault(); b.classList.add('ativo'); tecla(nome, true); }, { passive: false });
+    const solta = e => { e.preventDefault(); b.classList.remove('ativo'); tecla(nome, false); };
+    b.addEventListener('touchend', solta, { passive: false });
+    b.addEventListener('touchcancel', solta, { passive: false });
+  }
+  function tocar(id, acao) {
+    const b = $(id);
+    b.addEventListener('touchstart', e => { e.preventDefault(); b.classList.add('ativo'); acao(); }, { passive: false });
+    const solta = e => { e.preventDefault(); b.classList.remove('ativo'); };
+    b.addEventListener('touchend', solta, { passive: false });
+    b.addEventListener('touchcancel', solta, { passive: false });
+  }
+  segurar('#b-correr', 'shift');
+  segurar('#b-atras', 'espaco');
+  tocar('#b-pegar', () => { const c = centro(); clicar(c.x, c.y, 0); });
+  tocar('#b-item', () => { const c = centro(); clicar(c.x, c.y, 2); });
+  tocar('#b-trocar', () => { const c = centro(); canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, deltaMode: 0, clientX: c.x, clientY: c.y, bubbles: true, cancelable: true })); });
+  tocar('#b-pausa', () => { tecla('esc', true); setTimeout(() => tecla('esc', false), 80); });
+
+  // se o app for para segundo plano, solta tudo para o personagem não ficar andando sozinho
+  document.addEventListener('visibilitychange', () => { if (document.hidden) for (const n of [...apertadas]) tecla(n, false); });
+}
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
