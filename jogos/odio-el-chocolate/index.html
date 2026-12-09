@@ -42,6 +42,10 @@
   #girar{position:fixed;inset:0;z-index:20;display:none;place-content:center;gap:12px;text-align:center;background:#151515;padding:24px;font-size:18px}
   #girar b{font-size:48px}
   @media (orientation:portrait){ body.toque #girar{display:grid} }
+  /* botão de qualidade: no PC fica no canto de baixo à direita; no celular, na faixa da esquerda */
+  #b-qual{position:fixed;z-index:15;right:8px;bottom:8px;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(20,20,20,.55);color:#fff;border-radius:8px;padding:5px 8px;font:700 11px system-ui,sans-serif;opacity:.6;cursor:pointer}
+  #b-qual:hover{opacity:1}
+  body.toque #b-qual{right:auto;bottom:auto;left:max(8px,env(safe-area-inset-left));top:max(66px,calc(env(safe-area-inset-top) + 56px));width:62px;padding:6px 2px;border-radius:10px;font-size:10px;line-height:1.15;opacity:.85;border-width:2px}
 </style>
 </head>
 <body>
@@ -70,6 +74,7 @@
   </div>
 </div>
 <div id="girar"><b>⟳</b>Gire o celular para jogar deitado.</div>
+<button id="b-qual" hidden title="Qualidade da imagem: mais baixa = menos travado">⚙ Qualidade</button>
 
 <pre id="erro" hidden></pre>
 
@@ -95,7 +100,7 @@ loader.onload = () => createUnityInstance(canvas, {
   companyName: 'Wantho',
   productName: 'Odio el chocolate',
   productVersion: '1-web',
-  devicePixelRatio: Math.min(devicePixelRatio || 1, 1.5),
+  devicePixelRatio: escala(),
   showBanner: (m, tipo) => { if (tipo === 'error') mostrarErro(m); else console.warn(m); }
 }, p => {
   $('progress').value = p;
@@ -105,6 +110,8 @@ loader.onload = () => createUnityInstance(canvas, {
   $('#loading').hidden = true;
   canvas.focus();
   if (TOQUE) $('#toque').classList.add('on');
+  $('#b-qual').hidden = false;
+  aplicarQualidade();
 }).catch(e => mostrarErro(String(e && e.message || e)));
 document.body.appendChild(loader);
 canvas.addEventListener('pointerdown', () => canvas.focus());
@@ -118,6 +125,42 @@ canvas.addEventListener('pointerdown', () => canvas.focus());
 //   botões                     → Shift, Espaço, botão direito, rodinha, Esc
 const TOQUE = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('toque');
 const SENS = 1.2; // quanto a câmera gira por pixel arrastado
+
+// ---------- qualidade (resolução interna) ----------
+// Esta versão de navegador é um "Development Build" do Unity, que já é mais
+// pesado. O que mais pesa é o tamanho da imagem desenhada: aqui o jogo desenha
+// numa resolução menor (até N linhas de altura) e o navegador estica na tela.
+// O Unity lê Module.devicePixelRatio a cada redimensionamento, e os cliques e
+// toques continuam no lugar certo.
+const QUALIDADES = [
+  { nome: 'Baixa', altura: 360 },
+  { nome: 'Média', altura: 540 },
+  { nome: 'Alta', altura: 720 },
+  { nome: 'Máxima', altura: Infinity }
+];
+let qual = TOQUE ? 0 : 1;
+try { const q = localStorage.getItem('odio-qualidade'); if (q !== null && QUALIDADES[+q]) qual = +q; } catch (e) {}
+function escala() {
+  const h = canvas.clientHeight || innerHeight;
+  return Math.max(0.2, Math.min(devicePixelRatio || 1, 1.5, QUALIDADES[qual].altura / h));
+}
+let mudando = false;
+function aplicarQualidade() {
+  $('#b-qual').textContent = '⚙ ' + QUALIDADES[qual].nome;
+  if (!window.unityInstance) return;
+  const e = escala();
+  if (Math.abs((unityInstance.Module.devicePixelRatio || 0) - e) < 0.005) return;
+  unityInstance.Module.devicePixelRatio = e;
+  mudando = true; window.dispatchEvent(new Event('resize')); mudando = false;
+}
+addEventListener('resize', () => { if (!mudando) requestAnimationFrame(aplicarQualidade); });
+$('#b-qual').addEventListener('click', () => {
+  qual = (qual + 1) % QUALIDADES.length;
+  try { localStorage.setItem('odio-qualidade', qual); } catch (e) {}
+  aplicarQualidade();
+  canvas.focus();
+});
+aplicarQualidade();
 
 const TECLAS = {
   w: { key: 'w', code: 'KeyW', keyCode: 87 }, a: { key: 'a', code: 'KeyA', keyCode: 65 },

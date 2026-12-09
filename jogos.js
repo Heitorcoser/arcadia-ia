@@ -479,15 +479,16 @@ const CAPA_CHOCOLATE = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.30.1";
+window.ARCADIA_VERSAO = "1.30.2";
 
 window.JOGOS = [
   {
     // Mod de fã feito por Wantho. NÃO é um jogo original da Arcádia: está aqui só
     // para ser jogado e divulgado. A Arcádia fez só a página e os controles de toque.
     id: "odio-el-chocolate",
-    versao: "1.0.1",
+    versao: "1.0.2",
     atualizadoEm: "2026-12-09",
+    novidades: "Menos travado: o jogo agora desenha numa resolução menor e tem um botão ⚙ de qualidade (Baixa, Média, Alta e Máxima). No celular começa em Baixa.",
     nome: "Odio el chocolate",
     genero: "Terror",
     subgenero: "Mod de Baldi's Basics",
@@ -523,6 +524,7 @@ window.JOGOS = [
       ["Shift", "Correr"],
       ["Espaço", "Olhar para trás"],
       ["Esc", "Pausar"],
+      ["⚙ (canto)", "Qualidade: se travar, deixe em Baixa"],
       ["Celular", "Joystick à esquerda, arraste para olhar, toque para pegar, botões à direita"]
     ],
     avisos: "Sustos, luzes piscando e sons altos. Na primeira vez o jogo baixa uns 45 MB. Não é um jogo da Arcádia: é um mod de fã feito por Wantho.",
