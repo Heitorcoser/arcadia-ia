@@ -13,11 +13,15 @@
 /* Versão e cache: o navegador e o app guardam esta página por um tempo (até ~10 min no GitHub Pages).
    Ao abrir, pergunta ao servidor (sem cache) a versão atual e, se esta página for velha, recarrega
    com ?v=versão para pegar os arquivos novos. Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.29.0";
+window.VERSAO_STUDIO = "1.31.0";
 (function () {
+  // A moldura do jogo (?embed=1) recebe o jogo pronto da página de fora: recarregar ela só reinicia o
+  // jogo no meio (tela piscando). Ela também roda isolada, sem sessionStorage, então a trava abaixo
+  // nunca funcionaria ali e o jogo podia reiniciar várias vezes ao entrar.
+  if (new URLSearchParams(location.search).has("embed")) return;
   fetch("../versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || ""); let tentou = "";
-    try { tentou = sessionStorage.getItem("arcadia.recarregou.jogar") || ""; } catch (e) {}
+    try { tentou = sessionStorage.getItem("arcadia.recarregou.jogar") || ""; } catch (e) { return; } // sem trava, não recarrega
     if (!v || v === window.VERSAO_STUDIO || tentou === v) return;
     try { sessionStorage.setItem("arcadia.recarregou.jogar", v); } catch (e) {}
     const q = new URLSearchParams(location.search); q.set("v", v);
@@ -61,12 +65,12 @@ window.VERSAO_STUDIO = "1.29.0";
 <div id="erro"></div>
 <div id="barra"><span>🎮</span><b id="titulo"></b><span id="autor" style="color:#9aa3b8"></span><a href="../index.html">Arcádia IA ↗</a></div>
 <iframe id="moldura" sandbox="allow-scripts allow-pointer-lock allow-popups" allow="autoplay; fullscreen; gamepad"></iframe>
-<script src="nucleo.js?v=1.29.0"></script>
-<script src="avatar.js?v=1.29.0"></script>
-<script src="motor.js?v=1.29.0"></script>
-<script src="rede.js?v=1.29.0"></script>
+<script src="nucleo.js?v=1.31.0"></script>
+<script src="avatar.js?v=1.31.0"></script>
+<script src="motor.js?v=1.31.0"></script>
+<script src="rede.js?v=1.31.0"></script>
 <script src="../salas-publicas.js?v=1"></script>
-<script src="../conta.js?v=1.29.0"></script>
+<script src="../conta.js?v=1.31.0"></script>
 <script>
 (function () {
   const params = new URLSearchParams(location.search);
