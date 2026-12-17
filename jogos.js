@@ -477,11 +477,87 @@ const CAPA_CHOCOLATE = `
   <rect width="640" height="360" fill="url(#oc-vi)"/>
 </svg>`;
 
+const CAPA_FUNIL = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="ff-ceu" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#7fb85a"/><stop offset="1" stop-color="#2f5a27"/></radialGradient>
+    <radialGradient id="ff-vi" cx="50%" cy="50%" r="72%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0d1220" stop-opacity=".85"/></radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ff-ceu)"/>
+  <g fill="#5c9a3c" opacity=".6"><rect x="0" y="0" width="200" height="140"/><rect x="430" y="210" width="210" height="150"/></g>
+  <path d="M0 250 L640 210" stroke="#8a8f96" stroke-width="22"/>
+  <path d="M0 250 L640 210" stroke="#f2c230" stroke-width="2" stroke-dasharray="16 14"/>
+  <g transform="translate(70 70)"><rect x="-22" y="-18" width="44" height="36" fill="#b8322b"/><polygon points="-26,-18 0,-34 26,-18" fill="#7a1f1a"/></g>
+  <g transform="translate(560 120)"><rect x="-18" y="-14" width="36" height="28" fill="#c45c41"/><polygon points="-22,-14 0,-28 22,-14" fill="#a5462f"/></g>
+  <g fill="#fff"><circle cx="150" cy="300" r="5"/><circle cx="168" cy="312" r="5"/></g>
+  <g transform="translate(110 200) rotate(-8)"><rect x="-14" y="-8" width="28" height="16" rx="4" fill="#f4f1ea"/><circle cx="-6" cy="-2" r="3" fill="#2b2b2b"/></g>
+  <g transform="translate(520 290)"><circle r="7" fill="#5ec8ff"/><circle r="22" fill="none" stroke="#5ec8ff" stroke-width="3" opacity=".6"/><circle r="40" fill="none" stroke="#5ec8ff" stroke-width="2" opacity=".3"/></g>
+  <g transform="translate(320 190)">
+    <ellipse cx="0" cy="0" rx="110" ry="96" fill="#1d2433" opacity=".22"/>
+    <ellipse cx="0" cy="0" rx="92" ry="80" fill="#cfd6e2" opacity=".55"/>
+    <ellipse cx="0" cy="0" rx="70" ry="60" fill="#9aa6ba" opacity=".75"/>
+    <ellipse cx="0" cy="0" rx="46" ry="40" fill="#6b7891"/>
+    <ellipse cx="0" cy="0" rx="22" ry="19" fill="#3a4459"/>
+    <g fill="none" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round">
+      <path d="M-80 -20 A80 70 0 0 1 40 -66"/><path d="M70 30 A75 64 0 0 1 -30 62"/><path d="M-50 10 A50 44 0 0 1 20 -40"/>
+    </g>
+    <g transform="translate(58 -48) rotate(40)"><rect x="-9" y="-5" width="18" height="10" rx="3" fill="#d9443a"/></g>
+    <g transform="translate(-70 34) rotate(-30)"><rect x="-8" y="-5" width="16" height="10" rx="2" fill="#f4f1ea"/></g>
+  </g>
+  <rect width="640" height="360" fill="url(#ff-vi)"/>
+  <text x="28" y="330" font-family="Arial Black,Arial,sans-serif" font-size="46" font-weight="900" fill="#ffd23f" stroke="#1d2433" stroke-width="6" paint-order="stroke">FUNIL FAMINTO</text>
+</svg>`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.30.2";
+window.ARCADIA_VERSAO = "1.31.0";
 
 window.JOGOS = [
+  {
+    id: "funil-faminto",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-17",
+    nome: "Funil faminto",
+    genero: "Arcade",
+    subgenero: "Crescer engolindo (você é o tornado)",
+    corGenero: "#ffd23f",
+    tags: ["Arcade", "Tornado", "Visto de cima", "Partidas rápidas", "Single-player", "Celular"],
+    criadoEm: "2026-12-17",
+    lancadoEm: "2026-12-17T12:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Partidas de 1–3 min",
+    classificacao: "Livre",
+    finais: 1,
+    caminho: "jogos/funil-faminto/index.html",
+    capa: CAPA_FUNIL,
+    sinopse:
+      "Você é o tornado. Engula galinhas, vacas, carros, casas e prédios para crescer de F0 até F5 antes que a tempestade perca força, e fuja das antenas azuis que acalmam o vento.",
+    descricao: [
+      "Funil faminto é um arcade rápido, visto de cima, feito para o celular. Você controla um redemoinho no meio do campo e só consegue engolir o que é menor que você. Cada coisa engolida faz o funil crescer e devolve força à tempestade.",
+      "A força cai o tempo todo, e cai mais rápido quanto maior você fica. Por isso não dá para parar: é preciso achar a próxima fazenda, a estrada cheia de carros ou a cidade com prédios antes que o vento acabe.",
+      "Coisas só um pouco maiores que você podem ser arrancadas: encoste e insista. As antenas azuis acalmam o vento e drenam sua força, até o F4, quando você fica grande o bastante para engolir elas também. Chegar ao F5, o Monstro do céu, conclui o jogo."
+    ],
+    mecanicas: [
+      "Seis níveis de tornado, de F0 (Redemoinho) a F5 (Monstro do céu)",
+      "Mais de 15 tipos de presa: grama, galinha, cerca, vaca, carro, árvore, trator, ônibus, casa, silo, celeiro, prédio e mais",
+      "Arrancar coisas um pouco maiores insistindo em cima delas",
+      "Antenas azuis que acalmam o vento; no F4 elas viram comida",
+      "Força que cai com o tempo e volta a cada coisa engolida, com combos",
+      "Mundo gerado na hora: campos, fazendas, florestas e cidades",
+      "Recorde salvo no aparelho"
+    ],
+    controles: [
+      ["Celular", "Arraste o dedo em qualquer lugar da tela para mover o funil"],
+      ["Mouse", "Clique e arraste para mover"],
+      ["WASD / setas", "Mover"],
+      ["Esc ou P", "Pausar"]
+    ],
+    tecnologia: [
+      "Canvas 2D com mundo dividido em pedaços gerados na hora por sementes",
+      "Sons gerados com Web Audio API",
+      "Um arquivo só, sem bibliotecas externas"
+    ]
+  },
   {
     // Mod de fã feito por Wantho. NÃO é um jogo original da Arcádia: está aqui só
     // para ser jogado e divulgado. A Arcádia fez só a página e os controles de toque.

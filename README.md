@@ -37,6 +37,18 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Ladeira Abaixo** | Corrida | Carrinho de rolimã (física) | Corridas de ~1 min |
 | **Zona Quente** | Tiro em primeira pessoa | FPS tático de domínio de pontos | Partidas de até 15 min |
 | **Labirinto Maluco** | Obby | Corrida em labirinto com poderes | Corridas de 4–7 min |
+| **Funil faminto** | Arcade | Crescer engolindo (você é o tornado) | Partidas de 1–3 min |
+
+### Funil faminto
+Arcade rápido para celular, visto de cima: você é o tornado.
+
+- 🌪️ **F0 a F5**: engula grama, galinhas, vacas, carros, casas e prédios para crescer, do Redemoinho ao Monstro do céu
+- 💨 **Força que acaba**: a tempestade enfraquece com o tempo, e cada coisa engolida devolve força
+- 💪 **Arrancar**: coisas um pouco maiores saem se você insistir em cima delas
+- 📡 **Antenas azuis** acalmam o vento; no F4 você engole elas também
+- 🗺️ Mundo gerado na hora (campos, fazendas, florestas e cidades) e recorde salvo no aparelho
+
+**Controles:** arraste o dedo (ou o mouse) para mover · `WASD`/setas movem · `Esc`/`P` pausa
 
 ### Labirinto Maluco
 Corrida até o terraço de um prédio de 10 andares, e cada andar é um labirinto fechado sorteado na hora.
