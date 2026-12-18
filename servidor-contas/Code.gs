@@ -21,6 +21,7 @@ var CONFIG = {
   CRIADORES: ['hdcoser@gmail.com'],
   SELO_CURTIDAS: 1000,               // um jogo com essa quantidade de curtidas dá o selo de verificado ao autor, sozinho
   LIMITE_PUBLICACOES: 60,            // contas comuns (verificados e criadores: sem limite)
+  LIMITE_JOGOS: 5,                   // jogos no ar por conta comum (verificados e criadores: sem limite)
 };
 
 /* ---------------------------- entrada HTTP ---------------------------- */
@@ -157,7 +158,7 @@ function ehCriador(c) { return !!c && CONFIG.CRIADORES.indexOf(String(c.email ||
 function seloDe(c) { if (ehCriador(c)) return 'criador'; return String(c && c.selo || '').indexOf('verificado') === 0 ? 'verificado' : ''; }
 function origemSelo(c) { if (ehCriador(c)) return 'criador'; var s = String(c && c.selo || ''); return s.indexOf('verificado:') === 0 ? s.split(':')[1] : ''; }
 function limitesDe(c) { return seloDe(c) ? { publicacoes: 0, blocos: MAX_BLOCOS_SELO } : { publicacoes: CONFIG.LIMITE_PUBLICACOES, blocos: MAX_BLOCOS }; }
-function limitesTexto(c) { var l = limitesDe(c); return l.publicacoes ? 'até ' + l.publicacoes + ' publicações de até ~2 MB' : 'publicações ilimitadas, até ~20 MB cada'; }
+function limitesTexto(c) { var l = limitesDe(c); return l.publicacoes ? 'até ' + CONFIG.LIMITE_JOGOS + ' jogos e ' + l.publicacoes + ' publicações de até ~2 MB' : 'publicações ilimitadas, até ~20 MB cada'; }
 function mapaSelos() { var m = {}; linhas('Contas').forEach(function (c) { var s = seloDe(c); if (s) m[String(c.email)] = s; }); return m; }
 function registrarAcesso(email, disp, metodo, resultado) {
   inserir('Acessos', { email: email, data: Date.now(), dispositivo: JSON.stringify(disp), metodo: metodo, resultado: resultado });
@@ -553,6 +554,224 @@ function encerrarSessoes(email, exceto) {
   return n;
 }
 
+/* ---------------------------- segurança do conteúdo ----------------------------
+   Para jogos com nudez, gore e outras coisas proibidas não aparecerem para ninguém:
+   1. Ao publicar: nome, descrição e links passam por regras de texto (sites adultos ou de gore,
+      palavras explícitas). Se bater, a publicação é recusada na hora.
+   2. Verificador automático (GitHub Actions, de graça, veja verificador/LEIAME.md): olha as imagens
+      de cada jogo novo (capa, imagens dentro do jogo e de links de fora) com dois detectores de IA,
+      um de nudez e um de gore. Enquanto verifica, o jogo fica escondido (contas com selo: visível).
+      Se achar algo, o jogo fica bloqueado e o autor recebe um e-mail.
+   3. Denúncias: qualquer conta pode denunciar. Com 3 denúncias de contas diferentes (ou 1 de abuso
+      infantil) o jogo sai do ar sozinho e o criador recebe um aviso, só com nomes, sem imagens.
+   4. O criador tem um painel (🛡️ Moderação no site) para liberar, esconder ou apagar.
+   Contas sem selo publicam até 5 jogos. */
+TABELAS.Moderacao = ['id', 'estado', 'motivo', 'denuncias', 'versao', 'verificadoEm', 'externas', 'liberado', 'atualizadoEm'];
+TABELAS.Denuncias = ['id', 'email', 'motivo', 'texto', 'data'];
+var ESCONDIDOS = { bloqueado: 1, oculto: 1, removido: 1 }, DENUNCIAS_PARA_OCULTAR = 3, DENUNCIAS_POR_DIA = 10;
+var MOTIVOS_DENUNCIA = { sexual: 'nudez ou conteúdo sexual', violencia: 'gore ou violência pesada', odio: 'ódio ou preconceito', menor: 'abuso ou exploração de menores', golpe: 'golpe ou vírus', outro: 'outro motivo' };
+
+// texto em minúsculas, sem acentos e sem "l33t" (p0rn → porn), para as regras pegarem variações
+function normalizarTexto(t, semTrocar) {
+  t = String(t || '').toLowerCase();
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return semTrocar ? t : t.replace(/[0134578@$]/g, function (ch) { return { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's' }[ch]; });
+}
+// sites de pornografia e de gore (links para eles nunca entram)
+var SITES_PROIBIDOS = /(^|[^a-z0-9])(pornhub|xvideos|xnxx|xhamster|redtube|youporn|tube8|spankbang|onlyfans|fansly|chaturbate|stripchat|bongacams|cam4|livejasmin|motherless|eporner|hqporner|porntrex|rule34|e621|nhentai|hentaihaven|hanime|gelbooru|danbooru|sankakucomplex|fakku|bestgore|kaotic|theync|goregrish|documentingreality|crazyshit|seegore|watchpeopledie|liveleak)\.[a-z]{2,}/;
+// palavras explícitas no nome ou na descrição ("pelada" fica de fora: é futebol)
+var TEXTO_PROIBIDO = /\b(porn\w*|hentai|xxx+|nsfw|rule ?34|r34|sexo|sexy|sex|nudes?|nudez|nua|nuas|putaria|buceta|xoxota|pussy|boobs|peitos? de fora|gore|snuff|estupr\w*|rape|onlyfans)\b/;
+// abuso infantil: em qualquer lugar (nome, descrição ou dentro do jogo)
+var TEXTO_ABUSO = /\b(loli|lolis|lolicon|shota|shotacon|pedofil\w*|pedophil\w*|child ?porn\w*|pornografia infantil|cp ?pack)\b/;
+
+function conferirTextos(conta, nome, descricao, dados) {
+  var cru = String(nome || '') + ' \n ' + String(descricao || ''), curto = normalizarTexto(cru) + ' \n ' + normalizarTexto(cru, true), longo = String(dados || '').toLowerCase();
+  if (TEXTO_ABUSO.test(curto) || TEXTO_ABUSO.test(longo)) {
+    try { avisarCriador('🚨 Publicação bloqueada: termo de abuso infantil', '<p>A conta <b>' + conta.nome + '</b> (' + conta.email + ') tentou publicar <b>' + limparTexto(nome, 60) + '</b> com um termo ligado a abuso infantil. A publicação foi recusada e nada foi guardado.</p><p>Se suspeitar de crime, denuncie em <a style="color:#c4b5fd" href="https://new.safernet.org.br/denuncie">new.safernet.org.br/denuncie</a>.</p>'); } catch (e) { console.error(e); }
+    throw erro('Publicação recusada: o conteúdo quebra as regras da ' + CONFIG.NOME + '.');
+  }
+  if (SITES_PROIBIDOS.test(curto) || SITES_PROIBIDOS.test(longo)) throw erro('Publicação recusada: o jogo tem link para um site adulto ou de gore. Tire o link e publique de novo.');
+  var m = curto.match(TEXTO_PROIBIDO);
+  if (m) throw erro('Publicação recusada: o nome ou a descrição tem uma palavra proibida ("' + m[1] + '"). Jogos com nudez, sexo ou gore não podem ser publicados.');
+}
+
+function mapaModeracao() { var m = {}; linhas('Moderacao').forEach(function (x) { m[String(x.id)] = x; }); return m; }
+function moderacaoDe(id) { return achar('Moderacao', 'id', String(id)); }
+function gravarModeracao(id, mudancas) {
+  var x = moderacaoDe(id); mudancas.atualizadoEm = Date.now();
+  if (x) atualizar('Moderacao', x, mudancas);
+  else { x = { id: String(id), estado: 'publico', motivo: '', denuncias: 0, versao: '', verificadoEm: '', externas: '', liberado: '' }; for (var k in mudancas) x[k] = mudancas[k]; inserir('Moderacao', x); }
+  return x;
+}
+function estadoDe(mod, id) { var x = mod[String(id)]; return x && x.estado ? String(x.estado) : 'publico'; }
+// quem pode ver: o público vê só os liberados; em verificação, só aparece para todo mundo se o autor tem selo
+function visivel(c, mod, selos) {
+  var e = estadoDe(mod, c.id);
+  if (ESCONDIDOS[e]) return false;
+  if (e === 'verificando') return !!(selos && selos[String(c.autorEmail)]);
+  return true;
+}
+function verificadorLigado() { return !!PropertiesService.getScriptProperties().getProperty('VERIFICADOR_CHAVE'); }
+function avisarCriador(assunto, corpo) { CONFIG.CRIADORES.forEach(function (e) { enviar(e, assunto + ' · ' + CONFIG.NOME, moldura(assunto, corpo)); }); }
+function textoEstado(e, motivo) {
+  return { verificando: 'Em verificação automática', bloqueado: 'Bloqueado pela verificação' + (motivo ? ' (' + motivo + ')' : ''), oculto: 'Fora do ar por denúncias', removido: 'Removido' }[e] || '';
+}
+// se o verificador parou (ex.: o GitHub pausou o agendamento), avisa o criador no máximo 1 vez a cada 12 h
+function conferirVerificadorParado() {
+  var p = PropertiesService.getScriptProperties(), visto = Number(p.getProperty('VERIFICADOR_VISTO') || 0), avisou = Number(p.getProperty('VERIFICADOR_AVISOU') || 0);
+  if (Date.now() - visto < 2 * 3600000 || Date.now() - avisou < 12 * 3600000) return;
+  p.setProperty('VERIFICADOR_AVISOU', String(Date.now()));
+  avisarCriador('⚠️ O verificador automático parou', '<p>' + (visto ? 'O verificador de imagens não roda desde ' + Utilities.formatDate(new Date(visto), 'America/Sao_Paulo', "dd/MM 'às' HH:mm") + '.' : 'O verificador de imagens ainda não rodou nenhuma vez.') +
+    ' Jogos novos de contas sem selo ficam escondidos até ele voltar.</p><p>No GitHub, abra <b>Actions → Verificador de jogos</b> e clique em <b>Enable workflow</b> ou <b>Run workflow</b>.</p>');
+}
+
+(function () {
+  var publicar = ACOES.publicarConteudo, listar = ACOES.listarConteudo, baixar = ACOES.baixarConteudo, meus = ACOES.meusConteudos, perfil = ACOES.perfil;
+
+  ACOES.publicarConteudo = function (r) {
+    var conta = contaDoToken(r.token).conta, tipo = String(r.tipo || 'jogo');
+    conferirTextos(conta, r.nome, r.descricao, r.dados);
+    var antigo = r.id ? achar('Conteudos', 'id', String(r.id)) : null, novo = !(antigo && antigo.autorEmail === conta.email && sim(antigo.ativo));
+    // contas sem selo: até 5 jogos no ar (os que já existem continuam; só não dá para publicar outro)
+    if (novo && tipo === 'jogo' && !seloDe(conta)) {
+      var jogos = linhas('Conteudos').filter(function (x) { return x.autorEmail === conta.email && x.tipo === 'jogo' && sim(x.ativo); }).length;
+      if (jogos >= CONFIG.LIMITE_JOGOS) throw erro('Contas sem selo publicam até ' + CONFIG.LIMITE_JOGOS + ' jogos. Apague um em "Minha conta" para publicar outro.');
+    }
+    var res = publicar(r), id = res.conteudo.id, x = moderacaoDe(id), versao = String(res.conteudo.atualizadoEm);
+    var estado = x && (x.estado === 'oculto') ? 'oculto' : (ehCriador(conta) || !verificadorLigado() ? 'publico' : 'verificando');
+    gravarModeracao(id, { estado: estado, motivo: estado === 'oculto' ? x.motivo : '', versao: versao, verificadoEm: ehCriador(conta) ? Date.now() : '' });
+    if (estado === 'verificando') conferirVerificadorParado();
+    res.moderacao = { estado: estado, texto: textoEstado(estado), visivel: estado === 'publico' || (estado === 'verificando' && !!seloDe(conta)) };
+    return res;
+  };
+
+  ACOES.listarConteudo = function (r) {
+    var res = listar(r), mod = mapaModeracao(), selos = mapaSelos(), porId = {};
+    linhas('Conteudos').forEach(function (c) { porId[String(c.id)] = c; });
+    res.conteudos = res.conteudos.filter(function (m) { var c = porId[m.id]; return c && visivel(c, mod, selos); });
+    return res;
+  };
+
+  ACOES.perfil = function (r) {
+    var res = perfil(r), mod = mapaModeracao(), selos = mapaSelos(), porId = {};
+    linhas('Conteudos').forEach(function (c) { porId[String(c.id)] = c; });
+    res.conteudos = res.conteudos.filter(function (m) { var c = porId[m.id]; return c && visivel(c, mod, selos); });
+    res.perfil.publicacoes = res.conteudos.length;
+    res.perfil.jogadas = res.conteudos.reduce(function (a, x) { return a + x.jogadas; }, 0);
+    res.perfil.curtidas = res.conteudos.reduce(function (a, x) { return a + x.curtidas; }, 0);
+    return res;
+  };
+
+  // jogo escondido: só o autor e o criador conseguem abrir
+  ACOES.baixarConteudo = function (r) {
+    var c = achar('Conteudos', 'id', String(r.id || ''));
+    if (c && sim(c.ativo)) {
+      var mod = mapaModeracao(), sel = mapaSelos();
+      if (!visivel(c, mod, sel)) {
+        var eu = contaOpcional(r.token);
+        if (!eu || (eu.email !== c.autorEmail && !ehCriador(eu))) {
+          throw erro(estadoDe(mod, c.id) === 'verificando' ? 'Esse jogo ainda está em verificação automática. Tente de novo daqui a pouco.' : 'Esse conteúdo está fora do ar.');
+        }
+      }
+    }
+    return baixar(r);
+  };
+
+  ACOES.meusConteudos = function (r) {
+    var res = meus(r), mod = mapaModeracao();
+    res.conteudos.forEach(function (m) { var x = mod[m.id], e = x ? String(x.estado) : 'publico'; m.estado = e; m.estadoTexto = textoEstado(e, x && x.motivo); });
+    return res;
+  };
+})();
+
+// denunciar um jogo (ou personagem, animação, item) da comunidade
+ACOES.denunciar = function (r) {
+  var conta = contaDoToken(r.token).conta, c = conteudoAtivo(r.id), motivo = String(r.motivo || '');
+  if (!MOTIVOS_DENUNCIA[motivo]) throw erro('Escolha o motivo da denúncia.');
+  if (c.autorEmail === conta.email) throw erro('Esse jogo é seu: para tirar do ar, use "Minha conta".');
+  var todas = linhas('Denuncias'), hoje = Date.now() - 86400000;
+  if (todas.some(function (d) { return d.id === String(c.id) && d.email === conta.email; })) return { jaDenunciou: true };
+  if (todas.filter(function (d) { return d.email === conta.email && Number(d.data) > hoje; }).length >= DENUNCIAS_POR_DIA) throw erro('Você já fez muitas denúncias hoje. Tente amanhã.');
+  inserir('Denuncias', { id: String(c.id), email: conta.email, motivo: motivo, texto: limparTexto(r.texto, 300), data: Date.now() });
+  var x = moderacaoDe(c.id), n = Number(x && x.denuncias || 0) + 1, estado = x ? String(x.estado || 'publico') : 'publico', ocultou = false;
+  var mud = { denuncias: n };
+  // o criador decide sobre os próprios jogos; os outros saem do ar com 3 denúncias (ou 1 de abuso infantil)
+  if (!ESCONDIDOS[estado] && !ehCriador({ email: c.autorEmail }) && (motivo === 'menor' || n >= DENUNCIAS_PARA_OCULTAR)) { mud.estado = 'oculto'; mud.motivo = 'denúncias: ' + MOTIVOS_DENUNCIA[motivo]; ocultou = true; }
+  gravarModeracao(c.id, mud);
+  if (ocultou) {
+    try {
+      avisarCriador('🚩 Jogo tirado do ar por denúncias', '<p>O conteúdo <b>' + c.nome + '</b> de <b>' + c.autorNome + '</b> saiu do ar sozinho depois de ' + n + ' denúncia' + (n > 1 ? 's' : '') + ' (última: ' + MOTIVOS_DENUNCIA[motivo] + ').</p>' +
+        '<p>Nada foi apagado. No site, abra <b>🛡️ Moderação</b> para liberar de volta ou apagar de vez. O painel mostra só nomes, sem imagens.</p>' +
+        (motivo === 'menor' ? '<p><b>Denúncia de abuso infantil:</b> não abra o jogo. Se houver suspeita, denuncie em <a style="color:#c4b5fd" href="https://new.safernet.org.br/denuncie">new.safernet.org.br/denuncie</a> e apague pelo painel.</p>' : ''));
+    } catch (e) { console.error(e); }
+  }
+  return { oculto: ocultou };
+};
+
+/* painel do criador: só nomes e contagens (nunca capa ou imagem do jogo) */
+ACOES.filaModeracao = function (r) {
+  var eu = contaDoToken(r.token).conta; if (!ehCriador(eu)) throw erro('Só o criador da Arcádia pode ver a moderação.');
+  var conteudos = {}; linhas('Conteudos').forEach(function (c) { conteudos[String(c.id)] = c; });
+  var porMotivo = {}; linhas('Denuncias').forEach(function (d) { var m = porMotivo[d.id] = porMotivo[d.id] || {}; m[d.motivo] = (m[d.motivo] || 0) + 1; });
+  var fila = linhas('Moderacao').filter(function (x) { var c = conteudos[String(x.id)]; return c && sim(c.ativo) && (x.estado !== 'publico' || Number(x.denuncias) > 0); })
+    .map(function (x) { var c = conteudos[String(x.id)]; return { id: String(x.id), nome: c.nome, tipo: c.tipo, autor: c.autorNome, estado: String(x.estado), estadoTexto: textoEstado(String(x.estado), x.motivo) || 'No ar', motivo: String(x.motivo || ''), denuncias: Number(x.denuncias || 0), motivos: porMotivo[String(x.id)] || {}, atualizadoEm: Number(x.atualizadoEm) }; })
+    .sort(function (a, b) { var ordem = { oculto: 0, bloqueado: 1, verificando: 2, publico: 3 }; return (ordem[a.estado] || 0) - (ordem[b.estado] || 0) || b.atualizadoEm - a.atualizadoEm; });
+  var p = PropertiesService.getScriptProperties();
+  return { fila: fila.slice(0, 200), verificador: { ligado: verificadorLigado(), vistoEm: Number(p.getProperty('VERIFICADOR_VISTO') || 0) } };
+};
+ACOES.moderar = function (r) {
+  var eu = contaDoToken(r.token).conta; if (!ehCriador(eu)) throw erro('Só o criador da Arcádia pode moderar.');
+  var c = conteudoAtivo(r.id), acao = String(r.opcao || '');
+  if (acao === 'restaurar') gravarModeracao(c.id, { estado: 'publico', motivo: 'liberado pelo criador', denuncias: 0, liberado: String(c.atualizadoEm) });
+  else if (acao === 'ocultar') gravarModeracao(c.id, { estado: 'oculto', motivo: 'escondido pelo criador' });
+  else if (acao === 'remover') { atualizar('Conteudos', c, { ativo: false }); apagarBlob('c:' + c.id); gravarModeracao(c.id, { estado: 'removido', motivo: 'apagado pelo criador' }); }
+  else throw erro('Ação de moderação inválida.');
+  return {};
+};
+
+/* verificador automático (GitHub Actions): entra com a chave secreta VERIFICADOR_CHAVE */
+// Rode uma vez pelo editor: cria a chave e mostra no registro para colar no GitHub (segredo ARCADIA_VERIFICADOR_CHAVE)
+function criarChaveVerificador() {
+  var p = PropertiesService.getScriptProperties(), k = p.getProperty('VERIFICADOR_CHAVE');
+  if (!k) { k = aleatorio(); p.setProperty('VERIFICADOR_CHAVE', k); }
+  Logger.log('Chave do verificador (cole no GitHub como ARCADIA_VERIFICADOR_CHAVE): ' + k);
+}
+function exigirVerificador(r) {
+  var chave = PropertiesService.getScriptProperties().getProperty('VERIFICADOR_CHAVE');
+  if (!chave || !iguais(String(r.chave || ''), chave)) throw erro('Não autorizado.');
+  PropertiesService.getScriptProperties().setProperty('VERIFICADOR_VISTO', String(Date.now()));
+}
+ACOES.verificadorPendentes = function (r) {
+  exigirVerificador(r);
+  var mod = mapaModeracao(), agora = Date.now(), primeiro = [], depois = [];
+  linhas('Conteudos').forEach(function (c) {
+    if (!sim(c.ativo) || ehCriador({ email: c.autorEmail })) return;
+    var x = mod[String(c.id)], e = estadoDe(mod, c.id), versao = String(c.atualizadoEm), item = { id: String(c.id), versao: versao, tipo: c.tipo };
+    if (e === 'verificando') primeiro.push(item);
+    else if (e === 'publico' && (!x || !x.verificadoEm)) depois.push(item); // jogos de antes do verificador
+    else if (e === 'publico' && sim(x.externas) && agora - Number(x.verificadoEm) > 86400000 && String(x.liberado) !== versao) depois.push(item); // imagem de fora pode ter sido trocada
+  });
+  return { pendentes: primeiro.concat(depois).slice(0, Math.min(Number(r.max) || 20, 50)) };
+};
+ACOES.verificadorBaixar = function (r) {
+  exigirVerificador(r);
+  var c = conteudoAtivo(r.id);
+  return { id: String(c.id), versao: String(c.atualizadoEm), tipo: c.tipo, nome: c.nome, descricao: c.descricao, capa: String(c.capa || '').replace(/^~/, ''), dados: lerBlob('c:' + c.id) || '' };
+};
+ACOES.verificadorResultado = function (r) {
+  exigirVerificador(r);
+  var c = achar('Conteudos', 'id', String(r.id || '')); if (!c || !sim(c.ativo)) return { ignorado: true };
+  if (String(c.atualizadoEm) !== String(r.versao)) return { ignorado: true }; // o autor publicou de novo no meio: verifica a versão nova depois
+  var x = moderacaoDe(c.id), e = x ? String(x.estado) : 'publico', mud = { verificadoEm: Date.now(), externas: !!r.externas };
+  if (r.ok || (x && String(x.liberado) === String(c.atualizadoEm))) { if (e === 'verificando') mud.estado = 'publico'; gravarModeracao(c.id, mud); return { estado: mud.estado || e }; }
+  if (e === 'oculto' || e === 'removido') { gravarModeracao(c.id, mud); return { estado: e }; }
+  var motivo = { nudez: 'nudez', gore: 'gore' }[String(r.motivo)] || 'imagem imprópria';
+  mud.estado = 'bloqueado'; mud.motivo = motivo; gravarModeracao(c.id, mud);
+  var autor = achar('Contas', 'email', c.autorEmail);
+  if (autor) { try { enviarAviso(autor, '🛡️ Seu jogo foi bloqueado', '<p>A verificação automática achou <b>' + motivo + '</b> numa imagem de <b>' + c.nome + '</b>, e ele saiu do ar.</p><p>Troque a imagem e publique de novo pelo Studio: a verificação roda outra vez. Se acha que foi engano, responda este e-mail.</p>'); } catch (err) { console.error(err); } }
+  return { estado: 'bloqueado' };
+};
+
 /* ---------------------------- e-mails ---------------------------- */
 function moldura(titulo, corpo) {
   return '<div style="background:#0d0718;padding:28px 12px;font-family:Segoe UI,Arial,sans-serif">' +
@@ -611,7 +830,7 @@ function enviarParabensSelo(c, origem, jogo) {
   var item = function (ic, t, d) { return '<tr><td width="52" style="padding:8px 0;vertical-align:top">' + img(ic, 40, '') + '</td><td style="padding:8px 0 8px 10px;vertical-align:top"><b style="color:#fff;font-size:15px">' + t + '</b><div style="color:#c9bfe6;font-size:14px;line-height:1.5">' + d + '</div></td></tr>'; };
   var ganhos = rotulo('O que você ganha') + '<table role="presentation" width="100%" style="border-collapse:collapse">' +
     item('icone-selo', 'Selo ao lado do seu nome', 'Aparece no seu perfil, na lista de amigos e em todos os jogos que você publicar.') +
-    item('icone-infinito', 'Publicações ilimitadas', 'Publique quantos jogos, personagens, animações e itens quiser (contas comuns: até 60).') +
+    item('icone-infinito', 'Publicações ilimitadas', 'Publique quantos jogos, personagens, animações e itens quiser (contas comuns: até 5 jogos e 60 publicações).') +
     item('icone-caixa', 'Jogos até 10 vezes maiores', 'Cada jogo pode ter até ~20 MB (antes eram ~2 MB): mais fases, mais modelos, mais código em three.js, Phaser e 2D.') +
     item('icone-nuvem', 'Nuvem maior no Studio', 'Seus projetos salvos na nuvem também podem ter até ~20 MB.') +
     item('icone-pasta', 'Importar pastas sem limite', 'Traga projetos inteiros do seu computador para o Studio, sem o limite de 40 MB.') + '</table>';

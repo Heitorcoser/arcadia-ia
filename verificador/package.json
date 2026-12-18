@@ -1,0 +1,13 @@
+{
+  "name": "arcadia-verificador",
+  "private": true,
+  "type": "module",
+  "description": "Verifica as imagens dos jogos da comunidade (nudez e gore) no GitHub Actions",
+  "scripts": { "verificar": "node verificar.mjs", "teste": "node teste.mjs" },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "@tensorflow/tfjs": "4.22.0",
+    "nsfwjs": "4.4.0",
+    "sharp": "0.35.6"
+  }
+}

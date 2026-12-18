@@ -878,5 +878,6 @@ window.ARCADIA_INICIAR = () => {
   $i('instalar-android').onclick = async ev => { if (!pedido) return; ev.preventDefault(); ev.stopPropagation(); pedido.prompt(); try { await pedido.userChoice; } catch (e) {} pedido = null; $i('instalar-android').style.display = 'none'; };
 })();
 </script>
+<script src="moderacao.js" defer></script>
 </body>
 </html>

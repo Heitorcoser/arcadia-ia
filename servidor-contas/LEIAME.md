@@ -69,3 +69,13 @@ localStorage.setItem('arcadia.contasUrl', 'http://127.0.0.1:8790')
 ```
 
 Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl')`.
+
+## Segurança dos jogos da comunidade
+
+- **Regras de texto ao publicar:** nome, descrição e links passam por uma lista de sites adultos e de gore e de palavras explícitas. Se bater, a publicação é recusada na hora. Termos de abuso infantil também mandam um aviso para o criador.
+- **Limite:** contas sem selo publicam até 5 jogos (`CONFIG.LIMITE_JOGOS`). Verificados e criador: sem limite.
+- **Verificador automático de imagens** (nudez e gore): veja `verificador/LEIAME.md`. Precisa da propriedade `VERIFICADOR_CHAVE`. Enquanto verifica, o jogo novo fica escondido (contas com selo: visível).
+- **Denúncias:** botão 🚩 Denunciar no jogo aberto. Com 3 denúncias de contas diferentes (ou 1 de abuso infantil) o jogo sai do ar sozinho e o criador recebe um e-mail, só com nomes.
+- **Painel 🛡️ Moderação** (só para o criador, no canto do site): liberar, esconder ou apagar. Mostra só nomes e contagens, nunca imagens.
+- Abas novas na planilha: `Moderacao` e `Denuncias`.
+
