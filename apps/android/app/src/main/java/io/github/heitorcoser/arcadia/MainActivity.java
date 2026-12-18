@@ -3,7 +3,9 @@ package io.github.heitorcoser.arcadia;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -14,6 +16,8 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.MimeTypeMap;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -29,6 +33,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 
 /**
  * Arcádia IA para Android.
@@ -47,7 +52,10 @@ public class MainActivity extends Activity {
             + "<body><div><h2>Sem conexão</h2><p>A Arcádia IA precisa de internet para carregar os jogos.</p>"
             + "<button onclick=\"location.href='" + SITE + "'\">Tentar de novo</button></div></body></html>";
 
+    static final int PEDIR_ARQUIVO = 7;
+
     WebView web;
+    ValueCallback<Uri[]> arquivoEscolhido;
     long downloadId = -1;
     String urlPendente = null, versaoPendente = null;
 
@@ -66,7 +74,14 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " ArcadiaApp/Android/" + BuildConfig.VERSION_NAME);
 
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // Sem isto, <input type="file"> não faz nada dentro do app
+            // (foto de perfil, imagens do Studio, importar jogo...).
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                return abrirSeletor(cb, p);
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -93,6 +108,77 @@ public class MainActivity extends Activity {
         else web.loadUrl(SITE);
 
         verificarAtualizacao();
+    }
+
+    // ------------------------------------------------------------------
+    // Escolher arquivos (seletor do próprio Android: não precisa de
+    // permissão de armazenamento)
+    // ------------------------------------------------------------------
+    boolean abrirSeletor(ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams p) {
+        if (arquivoEscolhido != null) arquivoEscolhido.onReceiveValue(null);
+        arquivoEscolhido = cb;
+
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        String[] tipos = tiposMime(p.getAcceptTypes());
+        if (tipos.length == 1) i.setType(tipos[0]);
+        else {
+            i.setType("*/*");
+            if (tipos.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, tipos);
+        }
+        if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+
+        try {
+            startActivityForResult(i, PEDIR_ARQUIVO);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            arquivoEscolhido = null;
+            Toast.makeText(this, "Não achei um app para escolher arquivos.", Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    /** Converte o "accept" do site (image/*, .png, .json...) em tipos MIME.
+     *  Se algum tipo for desconhecido (ex.: .arcadia), não filtra nada. */
+    static String[] tiposMime(String[] aceitos) {
+        ArrayList<String> out = new ArrayList<>();
+        if (aceitos == null) return new String[0];
+        for (String bruto : aceitos) {
+            if (bruto == null) continue;
+            for (String t : bruto.split(",")) {
+                t = t.trim().toLowerCase();
+                if (t.isEmpty()) continue;
+                if (t.startsWith(".")) {
+                    String m = MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1));
+                    if (m == null) return new String[0];
+                    t = m;
+                }
+                if (!out.contains(t)) out.add(t);
+            }
+        }
+        return out.toArray(new String[0]);
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int resultado, Intent dados) {
+        if (pedido != PEDIR_ARQUIVO) {
+            super.onActivityResult(pedido, resultado, dados);
+            return;
+        }
+        if (arquivoEscolhido == null) return;
+        Uri[] uris = null;
+        if (resultado == RESULT_OK && dados != null) {
+            ClipData c = dados.getClipData();
+            if (c != null && c.getItemCount() > 0) {
+                uris = new Uri[c.getItemCount()];
+                for (int k = 0; k < uris.length; k++) uris[k] = c.getItemAt(k).getUri();
+            } else if (dados.getData() != null) {
+                uris = new Uri[]{dados.getData()};
+            }
+        }
+        arquivoEscolhido.onReceiveValue(uris);
+        arquivoEscolhido = null;
     }
 
     @Override
