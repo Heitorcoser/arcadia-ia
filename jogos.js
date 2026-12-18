@@ -538,11 +538,85 @@ const CAPA_RAIO = `
   <text x="28" y="340" font-family="Arial Black,Arial,sans-serif" font-size="44" font-weight="900" fill="#ffe066" stroke="#11142a" stroke-width="6" paint-order="stroke">RAIO CERTEIRO</text>
 </svg>`;
 
+const CAPA_LANTERNA = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="la-mar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0a3a63"/><stop offset=".5" stop-color="#041c36"/><stop offset="1" stop-color="#010711"/></linearGradient>
+    <radialGradient id="la-luz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff1b8" stop-opacity=".9"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient>
+    <filter id="la-brilho" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#la-mar)"/>
+  <g fill="#78d2ff" opacity=".08"><path d="M90 0 H130 L260 360 H190 Z"/><path d="M330 0 H360 L470 360 H410 Z"/><path d="M520 0 H545 L640 280 V360 H610 Z"/></g>
+  <path d="M0 330 Q160 312 320 328 T640 322 V360 H0 Z" fill="#0b1622"/>
+  <g stroke-linecap="round" fill="none">
+    <path d="M150 250 H330 V120 H470 V200" stroke="#fff1b8" stroke-width="20" opacity=".18" filter="url(#la-brilho)"/>
+    <path d="M150 250 H330 V120 H400" stroke="#fff1b8" stroke-width="4"/>
+    <path d="M400 120 H470 V200" stroke="#46f0ff" stroke-width="4"/>
+    <path d="M400 120 H470 V200" stroke="#46f0ff" stroke-width="16" opacity=".25" filter="url(#la-brilho)"/>
+  </g>
+  <g transform="translate(330 250)"><circle r="24" fill="#ffffff14" stroke="#dff6ff55" stroke-width="2"/><rect x="-26" y="-5" width="52" height="10" rx="5" fill="#dff6ff" transform="rotate(-45)"/></g>
+  <g transform="translate(330 120)"><circle r="24" fill="#ffffff14" stroke="#dff6ff55" stroke-width="2"/><rect x="-26" y="-5" width="52" height="10" rx="5" fill="#dff6ff" transform="rotate(-45)"/></g>
+  <g transform="translate(470 120)"><circle r="24" fill="#ffffff14" stroke="#dff6ff55" stroke-width="2"/><rect x="-26" y="-5" width="52" height="10" rx="5" fill="#dff6ff" transform="rotate(45)"/></g>
+  <g transform="translate(400 112)"><path d="M-18 0 A18 18 0 0 1 18 0 Q10 6 0 4 Q-10 6 -18 0 Z" fill="#46f0ff"/><g stroke="#46f0ff" stroke-width="2.5" fill="none" opacity=".8"><path d="M-10 4 q-3 10 1 18"/><path d="M0 5 q3 10 -1 19"/><path d="M10 4 q3 10 -1 18"/></g></g>
+  <g transform="translate(470 222)"><circle r="40" fill="url(#la-luz)" opacity=".5"/><ellipse rx="26" ry="19" fill="#46f0ff"/><path d="M20 0 L38 -14 V14 Z" fill="#46f0ff"/><circle cx="-14" cy="-3" r="6" fill="#fff"/><circle cx="-12" cy="-2" r="3" fill="#06131f"/><circle cx="2" cy="-3" r="6" fill="#fff"/><circle cx="4" cy="-2" r="3" fill="#06131f"/><path d="M-10 8 q5 5 10 0" stroke="#06131f" stroke-width="2.5" fill="none"/></g>
+  <g transform="translate(560 150)" opacity=".55"><path d="M0 -26 L7 -8 L26 -8 L11 3 L17 22 L0 11 L-17 22 L-11 3 L-26 -8 L-7 -8 Z" fill="#7a5c86"/><path d="M-9 -2 q3 3 6 0 M3 -2 q3 3 6 0" stroke="#06131f" stroke-width="2" fill="none"/></g>
+  <g transform="translate(118 250)"><ellipse rx="34" ry="27" fill="#1f6f78"/><path d="M-30 0 L-52 -18 V18 Z" fill="#1f6f78"/><circle cx="6" cy="-10" r="8" fill="#fff"/><circle cx="8" cy="-10" r="4" fill="#06131f"/><path d="M12 8 q8 6 16 -2" stroke="#06131f" stroke-width="3" fill="none"/><path d="M0 -24 Q16 -48 32 0" stroke="#2b8a94" stroke-width="3" fill="none"/><circle cx="32" cy="0" r="22" fill="url(#la-luz)"/><circle cx="32" cy="0" r="7" fill="#fff1b8"/></g>
+  <g fill="none" stroke="#9ff4ff" stroke-width="1.5" opacity=".5"><circle cx="210" cy="200" r="5"/><circle cx="220" cy="176" r="3"/><circle cx="560" cy="250" r="4"/><circle cx="420" cy="60" r="3"/></g>
+  <text x="28" y="60" font-family="Arial Black,Arial,sans-serif" font-size="40" font-weight="900" fill="#fff1b8" stroke="#03162b" stroke-width="6" paint-order="stroke">LANTERNA DO ABISMO</text>
+</svg>`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.35.0";
+window.ARCADIA_VERSAO = "1.36.0";
 
 window.JOGOS = [
+  {
+    id: "lanterna-do-abismo",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-18",
+    nome: "Lanterna do Abismo",
+    genero: "Quebra-cabeça",
+    subgenero: "Luz e espelhos no fundo do mar",
+    corGenero: "#46f0ff",
+    tags: ["Quebra-cabeça", "Fundo do mar", "Calmo", "Níveis", "Single-player", "Celular"],
+    criadoEm: "2026-12-18",
+    lancadoEm: "2026-12-18T06:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Níveis de 1–3 min",
+    classificacao: "Livre",
+    finais: 1,
+    caminho: "jogos/lanterna-do-abismo/index.html",
+    capa: CAPA_LANTERNA,
+    sinopse:
+      "No fundo do mar, as criaturas dormem no escuro. Você é um peixinho-lanterna: gire as conchas-espelho, divida a luz com cristais, pinte com águas-vivas e acorde todo mundo com o menor número de toques.",
+    descricao: [
+      "Lanterna do Abismo é um quebra-cabeça calmo para o celular. A luz sai da lanterna do peixinho e anda em linha reta até bater em alguma coisa.",
+      "Cada toque vira uma concha-espelho e muda o caminho da luz. Conchas com coral rosa estão presas. Algumas conchas nem estão no caminho, e pedras bloqueiam a luz.",
+      "São 24 níveis em três capítulos. No Recife raso, só espelhos. Na Gruta de cristal, cristais deixam a luz passar e também a refletem, e ela vira duas. Na Fossa das cores, águas-vivas pintam a luz, e cada criatura só acorda com a cor do anel dela. Acordar o último nível conclui o jogo."
+    ],
+    mecanicas: [
+      "24 níveis em 3 capítulos: Recife raso, Gruta de cristal e Fossa das cores",
+      "Conchas-espelho que giram com um toque e conchas presas no coral",
+      "Cristais que dividem a luz em duas",
+      "Águas-vivas que pintam a luz de azul, rosa ou verde",
+      "Até duas lanternas por nível e criaturas que pedem uma cor",
+      "Meta de toques para 3 estrelas, botão de voltar e dica (com dica, até 2 estrelas)"
+    ],
+    controles: [
+      ["Celular", "Toque numa concha ou cristal para girar"],
+      ["Botão ↶ Voltar", "Desfaz o último toque"],
+      ["Botão 💡 Dica", "Mostra uma peça para girar"],
+      ["Z ou Backspace", "Voltar"],
+      ["R", "Recomeçar"],
+      ["Esc", "Níveis"]
+    ],
+    tecnologia: [
+      "Canvas 2D com níveis gerados por sementes (cada nível é sempre igual)",
+      "Cada nível é montado a partir da solução e checado por um resolvedor, então sempre tem saída",
+      "Sons do mar e notas geradas com Web Audio API",
+      "Um arquivo só, sem bibliotecas externas"
+    ]
+  },
   {
     id: "raio-certeiro",
     versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
