@@ -508,11 +508,86 @@ const CAPA_FUNIL = `
   <text x="28" y="330" font-family="Arial Black,Arial,sans-serif" font-size="46" font-weight="900" fill="#ffd23f" stroke="#1d2433" stroke-width="6" paint-order="stroke">FUNIL FAMINTO</text>
 </svg>`;
 
+const CAPA_RAIO = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="rc-ceu" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0e1130"/><stop offset=".7" stop-color="#2a3360"/><stop offset="1" stop-color="#3c4a78"/></linearGradient>
+    <radialGradient id="rc-luz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e6f2ff" stop-opacity=".85"/><stop offset="1" stop-color="#8ec9ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#rc-ceu)"/>
+  <g fill="#5b6690" opacity=".55">
+    <ellipse cx="120" cy="40" rx="150" ry="46"/><ellipse cx="330" cy="26" rx="170" ry="50"/><ellipse cx="560" cy="44" rx="150" ry="48"/>
+  </g>
+  <g fill="#8b97c4" opacity=".5"><ellipse cx="500" cy="150" rx="62" ry="22"/><ellipse cx="120" cy="190" rx="54" ry="18"/></g>
+  <rect y="300" width="640" height="60" fill="#1f3d2c"/><rect y="300" width="640" height="6" fill="#2f5d3c"/>
+  <g fill="#1e5a34"><circle cx="90" cy="276" r="20"/><circle cx="560" cy="282" r="16"/></g>
+  <g fill="#4a3020"><rect x="87" y="284" width="6" height="18"/><rect x="557" y="288" width="6" height="14"/></g>
+  <g stroke="#a6acb8" stroke-width="3" fill="none"><path d="M470 302 L486 208 L502 302 M476 270 H496 M480 240 H492"/></g>
+  <circle cx="486" cy="206" r="4" fill="#ff3b3b"/>
+  <rect x="300" y="286" width="24" height="16" fill="#c9ced8"/><rect x="310" y="214" width="4" height="74" fill="#e8ebf2"/>
+  <path d="M312 204 L306 216 L318 216 Z" fill="#ffd23f"/>
+  <circle cx="312" cy="208" r="44" fill="url(#rc-luz)"/>
+  <g stroke-linejoin="miter" stroke-linecap="round" fill="none">
+    <path d="M300 0 L282 46 L312 70 L276 116 L306 142 L286 182 L314 208" stroke="#8ec9ff" stroke-width="18" opacity=".25"/>
+    <path d="M300 0 L282 46 L312 70 L276 116 L306 142 L286 182 L314 208" stroke="#cfe6ff" stroke-width="7" opacity=".7"/>
+    <path d="M300 0 L282 46 L312 70 L276 116 L306 142 L286 182 L314 208" stroke="#fff" stroke-width="3"/>
+    <path d="M276 116 L250 132 L238 160" stroke="#cfe6ff" stroke-width="2" opacity=".8"/>
+  </g>
+  <g fill="#ffe066"><path d="M402 96 l-10 18 h8 l-4 16 l12 -20 h-8 l4 -14z"/><path d="M196 74 l-8 14 h6 l-3 12 l10 -16 h-6 l3 -10z"/><path d="M430 168 l-7 12 h5 l-2 10 l8 -13 h-5 l2 -9z"/></g>
+  <g stroke="#151827" stroke-width="4" fill="none" stroke-linecap="round"><path d="M150 120 q8 -8 14 2 q6 -10 14 -2"/><path d="M520 96 q7 -7 12 2 q5 -9 12 -2"/></g>
+  <text x="28" y="340" font-family="Arial Black,Arial,sans-serif" font-size="44" font-weight="900" fill="#ffe066" stroke="#11142a" stroke-width="6" paint-order="stroke">RAIO CERTEIRO</text>
+</svg>`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.32.0";
+window.ARCADIA_VERSAO = "1.34.0";
 
 window.JOGOS = [
+  {
+    id: "raio-certeiro",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-18",
+    nome: "Raio certeiro",
+    genero: "Arcade",
+    subgenero: "Descer a tempestade (você é o raio)",
+    corGenero: "#8ec9ff",
+    tags: ["Arcade", "Tempestade", "Níveis", "Partidas rápidas", "Single-player", "Celular"],
+    criadoEm: "2026-12-18",
+    lancadoEm: "2026-12-18T03:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Níveis de 15–25 s",
+    classificacao: "Livre",
+    finais: 1,
+    caminho: "jogos/raio-certeiro/index.html",
+    capa: CAPA_RAIO,
+    sinopse:
+      "Você é o raio. Desça a tempestade pegando faíscas, desvie de pássaros, balões, aviões e drones, e acerte o melhor alvo no chão: para-raios vale ×5 e, na Supercélula, o tornado vale ×10.",
+    descricao: [
+      "Raio certeiro é um arcade rápido para o celular. Você guia a ponta de um raio que cai do alto da tempestade até o chão, arrastando o dedo para os lados.",
+      "A carga do raio cai o tempo todo. Faíscas amarelas e nuvens de chuva devolvem carga; pássaros, balões, aviões e drones tiram. Se a carga acabar, o raio apaga no meio do céu.",
+      "No fim, o que você acertar multiplica a carga que sobrou: lago ×0,5, campo ×1, pedra ×1,5, árvore ×2, torre ×3 e para-raios ×5. São 8 níveis, da Chuvisco à Supercélula, onde um tornado passeia lá embaixo valendo ×10. Vencer a Supercélula conclui o jogo."
+    ],
+    mecanicas: [
+      "8 níveis: Chuvisco, Pancada de verão, Rota dos aviões, Ventania, Noite de drones, Revoada, Frente fria e Supercélula",
+      "Carga que cai com o tempo e volta com faíscas (com combo) e nuvens de chuva",
+      "Galho: o raio se divide por um instante e pega faíscas de longe",
+      "Pássaros, balões, aviões, drones que perseguem e faixas de vento",
+      "Alvos no chão com multiplicadores, de lago ×0,5 a para-raios ×5",
+      "Até 3 estrelas por nível e recorde salvo no aparelho"
+    ],
+    controles: [
+      ["Celular", "Arraste o dedo em qualquer lugar da tela para guiar o raio"],
+      ["Botão ⚡ Galho", "Divide o raio e pega faíscas perto"],
+      ["A/D ou setas", "Guiar"],
+      ["Espaço", "Galho"],
+      ["Esc ou P", "Pausar"]
+    ],
+    tecnologia: [
+      "Canvas 2D com níveis gerados por sementes (cada nível é sempre igual)",
+      "Sons e trovões gerados com Web Audio API",
+      "Um arquivo só, sem bibliotecas externas"
+    ]
+  },
   {
     id: "funil-faminto",
     versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)

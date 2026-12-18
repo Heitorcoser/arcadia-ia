@@ -38,6 +38,18 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Zona Quente** | Tiro em primeira pessoa | FPS tático de domínio de pontos | Partidas de até 15 min |
 | **Labirinto Maluco** | Obby | Corrida em labirinto com poderes | Corridas de 4–7 min |
 | **Funil faminto** | Arcade | Crescer engolindo (você é o tornado) | Partidas de 1–3 min |
+| **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
+
+### Raio certeiro
+Arcade rápido para celular: você é o raio e desce a tempestade até o chão.
+
+- ⚡ **Carga que acaba**: faíscas amarelas e nuvens de chuva recarregam; pássaros, balões, aviões e drones tiram
+- 🌿 **Galho**: o raio se divide por um instante e pega faíscas de longe
+- 🎯 **Alvos no chão**: lago ×0,5, campo ×1, pedra ×1,5, árvore ×2, torre ×3, para-raios ×5
+- 🌪️ **8 níveis**, de Chuvisco até a Supercélula, onde o tornado vale ×10
+- ⭐ Até 3 estrelas por nível e recorde salvo no aparelho
+
+**Controles:** arraste o dedo (ou o mouse) para guiar · botão ⚡ ou `Espaço` solta o galho · `A`/`D`/setas guiam · `Esc`/`P` pausa
 
 ### Funil faminto
 Arcade rápido para celular, visto de cima: você é o tornado.
