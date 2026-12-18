@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#03162b">
+<title>Lanterna do Abismo</title>
+<meta name="claude:search" content="Quebra-cabeça para celular no fundo do mar. Toque nas conchas-espelho para virar a luz do peixe-lanterna, divida a luz com cristais, pinte com águas-vivas e acorde as criaturas que dormem no escuro.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#020b18;color:#e8f6ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:#04121f;background:linear-gradient(#9ff4ff,#4fd3ea);border:0;border-radius:14px;padding:12px 20px;font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 4px 18px #4fd3ea44}
+button:active{transform:scale(.96)}
+button.ghost{background:#ffffff14;color:#dff6ff;box-shadow:none;border:1px solid #ffffff26}
+.hide{display:none!important}
+#topo{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;pointer-events:none}
+#topo>*{pointer-events:auto}
+#topo .titulo{flex:1;text-align:center;font-weight:700;font-size:15px;line-height:1.2;text-shadow:0 2px 8px #000}
+#topo .titulo small{display:block;font-weight:500;font-size:12px;opacity:.75}
+.qd{width:44px;height:44px;padding:0;border-radius:12px;font-size:20px;background:#ffffff14;color:#dff6ff;border:1px solid #ffffff22;box-shadow:none}
+#base{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+#base button{flex:1;max-width:130px;padding:11px 6px;font-size:15px}
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#0a3358cc,#020b18f2 70%)}
+.tela.escura{background:#020b18d9}
+.tela h1{margin:0;font-size:clamp(30px,9vw,46px);letter-spacing:.5px;color:#fff4c8;text-shadow:0 0 22px #ffd86a99}
+.tela h2{margin:0;font-size:26px}
+.tela p{margin:0;max-width:420px;line-height:1.45;opacity:.9}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#niveis{justify-content:flex-start;overflow-y:auto;touch-action:pan-y;padding-top:calc(20px + env(safe-area-inset-top))}
+.cap{width:100%;max-width:440px;text-align:left;margin-top:6px}
+.cap h3{margin:8px 0 2px;font-size:17px}
+.cap p{font-size:13px;opacity:.7;margin:0 0 8px}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.grade button{padding:10px 0 7px;font-size:19px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.grade button span{font-size:12px;letter-spacing:1px;color:#ffcf3a;min-height:14px}
+.grade button.trava{background:#ffffff0d;color:#ffffff40;box-shadow:none}
+.grade button.feito{background:linear-gradient(#c9fbff,#7fe3f2)}
+#estrelas{font-size:44px;letter-spacing:6px;color:#ffcf3a;text-shadow:0 0 16px #ffcf3a88;min-height:52px}
+#aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,420px);background:#06223cee;border:1px solid #9ff4ff55;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.4;text-align:center;transition:opacity .4s;pointer-events:none}
+#erro{position:fixed;left:8px;right:8px;top:70px;background:#b00020;color:#fff;padding:10px;border-radius:10px;font-size:13px;z-index:9;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="topo" class="hide">
+  <button class="qd" id="bMenu" aria-label="Menu">☰</button>
+  <div class="titulo" id="tTitulo">Nível 1<small>Recife raso</small></div>
+  <button class="qd" id="bSom" aria-label="Som">🔊</button>
+</div>
+<div id="base" class="hide">
+  <button class="ghost" id="bDesfazer">↶ Voltar</button>
+  <button class="ghost" id="bRecomecar">⟳ Recomeçar</button>
+  <button class="ghost" id="bDica">💡 Dica</button>
+</div>
+<div id="aviso" style="opacity:0"></div>
+
+<div id="inicio" class="tela">
+  <h1>Lanterna do Abismo</h1>
+  <p>No fundo do mar, as criaturas dormem no escuro. Você é um peixinho-lanterna. Vire as conchas-espelho e leve a sua luz até cada uma delas.</p>
+  <div class="row"><button id="iJogar">Jogar</button></div>
+  <div class="row"><button class="ghost" id="iNiveis">Escolher nível</button></div>
+  <p style="font-size:13px;opacity:.6">24 níveis · toque para girar · fones deixam mais calmo</p>
+</div>
+
+<div id="niveis" class="tela hide"></div>
+
+<div id="vitoria" class="tela escura hide">
+  <h2 id="vTitulo">Todos acordados!</h2>
+  <div id="estrelas"></div>
+  <p id="vLinha"></p>
+  <div class="row">
+    <button class="ghost" id="vNiveis">Níveis</button>
+    <button class="ghost" id="vDeNovo">De novo</button>
+    <button id="vProximo">Próximo →</button>
+  </div>
+</div>
+
+<div id="erro" class="hide"></div>
+
+<script>
+'use strict';
+const ID = 'lanterna-do-abismo';
+const avisar = (evento, extra = {}) => { try { parent.postMessage({ fonte: 'arcadia-jogo', id: ID, evento, ...extra }, '*'); } catch (e) {} };
+const guardar = {
+  ler(k, p) { try { const v = localStorage.getItem(ID + ':' + k); return v == null ? p : JSON.parse(v); } catch (e) { return p; } },
+  gravar(k, v) { try { localStorage.setItem(ID + ':' + k, JSON.stringify(v)); } catch (e) {} }
+};
+window.addEventListener('error', (e) => { const b = document.getElementById('erro'); if (b) { b.textContent = 'Erro: ' + (e.message || e); b.classList.remove('hide'); } });
+
+/*LOGICA_INICIO*/
+const COLS = 7, ROWS = 9;
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // direita, baixo, esquerda, cima
+const CORES = ['#fff1b8', '#46f0ff', '#ff5fd2', '#a8ff5a'];
+const NOMES_COR = ['branca', 'azul', 'rosa', 'verde'];
+const CAPITULOS = [
+  { nome: 'Recife raso', texto: 'Conchas-espelho e o seu peixinho-lanterna.' },
+  { nome: 'Gruta de cristal', texto: 'Cristais dividem a luz em duas.' },
+  { nome: 'Fossa das cores', texto: 'Águas-vivas pintam a luz.' }
+];
+const TOTAL = 24;
+
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+// '/' = 0, '\' = 1
+function refletir(d, s) { return s === 0 ? [3, 2, 1, 0][d] : [1, 0, 3, 2][d]; }
+
+function config(n) {
+  const ch = Math.floor(n / 8), i = n % 8;
+  if (n === 0) return { src: 1, split: 0, filt: 0, segMin: 1, segMax: 1, decoy: 0, lock: 0, rocks: 0, minPar: 1 };
+  if (n === 1) return { src: 1, split: 0, filt: 0, segMin: 2, segMax: 2, decoy: 1, lock: 0, rocks: 0.03, minPar: 2 };
+  if (ch === 0) return { src: i < 5 ? 1 : 2, split: 0, filt: 0, segMin: 2, segMax: 2 + Math.floor(i / 2), decoy: 1 + Math.floor(i / 2), lock: 0.25, rocks: 0.05 + i * 0.008, minPar: 2 + Math.floor(i / 3) };
+  if (ch === 1) return { src: i < 5 ? 1 : 2, split: i < 3 ? 1 : 2, filt: 0, segMin: 1, segMax: 3, decoy: 2 + Math.floor(i / 2), lock: 0.25, rocks: 0.06, minPar: 2 + Math.floor(i / 3) };
+  return { src: i < 4 ? 1 : 2, split: i < 2 ? 1 : 2, filt: 1 + Math.floor(i / 3), segMin: 1, segMax: 3, decoy: 3 + Math.floor(i / 2), lock: 0.25, rocks: 0.06, minPar: 3 + Math.floor(i / 3) };
+}
+
+function dentro(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
+
+// Segue a luz. estados: array com o estado de cada peça girável (índice = p.i)
+function simular(nv, estados) {
+  const g = nv.grade, segs = [], acesos = new Map(), passou = new Map();
+  const fila = [], visto = new Set();
+  for (const f of nv.fontes) fila.push({ x: f.x, y: f.y, d: f.d, c: 0 });
+  let guarda = 0;
+  while (fila.length && guarda++ < 400) {
+    const b = fila.shift();
+    let x = b.x, y = b.y, d = b.d, c = b.c, ix = x, iy = y;
+    for (let passos = 0; passos < 200; passos++) {
+      const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+      if (!dentro(nx, ny)) { segs.push([ix, iy, x + DIRS[d][0] * 0.5, y + DIRS[d][1] * 0.5, c]); break; }
+      const k = nx + ',' + ny + ',' + d + ',' + c;
+      if (visto.has(k)) { segs.push([ix, iy, nx, ny, c]); break; }
+      visto.add(k);
+      x = nx; y = ny;
+      const kc = x + ',' + y; passou.set(kc, (passou.get(kc) || 0) + 1);
+      const p = g[y][x];
+      if (!p) continue;
+      if (p.t === 'r' || p.t === 'L') { segs.push([ix, iy, x - DIRS[d][0] * 0.42, y - DIRS[d][1] * 0.42, c]); break; }
+      if (p.t === 'g') {
+        segs.push([ix, iy, x - DIRS[d][0] * 0.3, y - DIRS[d][1] * 0.3, c]);
+        if (!acesos.has(p)) acesos.set(p, new Set());
+        acesos.get(p).add(c);
+        break;
+      }
+      if (p.t === 'f') { segs.push([ix, iy, x, y, c]); c = p.cor; ix = x; iy = y; continue; }
+      if (p.t === 'm' || p.t === 's') {
+        const s = p.i >= 0 ? estados[p.i] : p.st;
+        segs.push([ix, iy, x, y, c]);
+        if (p.t === 's') fila.push({ x, y, d: refletir(d, s), c });
+        else d = refletir(d, s);
+        ix = x; iy = y;
+      }
+    }
+  }
+  let todos = true;
+  for (const a of nv.alvos) {
+    const h = acesos.get(a);
+    a.aceso = !!(h && h.has(a.cor));
+    if (!a.aceso) todos = false;
+  }
+  return { segs, todos, passou, acesos };
+}
+function resolvido(nv, estados) { return simular(nv, estados).todos; }
+
+// Menor número de toques que resolve a partir de "estados" (até "limite").
+function menorCaminho(nv, estados, limite) {
+  const n = nv.pecas.length;
+  if (resolvido(nv, estados)) return { toques: 0, pecas: [] };
+  const e = estados.slice();
+  const idx = [];
+  let achou = null, contas = 0;
+  function combinar(ini, falta) {
+    if (achou || contas > 60000) return;
+    if (falta === 0) {
+      contas++;
+      if (resolvido(nv, e)) achou = idx.slice();
+      return;
+    }
+    for (let j = ini; j <= n - falta && !achou; j++) {
+      e[j] ^= 1; idx.push(j);
+      combinar(j + 1, falta - 1);
+      e[j] ^= 1; idx.pop();
+    }
+  }
+  for (let r = 1; r <= Math.min(limite, n) && !achou; r++) combinar(0, r);
+  return achou ? { toques: achou.length, pecas: achou } : null;
+}
+
+function tentarGerar(n, cfg, R) {
+  const g = []; for (let y = 0; y < ROWS; y++) g.push(new Array(COLS).fill(null));
+  const usado = new Set();
+  const nv = { n, grade: g, fontes: [], alvos: [], pecas: [], solucao: [] };
+  const livre = (x, y) => dentro(x, y) && !g[y][x];
+  const ramos = [];
+  // fontes na borda, olhando para dentro
+  for (let s = 0; s < cfg.src; s++) {
+    let ok = false;
+    for (let t = 0; t < 30 && !ok; t++) {
+      const lado = Math.floor(R() * 4);
+      let x, y, d;
+      if (lado === 0) { x = 0; y = 1 + Math.floor(R() * (ROWS - 2)); d = 0; }
+      else if (lado === 1) { x = COLS - 1; y = 1 + Math.floor(R() * (ROWS - 2)); d = 2; }
+      else if (lado === 2) { y = 0; x = 1 + Math.floor(R() * (COLS - 2)); d = 1; }
+      else { y = ROWS - 1; x = 1 + Math.floor(R() * (COLS - 2)); d = 3; }
+      if (!livre(x, y) || usado.has(x + ',' + y)) continue;
+      const f = { t: 'L', x, y, d };
+      g[y][x] = f; nv.fontes.push(f); usado.add(x + ',' + y);
+      ramos.push({ x, y, d, segs: cfg.segMin + Math.floor(R() * (cfg.segMax - cfg.segMin + 1)) });
+      ok = true;
+    }
+    if (!ok) return null;
+  }
+  let splits = cfg.split, guarda = 0;
+  while (ramos.length) {
+    if (guarda++ > 30) return null;
+    const b = ramos.shift();
+    let x = b.x, y = b.y, d = b.d, falta = b.segs;
+    for (;;) {
+      const len = 1 + Math.floor(R() * 3);
+      let ok = true;
+      for (let k = 0; k < len; k++) {
+        x += DIRS[d][0]; y += DIRS[d][1];
+        if (!livre(x, y)) { ok = false; break; }
+        if (k < len - 1) usado.add(x + ',' + y);
+      }
+      if (!ok || usado.has(x + ',' + y)) return null;
+      usado.add(x + ',' + y);
+      if (falta === 0) {
+        const a = { t: 'g', x, y, cor: 0, tipo: Math.floor(R() * 3), aceso: false };
+        g[y][x] = a; nv.alvos.push(a);
+        break;
+      }
+      const vira = R() < 0.5 ? 1 : 3;
+      const nd = (d + vira) % 4;
+      const s = refletir(d, 0) === nd ? 0 : 1;
+      if (splits > 0 && falta >= 1 && R() < 0.55) {
+        splits--;
+        g[y][x] = { t: 's', x, y, st: s, i: -1 };
+        ramos.push({ x, y, d: nd, segs: cfg.segMin + Math.floor(R() * (cfg.segMax - cfg.segMin + 1)) });
+        falta--;
+        // o ramo reto continua na mesma direção
+        continue;
+      }
+      g[y][x] = { t: 'm', x, y, st: s, i: -1 };
+      d = nd; falta--;
+    }
+  }
+  if (splits > 0) return null;
+  // filtros (águas-vivas) em células por onde a luz passa uma vez
+  let sim = simular(nv, []);
+  if (!sim.todos && nv.alvos.some((a) => !sim.acesos.has(a))) return null;
+  const candidatas = [];
+  for (const [k, v] of sim.passou) { const [x, y] = k.split(',').map(Number); if (v === 1 && !g[y][x]) candidatas.push([x, y]); }
+  const coresUsadas = [1, 2, 3].sort(() => R() - 0.5);
+  for (let f = 0; f < cfg.filt; f++) {
+    if (!candidatas.length) return null;
+    const [x, y] = candidatas.splice(Math.floor(R() * candidatas.length), 1)[0];
+    g[y][x] = { t: 'f', x, y, cor: coresUsadas[f % 3] };
+  }
+  sim = simular(nv, []);
+  for (const a of nv.alvos) {
+    const h = sim.acesos.get(a); if (!h) return null;
+    const lista = [...h]; a.cor = lista[lista.length - 1];
+  }
+  if (cfg.filt > 0 && !nv.alvos.some((a) => a.cor !== 0)) return null;
+  // pedras e espelhos-isca fora do caminho
+  const vazias = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!g[y][x] && !sim.passou.has(x + ',' + y)) vazias.push([x, y]);
+  for (let k = 0; k < cfg.decoy && vazias.length; k++) {
+    const [x, y] = vazias.splice(Math.floor(R() * vazias.length), 1)[0];
+    g[y][x] = { t: 'm', x, y, st: R() < 0.5 ? 0 : 1, i: -1, isca: true };
+  }
+  for (const [x, y] of vazias) if (R() < cfg.rocks) g[y][x] = { t: 'r', x, y, forma: R() };
+  // quais peças giram
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const p = g[y][x];
+    if (!p || (p.t !== 'm' && p.t !== 's')) continue;
+    if (!p.isca && R() < cfg.lock) { p.trava = true; continue; }
+    p.i = nv.pecas.length; nv.pecas.push(p); nv.solucao.push(p.st);
+  }
+  if (!resolvido(nv, nv.solucao)) return null;
+  // embaralhar
+  for (let t = 0; t < 40; t++) {
+    const est = nv.solucao.map((s, j) => nv.pecas[j].isca ? (R() < 0.5 ? 0 : 1) : (R() < 0.6 ? 1 - s : s));
+    if (resolvido(nv, est)) continue;
+    const dif = est.reduce((a, s, j) => a + (!nv.pecas[j].isca && s !== nv.solucao[j] ? 1 : 0), 0);
+    if (dif < cfg.minPar) continue;
+    const m = menorCaminho(nv, est, dif);
+    if (!m || m.toques < cfg.minPar) continue;
+    nv.inicio = est; nv.meta = m.toques;
+    return nv;
+  }
+  return null;
+}
+
+const cacheNiveis = {};
+function gerarNivel(n) {
+  if (cacheNiveis[n]) return cacheNiveis[n];
+  const cfg = Object.assign({}, config(n));
+  for (let rodada = 0; rodada < 4; rodada++) {
+    for (let t = 0; t < 600; t++) {
+      const nv = tentarGerar(n, cfg, rng(9173 + n * 7919 + rodada * 104729 + t * 31));
+      if (nv) { cacheNiveis[n] = nv; return nv; }
+    }
+    cfg.minPar = Math.max(1, cfg.minPar - 1); // afrouxa se não achar
+  }
+  throw new Error('não consegui montar o nível ' + (n + 1));
+}
+/*LOGICA_FIM*/
+
+/* ---------- tela ---------- */
+const $ = (id) => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, CS = 40, BX = 0, BY = 0;
+function redimensionar() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.max(320, innerWidth || document.documentElement.clientWidth || 320);
+  H = Math.max(480, innerHeight || document.documentElement.clientHeight || 480);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  const topo = 70, base = 82;
+  CS = Math.floor(Math.min((W - 16) / COLS, (H - topo - base) / ROWS));
+  BX = Math.round((W - CS * COLS) / 2);
+  BY = Math.round(topo + (H - topo - base - CS * ROWS) / 2);
+}
+addEventListener('resize', redimensionar); redimensionar();
+
+/* ---------- som ---------- */
+let ac = null, mar = null, somLigado = guardar.ler('som', true);
+function ligarAudio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (ac.state === 'suspended') ac.resume();
+  if (!mar && somLigado) iniciarMar();
+}
+function tom(f, quando, dur, tipo = 'sine', vol = 0.12, f2 = 0) {
+  if (!ac || !somLigado) return;
+  const t = ac.currentTime + quando;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const ESCALA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5];
+function somBolha() { tom(380 + Math.random() * 120, 0, 0.14, 'sine', 0.1, 760); }
+function somTrava() { tom(140, 0, 0.12, 'triangle', 0.08, 100); }
+function somAcorda(k) { tom(ESCALA[k % ESCALA.length], 0, 0.9, 'sine', 0.09); tom(ESCALA[k % ESCALA.length] * 2, 0.02, 0.6, 'sine', 0.03); }
+function somVitoria() { [0, 2, 4, 5, 7].forEach((k, j) => tom(ESCALA[k] / 2, j * 0.11, 1.2, 'sine', 0.08)); }
+function iniciarMar() {
+  if (!ac) return;
+  try {
+    const len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    let v = 0; for (let i = 0; i < len; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = v * 6; }
+    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+    const g = ac.createGain(); g.gain.value = 0.05;
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 0.03;
+    lfo.connect(lg).connect(g.gain); lfo.start();
+    s.connect(lp).connect(g).connect(ac.destination); s.start();
+    mar = { s, g, lfo };
+  } catch (e) {}
+}
+function alternarSom() {
+  somLigado = !somLigado; guardar.gravar('som', somLigado);
+  $('bSom').textContent = somLigado ? '🔊' : '🔈';
+  if (mar) { try { mar.s.stop(); mar.lfo.stop(); } catch (e) {} mar = null; }
+  if (somLigado) ligarAudio();
+}
+$('bSom').textContent = somLigado ? '🔊' : '🔈';
+
+/* ---------- estado ---------- */
+let estrelas = guardar.ler('estrelas', []);
+let nv = null, nivel = 0, estados = [], toques = 0, pilha = [], usouDica = false, venceu = false;
+let sim = null, anguloVis = [], brilhoDica = -1, tempoDica = 0, acordou = new Set(), tVitoria = 0;
+const bolhas = [], neve = [];
+for (let i = 0; i < 60; i++) neve.push({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.01, r: 0.6 + Math.random() * 1.6, f: Math.random() * 6 });
+
+function anguloDe(s) { return s === 0 ? -Math.PI / 4 : Math.PI / 4; }
+function liberado(n) { return n === 0 || (estrelas[n - 1] || 0) > 0 || (estrelas[n] || 0) > 0; }
+
+function mostrar(id) {
+  for (const t of ['inicio', 'niveis', 'vitoria']) $(t).classList.toggle('hide', t !== id);
+  const jogando = id === null || id === 'vitoria';
+  $('topo').classList.toggle('hide', !jogando);
+  $('base').classList.toggle('hide', id !== null);
+}
+
+let avisoTimer = 0;
+function aviso(txt, ms = 4200) {
+  const a = $('aviso'); a.textContent = txt; a.style.opacity = 1;
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { a.style.opacity = 0; }, ms);
+}
+
+function comecar(n) {
+  nivel = n;
+  try { nv = gerarNivel(n); } catch (e) { aviso(e.message); return; }
+  estados = nv.inicio.slice(); toques = 0; pilha = []; usouDica = false; venceu = false;
+  anguloVis = estados.map(anguloDe); brilhoDica = -1; acordou = new Set();
+  sim = simular(nv, estados);
+  for (const a of nv.alvos) if (a.aceso) acordou.add(a);
+  const ch = Math.floor(n / 8);
+  $('tTitulo').innerHTML = 'Nível ' + (n + 1) + '<small>' + CAPITULOS[ch].nome + ' · meta ' + nv.meta + ' toque' + (nv.meta > 1 ? 's' : '') + '</small>';
+  mostrar(null);
+  avisar('iniciado', { nivel: n + 1 });
+  if (n === 0) aviso('Toque na concha-espelho para virar a luz até a criatura que dorme.', 6000);
+  else if (n === 1) aviso('Nem toda concha está no caminho da luz.', 4500);
+  else if (nv.grade.some((l) => l.some((p) => p && p.trava)) && !guardar.ler('vistoTrava', false)) { guardar.gravar('vistoTrava', true); aviso('Conchas com coral rosa estão presas e não giram.', 5000); }
+  else if (n === 5) aviso('Agora são duas lanternas. Acorde todo mundo.', 4500);
+  else if (n === 8) aviso('Cristais deixam a luz passar e também a refletem. A luz vira duas!', 6000);
+  else if (n === 16) aviso('Águas-vivas pintam a luz. Cada criatura só acorda com a cor do anel dela.', 6500);
+  else aviso('Meta: ' + nv.meta + ' toque' + (nv.meta > 1 ? 's' : '') + ' para 3 estrelas.', 2500);
+}
+
+function atualizarTitulo() {
+  const ch = Math.floor(nivel / 8);
+  $('tTitulo').innerHTML = 'Nível ' + (nivel + 1) + '<small>' + CAPITULOS[ch].nome + ' · ' + toques + ' / ' + nv.meta + ' toques</small>';
+}
+
+function girar(i, contar = true) {
+  estados[i] ^= 1;
+  if (contar) { toques++; pilha.push(i); }
+  const antes = new Set(nv.alvos.filter((a) => a.aceso));
+  sim = simular(nv, estados);
+  let k = 0;
+  for (const a of nv.alvos) {
+    if (a.aceso && !antes.has(a)) { somAcorda(nv.alvos.indexOf(a) * 2 + k++); for (let b = 0; b < 8; b++) soltarBolha(a.x, a.y, a.cor); }
+  }
+  atualizarTitulo();
+  if (sim.todos && !venceu) vencer();
+}
+
+function soltarBolha(cx, cy, cor) {
+  bolhas.push({ x: BX + (cx + 0.5) * CS + (Math.random() - 0.5) * CS * 0.6, y: BY + (cy + 0.5) * CS, r: 2 + Math.random() * 4, v: 0.5 + Math.random() * 1.2, cor: CORES[cor || 0], vida: 1 });
+}
+
+function vencer() {
+  venceu = true; tVitoria = performance.now();
+  let e = toques <= nv.meta ? 3 : toques <= nv.meta + 2 ? 2 : 1;
+  if (usouDica) e = Math.min(e, 2);
+  const antes = estrelas[nivel] || 0;
+  estrelas[nivel] = Math.max(antes, e); guardar.gravar('estrelas', estrelas);
+  somVitoria();
+  if (nivel === TOTAL - 1 && antes === 0) avisar('concluido', { final: 'fossa' });
+  setTimeout(() => {
+    if (!venceu) return;
+    $('estrelas').textContent = '★'.repeat(e) + '☆'.repeat(3 - e);
+    const fim = nivel === TOTAL - 1;
+    $('vTitulo').textContent = fim ? 'O abismo inteiro acordou!' : 'Todos acordados!';
+    $('vLinha').textContent = (fim ? 'Você levou luz até o fundo da Fossa das cores. ' : '') + toques + ' toque' + (toques > 1 ? 's' : '') + ' · meta ' + nv.meta + (usouDica ? ' · com dica' : '');
+    $('vProximo').classList.toggle('hide', fim);
+    mostrar('vitoria');
+  }, 1300);
+}
+
+function dica() {
+  if (venceu) return;
+  const m = menorCaminho(nv, estados, 8);
+  if (!m || !m.pecas.length) { sim = simular(nv, estados); aviso('Recomece o nível e tente de novo.'); return; }
+  sim = simular(nv, estados);
+  usouDica = true; brilhoDica = m.pecas[0]; tempoDica = performance.now();
+  aviso('Toque na peça que está brilhando. (Com dica, até 2 estrelas.)', 3500);
+}
+
+function telaNiveis() {
+  const el = $('niveis'); el.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = 'Níveis'; el.appendChild(h);
+  for (let c = 0; c < 3; c++) {
+    const cap = document.createElement('div'); cap.className = 'cap';
+    cap.innerHTML = '<h3>' + (c + 1) + '. ' + CAPITULOS[c].nome + '</h3><p>' + CAPITULOS[c].texto + '</p>';
+    const gr = document.createElement('div'); gr.className = 'grade';
+    for (let i = 0; i < 8; i++) {
+      const n = c * 8 + i, b = document.createElement('button'), e = estrelas[n] || 0, ok = liberado(n);
+      b.className = ok ? (e ? 'feito' : '') : 'trava';
+      b.innerHTML = (ok ? n + 1 : '🔒') + '<span>' + (e ? '★'.repeat(e) : '') + '</span>';
+      if (ok) b.onclick = () => { ligarAudio(); comecar(n); };
+      gr.appendChild(b);
+    }
+    cap.appendChild(gr); el.appendChild(cap);
+  }
+  const tot = estrelas.reduce((a, e) => a + (e || 0), 0);
+  const p = document.createElement('p'); p.textContent = '★ ' + tot + ' de ' + TOTAL * 3; el.appendChild(p);
+  const v = document.createElement('button'); v.className = 'ghost'; v.textContent = 'Voltar'; v.onclick = () => mostrar('inicio');
+  el.appendChild(v);
+  mostrar('niveis');
+}
+
+/* ---------- toques ---------- */
+cv.addEventListener('pointerdown', (ev) => {
+  ligarAudio();
+  if (!nv || venceu || !$('inicio').classList.contains('hide') || !$('niveis').classList.contains('hide')) return;
+  const x = Math.floor((ev.clientX - BX) / CS), y = Math.floor((ev.clientY - BY) / CS);
+  if (!dentro(x, y)) return;
+  const p = nv.grade[y][x];
+  if (!p) return;
+  if ((p.t === 'm' || p.t === 's') && p.i >= 0) { somBolha(); if (brilhoDica === p.i) brilhoDica = -1; girar(p.i); soltarBolha(x, y, 0); }
+  else if (p.t === 'm' || p.t === 's') { somTrava(); p.treme = performance.now(); }
+  else if (p.t === 'g') { p.treme = performance.now(); tom(220, 0, 0.2, 'sine', 0.05, 180); }
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') desfazer();
+  else if (e.key === 'r' || e.key === 'R') { if (nv && $('inicio').classList.contains('hide')) comecar(nivel); }
+  else if (e.key === 'Escape') { if (nv) telaNiveis(); }
+});
+function desfazer() { if (!nv || venceu || !pilha.length) return; const i = pilha.pop(); toques++; girar(i, false); somBolha(); }
+
+$('iJogar').onclick = () => { ligarAudio(); let n = 0; while (n < TOTAL - 1 && (estrelas[n] || 0) > 0) n++; comecar(n); };
+$('iNiveis').onclick = () => { ligarAudio(); telaNiveis(); };
+$('bMenu').onclick = () => { venceu = false; telaNiveis(); };
+$('bSom').onclick = alternarSom;
+$('bDesfazer').onclick = desfazer;
+$('bRecomecar').onclick = () => comecar(nivel);
+$('bDica').onclick = dica;
+$('vNiveis').onclick = () => { venceu = false; telaNiveis(); };
+$('vDeNovo').onclick = () => comecar(nivel);
+$('vProximo').onclick = () => comecar(Math.min(TOTAL - 1, nivel + 1));
+
+/* ---------- desenho ---------- */
+function cx(x) { return BX + (x + 0.5) * CS; }
+function cy(y) { return BY + (y + 0.5) * CS; }
+
+function fundo(t) {
+  const gr = ctx.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#0a3a63'); gr.addColorStop(0.45, '#041c36'); gr.addColorStop(1, '#010711');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const x0 = W * (0.15 + i * 0.24) + Math.sin(t * 0.0003 + i * 2) * 30;
+    const g2 = ctx.createLinearGradient(0, 0, 0, H * 0.8);
+    g2.addColorStop(0, 'rgba(120,210,255,0.09)'); g2.addColorStop(1, 'rgba(120,210,255,0)');
+    ctx.fillStyle = g2; ctx.beginPath();
+    ctx.moveTo(x0 - 18, 0); ctx.lineTo(x0 + 30, 0); ctx.lineTo(x0 + 140, H * 0.8); ctx.lineTo(x0 + 40, H * 0.8); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(200,235,255,0.35)';
+  for (const n of neve) {
+    n.y += n.v * 0.05; if (n.y > 1.02) { n.y = -0.02; n.x = Math.random(); }
+    ctx.beginPath(); ctx.arc(n.x * W + Math.sin(t * 0.001 + n.f) * 6, n.y * H, n.r, 0, 7); ctx.fill();
+  }
+  // areia
+  ctx.fillStyle = '#0b1622';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H - 26 - Math.sin(x * 0.02) * 8);
+  ctx.lineTo(W, H); ctx.fill();
+}
+
+function tabuleiro() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(2,14,28,0.55)';
+  arredondado(BX - 6, BY - 6, CS * COLS + 12, CS * ROWS + 12, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(159,244,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = 'rgba(159,244,255,0.10)';
+  for (let y = 0; y <= ROWS; y++) for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.arc(BX + x * CS, BY + y * CS, 1.3, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function arredondado(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function luz(t) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const pulso = 0.85 + Math.sin(t * 0.006) * 0.15;
+  for (const [w, a] of [[CS * 0.42, 0.10], [CS * 0.16, 0.35 * pulso], [Math.max(2, CS * 0.05), 0.95]]) {
+    ctx.lineWidth = w;
+    for (const s of sim.segs) {
+      ctx.strokeStyle = CORES[s[4]]; ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.moveTo(cx(s[0]), cy(s[1])); ctx.lineTo(cx(s[2]), cy(s[3])); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function pedra(p) {
+  const x = cx(p.x), y = cy(p.y), r = CS * 0.4;
+  ctx.fillStyle = '#16232f'; ctx.beginPath();
+  for (let k = 0; k < 9; k++) {
+    const a = k / 9 * Math.PI * 2, rr = r * (0.78 + 0.22 * Math.sin(k * 2.3 + p.forma * 9));
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.85 + 2);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(120,160,190,0.12)'; ctx.beginPath(); ctx.ellipse(x - r * 0.2, y - r * 0.25, r * 0.35, r * 0.18, -0.4, 0, 7); ctx.fill();
+}
+
+function espelho(p, t) {
+  let x = cx(p.x), y = cy(p.y);
+  if (p.treme && t - p.treme < 300) x += Math.sin((t - p.treme) * 0.08) * 3;
+  const r = CS * 0.36;
+  const gira = p.i >= 0;
+  // base
+  ctx.fillStyle = gira ? (p.t === 's' ? 'rgba(120,220,255,0.10)' : 'rgba(255,230,200,0.10)') : 'rgba(255,120,140,0.10)';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  if (gira) {
+    const dica = brilhoDica === p.i;
+    ctx.strokeStyle = dica ? 'rgba(255,230,120,' + (0.6 + Math.sin(t * 0.012) * 0.4) + ')' : 'rgba(220,245,255,0.28)';
+    ctx.lineWidth = dica ? 3 : 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    if (nivel === 0 && !venceu) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.3 + Math.sin(t * 0.008) * 0.3) + ')'; ctx.beginPath(); ctx.arc(x, y, r + 5 + Math.sin(t * 0.008) * 3, 0, 7); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = '#ff7f96';
+    for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85, CS * 0.05, 0, 7); ctx.fill(); }
+  }
+  const alvo = anguloDe(gira ? estados[p.i] : p.st);
+  if (gira) { anguloVis[p.i] += (alvo - anguloVis[p.i]) * 0.3; }
+  const ang = gira ? anguloVis[p.i] : alvo;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const L = CS * 0.42, E = CS * 0.07;
+  if (p.t === 's') {
+    ctx.fillStyle = 'rgba(150,240,255,0.22)'; ctx.strokeStyle = 'rgba(190,250,255,0.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, -E * 2.2); ctx.lineTo(L, 0); ctx.lineTo(0, E * 2.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(230,255,255,0.7)'; ctx.fillRect(-L, -1, L * 2, 2);
+  } else {
+    const gm = ctx.createLinearGradient(0, -E, 0, E);
+    gm.addColorStop(0, gira ? '#ffffff' : '#ffd9a8'); gm.addColorStop(0.5, gira ? '#9fc6db' : '#c8936a'); gm.addColorStop(1, gira ? '#eaf7ff' : '#ffe2c0');
+    ctx.fillStyle = gm; arredondado(-L, -E, L * 2, E * 2, E); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function aguaViva(p, t) {
+  const x = cx(p.x), y = cy(p.y) - CS * 0.08, r = CS * 0.26, cor = CORES[p.cor];
+  const bob = Math.sin(t * 0.003 + p.x + p.y) * CS * 0.04;
+  ctx.save(); ctx.shadowColor = cor; ctx.shadowBlur = 14;
+  ctx.globalAlpha = 0.85; ctx.fillStyle = cor;
+  ctx.beginPath(); ctx.arc(x, y + bob, r, Math.PI, 0); ctx.quadraticCurveTo(x + r, y + bob + r * 0.35, x, y + bob + r * 0.25); ctx.quadraticCurveTo(x - r, y + bob + r * 0.35, x - r, y + bob); ctx.fill();
+  ctx.shadowBlur = 0; ctx.strokeStyle = cor; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.6;
+  for (let k = -2; k <= 2; k++) {
+    ctx.beginPath(); ctx.moveTo(x + k * r * 0.35, y + bob + r * 0.2);
+    for (let s = 1; s <= 4; s++) ctx.lineTo(x + k * r * 0.35 + Math.sin(t * 0.005 + s + k) * 3, y + bob + r * 0.2 + s * r * 0.22);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function criatura(a, t) {
+  let x = cx(a.x), y = cy(a.y);
+  const acesa = a.aceso, cor = CORES[a.cor], r = CS * 0.3;
+  if (a.treme && t - a.treme < 350) x += Math.sin((t - a.treme) * 0.06) * 2.5;
+  const bob = acesa ? Math.sin(t * 0.006 + a.x) * CS * 0.05 : Math.sin(t * 0.0015 + a.y) * CS * 0.015;
+  y += bob;
+  // anel da cor pedida
+  ctx.save();
+  ctx.strokeStyle = cor; ctx.globalAlpha = acesa ? 0.9 : 0.55; ctx.lineWidth = 2;
+  if (!acesa) ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.arc(x, y - bob, CS * 0.44, 0, 7); ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  if (acesa) { ctx.shadowColor = cor; ctx.shadowBlur = 22; }
+  ctx.fillStyle = acesa ? cor : mistura(cor, 0.35);
+  ctx.beginPath();
+  if (a.tipo === 0) { // peixinho
+    ctx.ellipse(x, y, r, r * 0.72, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + r * 0.8, y); ctx.lineTo(x + r * 1.35, y - r * 0.5); ctx.lineTo(x + r * 1.35, y + r * 0.5); ctx.closePath(); ctx.fill();
+  } else if (a.tipo === 1) { // estrela
+    for (let k = 0; k < 10; k++) { const ang = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.5 : r * 1.12; ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); }
+    ctx.closePath(); ctx.fill();
+  } else { // polvinho
+    ctx.arc(x, y - r * 0.15, r * 0.85, Math.PI, 0); ctx.lineTo(x + r * 0.85, y + r * 0.3); ctx.lineTo(x - r * 0.85, y + r * 0.3); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = r * 0.24; ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k++) { const bx = x - r * 0.6 + k * r * 0.4; ctx.beginPath(); ctx.moveTo(bx, y + r * 0.25); ctx.quadraticCurveTo(bx + Math.sin(t * 0.006 + k) * r * 0.3, y + r * 0.7, bx + Math.sin(t * 0.004 + k) * r * 0.2, y + r * 0.95); ctx.stroke(); }
+  }
+  ctx.restore();
+  // olhos
+  const ex = a.tipo === 0 ? x - r * 0.25 : x, ey = a.tipo === 2 ? y - r * 0.2 : y - r * 0.05, sep = r * 0.36;
+  ctx.lineWidth = 1.8; ctx.strokeStyle = '#06131f'; ctx.fillStyle = '#06131f';
+  for (const s of [-1, 1]) {
+    const ox = ex + s * sep;
+    if (acesa) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, ey, r * 0.2, 0, 7); ctx.fill();
+      ctx.fillStyle = '#06131f'; ctx.beginPath(); ctx.arc(ox + r * 0.04, ey + r * 0.03, r * 0.1, 0, 7); ctx.fill();
+    } else { ctx.beginPath(); ctx.arc(ox, ey - r * 0.02, r * 0.13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+  }
+  if (acesa) { ctx.beginPath(); ctx.arc(ex, ey + r * 0.28, r * 0.14, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); }
+  else {
+    ctx.fillStyle = 'rgba(220,240,255,0.55)'; ctx.font = 'bold ' + Math.round(CS * 0.18) + 'px system-ui';
+    const z = (t * 0.0006 + a.x * 0.3) % 1;
+    ctx.globalAlpha = 1 - z; ctx.fillText('z', x + r * 0.7, y - r * 0.8 - z * CS * 0.3); ctx.globalAlpha = 1;
+  }
+}
+
+function mistura(hex, k) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = (v, base) => Math.round(base + (v - base) * k);
+  return 'rgb(' + f(r, 20) + ',' + f(g, 40) + ',' + f(b, 60) + ')';
+}
+
+function lanterna(f, t) {
+  const x = cx(f.x), y = cy(f.y), r = CS * 0.3;
+  ctx.save(); ctx.translate(x, y);
+  if (f.d === 2) ctx.scale(-1, 1); else ctx.rotate(Math.atan2(DIRS[f.d][1], DIRS[f.d][0]));
+  // corpo
+  ctx.fillStyle = '#1f6f78';
+  ctx.beginPath(); ctx.ellipse(-r * 0.15, 0, r, r * 0.8, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-r * 0.95, 0); ctx.lineTo(-r * 1.45, -r * 0.55); ctx.lineTo(-r * 1.45, r * 0.55); ctx.closePath(); ctx.fill();
+  // boca
+  ctx.strokeStyle = '#06131f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r * 0.45, r * 0.25, r * 0.3, -0.3, 1.2); ctx.stroke();
+  ctx.fillStyle = '#e8fbff'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(r * 0.35 + k * r * 0.13, r * 0.18); ctx.lineTo(r * 0.4 + k * r * 0.13, r * 0.32); ctx.lineTo(r * 0.45 + k * r * 0.13, r * 0.18); ctx.fill(); }
+  // olho
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r * 0.05, -r * 0.3, r * 0.22, 0, 7); ctx.fill();
+  ctx.fillStyle = '#06131f'; ctx.beginPath(); ctx.arc(r * 0.1, -r * 0.3, r * 0.1, 0, 7); ctx.fill();
+  // antena com a luz
+  ctx.strokeStyle = '#2b8a94'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -r * 0.7); ctx.quadraticCurveTo(r * 0.4, -r * 1.3, r * 0.95, -r * 0.05); ctx.stroke();
+  ctx.shadowColor = CORES[0]; ctx.shadowBlur = 18; ctx.fillStyle = CORES[0];
+  ctx.beginPath(); ctx.arc(r * 1.0, 0, r * (0.2 + Math.sin(t * 0.008) * 0.03), 0, 7); ctx.fill();
+  ctx.restore();
+  if (Math.random() < 0.01) soltarBolha(f.x, f.y, 0);
+}
+
+function desenhar(t) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fundo(t);
+  if (nv && $('inicio').classList.contains('hide') && $('niveis').classList.contains('hide')) {
+    tabuleiro();
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const p = nv.grade[y][x]; if (p && p.t === 'r') pedra(p); }
+    luz(t);
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const p = nv.grade[y][x]; if (!p) continue;
+      if (p.t === 'm' || p.t === 's') espelho(p, t);
+      else if (p.t === 'f') aguaViva(p, t);
+      else if (p.t === 'g') criatura(p, t);
+      else if (p.t === 'L') lanterna(p, t);
+    }
+  } else {
+    // tela de início: uma lanterna nadando
+    const x = W / 2 + Math.sin(t * 0.0007) * W * 0.25, y = H * 0.78 + Math.sin(t * 0.0013) * 14;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 120); g.addColorStop(0, 'rgba(255,240,180,0.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 120, y - 120, 240, 240); ctx.restore();
+  }
+  for (let i = bolhas.length - 1; i >= 0; i--) {
+    const b = bolhas[i]; b.y -= b.v; b.x += Math.sin(b.y * 0.05) * 0.4; b.vida -= 0.006;
+    if (b.vida <= 0 || b.y < -10) { bolhas.splice(i, 1); continue; }
+    ctx.strokeStyle = b.cor; ctx.globalAlpha = b.vida * 0.7; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+
+function quadro(t) {
+  try { desenhar(t); } catch (e) { const b = $('erro'); b.textContent = 'Erro: ' + e.message; b.classList.remove('hide'); }
+  requestAnimationFrame(quadro);
+}
+mostrar('inicio');
+requestAnimationFrame(quadro);
+</script>
+<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "1.0.0";</script>
+</body>
+</html>

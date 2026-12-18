@@ -39,6 +39,18 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Labirinto Maluco** | Obby | Corrida em labirinto com poderes | Corridas de 4–7 min |
 | **Funil faminto** | Arcade | Crescer engolindo (você é o tornado) | Partidas de 1–3 min |
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
+| **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
+
+### Lanterna do Abismo
+Quebra-cabeça calmo para celular, no fundo do mar: você é um peixinho-lanterna e acorda as criaturas que dormem no escuro.
+
+- 🐚 **Conchas-espelho**: um toque gira a concha e muda o caminho da luz; as de coral rosa estão presas
+- 💎 **Cristais**: deixam a luz passar e também a refletem, e ela vira duas
+- 🪼 **Águas-vivas**: pintam a luz de azul, rosa ou verde; cada criatura só acorda com a cor do anel dela
+- 🌊 **24 níveis** em 3 capítulos: Recife raso, Gruta de cristal e Fossa das cores
+- ⭐ Meta de toques para 3 estrelas, botão de voltar e dica
+
+**Controles:** toque (ou clique) numa concha ou cristal para girar · `Z`/`Backspace` voltam · `R` recomeça · `Esc` abre os níveis
 
 ### Raio certeiro
 Arcade rápido para celular: você é o raio e desce a tempestade até o chão.
