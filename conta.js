@@ -57,6 +57,27 @@
     return j;
   }
 
+  /* ---------------- respostas guardadas: mostra a última lista na hora e atualiza quando o servidor responder ---------------- */
+  const CACHE_DADOS = 'arcadia-dados-v1';
+  const temCaches = () => { try { return 'caches' in window && location.protocol === 'https:'; } catch (e) { return false; } };
+  function chaveDados(acao, dados) {
+    const c = ler(), q = new URLSearchParams({ quem: c && c.usuario ? c.usuario.id : 'anon' });
+    Object.keys(dados).sort().forEach(k => { if (k !== 'token') q.set(k, String(dados[k])); });
+    return new URL('__dados/' + acao + '?' + q, location.origin + '/arcadia-ia/').href;
+  }
+  async function lerGuardado(k) { try { if (!temCaches()) return null; const r = await (await caches.open(CACHE_DADOS)).match(k); return r ? await r.json() : null; } catch (e) { return null; } }
+  async function guardar(k, j) { try { if (temCaches()) await (await caches.open(CACHE_DADOS)).put(k, new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {} }
+  function esquecerGuardados() { try { if (temCaches()) caches.delete(CACHE_DADOS); } catch (e) {} }
+  // aoChegar(resposta, guardada): chamada uma vez com a cópia guardada (se tiver) e outra com a resposta nova.
+  // Se o servidor falhar mas a cópia já apareceu, não dá erro: a pessoa continua vendo a última lista.
+  async function apiRapida(acao, dados, aoChegar) {
+    const k = chaveDados(acao, dados || {}); let chegou = false;
+    const copia = lerGuardado(k).then(j => { if (j && !chegou) aoChegar(j, true); return j; });
+    const c = ler();
+    try { const j = await api(acao, c ? { token: c.token, ...dados } : { ...dados }); chegou = true; guardar(k, j); aoChegar(j, false); return j; }
+    catch (e) { if (await copia) return null; throw e; }
+  }
+
   /* ---------------- estilos e estrutura ---------------- */
   const css = `
   .ct-btn{height:40px;padding:0 12px 0 6px;border-radius:10px;border:1px solid var(--line2,#33334a);background:var(--surface,#13131b);color:var(--text,#ececf3);display:inline-flex;align-items:center;gap:8px;font:600 13.5px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
@@ -177,8 +198,13 @@
     const b = $('#ct-btn'); if (!b) return; const c = ler();
     if (c && c.usuario) { b.classList.remove('sem'); const f = foto(c.usuario); b.innerHTML = `<span class="av${f.emoji ? ' emo' : ''}" style="${f.estilo}">${esc(f.txt)}</span><span class="nm">${esc(c.usuario.nome)}${seloIco(c.usuario.selo)}</span>` + (pedidosPend > 0 ? `<span class="ct-badge" title="Pedidos de amizade">${pedidosPend}</span>` : ''); b.title = 'Minha conta (verificada)'; }
     else { b.classList.add('sem'); b.innerHTML = '<span class="av">👤</span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
+    // só avisa a página quando a conta muda de verdade (entrou, saiu, trocou nome/foto).
+    // Antes avisava a cada "estou on-line" (2 em 2 min), e cada aviso disparava 4 pedidos ao servidor.
+    const sig = c && c.usuario ? JSON.stringify(c.usuario) : '';
+    if (sig === ultimaConta) return; ultimaConta = sig;
     window.dispatchEvent(new CustomEvent('arcadia-conta', { detail: c && c.usuario }));
   }
+  let ultimaConta = null;
 
   /* ---------------- telas ---------------- */
   let pendente = null; // { desafio, email, motivo, senhaHashNova? }
@@ -318,8 +344,8 @@
         conta.usuario = j.usuario; gravar(conta); render('minha'); erroTela(querLigar ? 'Verificação em duas etapas ligada. Mandamos um aviso para o seu e-mail.' : 'Verificação em duas etapas desligada.', true);
       });
       $('#ct-salvar-nome').onclick = () => ocupado($('#ct-salvar-nome'), async () => { const j = await api('alterarNome', { token: conta.token, nome: $('#ct-nome').value }); conta.usuario = j.usuario; gravar(conta); atualizarBotao(); erroTela('Nome salvo!', true); });
-      $('#ct-sair').onclick = async () => { api('sair', { token: conta.token }).catch(() => {}); gravar(null); atualizarBotao(); fechar(); };
-      $('#ct-sair-todos').onclick = () => ocupado($('#ct-sair-todos'), async () => { await api('sairTodos', { token: conta.token }); gravar(null); atualizarBotao(); render('entrar'); erroTela('Pronto: sua conta foi fechada em todos os aparelhos.', true); });
+      $('#ct-sair').onclick = async () => { api('sair', { token: conta.token }).catch(() => {}); gravar(null); esquecerGuardados(); atualizarBotao(); fechar(); };
+      $('#ct-sair-todos').onclick = () => ocupado($('#ct-sair-todos'), async () => { await api('sairTodos', { token: conta.token }); gravar(null); esquecerGuardados(); atualizarBotao(); render('entrar'); erroTela('Pronto: sua conta foi fechada em todos os aparelhos.', true); });
     }
     else if (tela === 'amigos') {
       const conta = ler(); if (!conta) return render('entrar');
@@ -354,13 +380,15 @@
       const vazio = t => `<span class="ct-vazio" style="grid-column:1/-1;padding:10px 0">${t}</span>`;
       const todos = async (inicio = 0) => {
         const n = ++pedido; if (!inicio) lista.innerHTML = carregando; mais.disabled = true;
-        try {
-          const j = await api('listarPerfis', { token: conta.token, inicio }); if (n !== pedido || !lista.isConnected) return;
+        const mostrar = j => {
+          if (n !== pedido || !lista.isConnected) return;
           tit.textContent = `Todos os perfis · ${j.total}`; proximo = j.proximo;
           const html = j.contas.map(cartaoPerfil).join('');
           if (inicio) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html || vazio('Ainda não tem mais ninguém com conta por aqui. Chame seus amigos!');
           mais.style.display = proximo ? '' : 'none';
-        } catch (e) { if (n === pedido) lista.innerHTML = vazio(esc(e.message) + ' <button class="ct-link" data-recarregar>Tentar de novo</button>'); }
+        };
+        try { if (inicio) mostrar(await api('listarPerfis', { token: conta.token, inicio })); else await apiRapida('listarPerfis', { inicio: 0 }, mostrar); }
+        catch (e) { if (n === pedido) lista.innerHTML = vazio(esc(e.message) + ' <button class="ct-link" data-recarregar>Tentar de novo</button>'); }
         mais.disabled = false;
       };
       const buscar = async q => {
@@ -474,8 +502,14 @@
   }
   async function carregarAmigos(conta) {
     const fila = $('#ct-fila');
-    try {
-      const j = await api('listarAmizades', { token: conta.token });
+    try { await apiRapida('listarAmizades', {}, mostrarAmigos); } catch (e) {
+      if (!fila || !fila.isConnected) return;
+      fila.innerHTML = itemAdicionar() + `<span class="ct-vazio" style="align-self:center;padding-left:6px">${esc(e.message)} <button class="ct-link" id="ct-tentar">Tentar de novo</button></span>`;
+      fila.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => render(b.dataset.ir));
+      $('#ct-tentar').onclick = () => { fila.innerHTML = itemAdicionar() + '<span class="ct-vazio" style="align-self:center;padding-left:6px"><span class="ct-girando"></span>Carregando…</span>'; fila.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => render(b.dataset.ir)); carregarAmigos(conta); };
+    }
+  }
+  function mostrarAmigos(j) {
       if (!$('#ct-fila') || !$('#ct-fila').isConnected) return;
       amigosCache = j.amigos;
       const cod = $('#ct-cod'); cod.textContent = '#' + j.meuCodigo; cod.dataset.cod = j.meuCodigo; $('#ct-copiar').disabled = false;
@@ -488,16 +522,10 @@
       $('#ct-fila').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => render(b.dataset.ir));
       $('#ct-det').style.display = 'none';
       pedidosPend = j.recebidos.length; atualizarBotao();
-    } catch (e) {
-      if (!fila || !fila.isConnected) return;
-      fila.innerHTML = itemAdicionar() + `<span class="ct-vazio" style="align-self:center;padding-left:6px">${esc(e.message)} <button class="ct-link" id="ct-tentar">Tentar de novo</button></span>`;
-      fila.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => render(b.dataset.ir));
-      $('#ct-tentar').onclick = () => { fila.innerHTML = itemAdicionar() + '<span class="ct-vazio" style="align-self:center;padding-left:6px"><span class="ct-girando"></span>Carregando…</span>'; fila.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => render(b.dataset.ir)); carregarAmigos(conta); };
-    }
   }
 
   // usado pela plataforma, Studio e jogos: chama o servidor já com o token da conta (se houver)
   const apiConta = (acao, dados = {}) => { const c = ler(); return api(acao, c ? { token: c.token, ...dados } : dados); };
-  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, servidorLigado: () => !!servidor(), jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
+  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();

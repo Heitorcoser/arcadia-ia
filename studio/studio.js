@@ -1152,8 +1152,9 @@
     cx.querySelector('[data-mkmeu]').onclick = () => { fecharModal(); acao('personagem'); };
     const lista = $('#mk-lista');
     if (!C || !C.servidorLigado()) { lista.innerHTML = '<div style="color:var(--fraco2)">O Marketplace precisa do servidor de contas.</div>'; return; }
-    try {
-      const r = await C.api('listarConteudo', { tipo }), itens = r.conteudos || [];
+    const mostrar = r => {
+      if (!lista.isConnected) return;
+      const itens = r.conteudos || [];
       const verbo = { item: 'Inserir na cena', personagem: 'Vestir', animacao: 'Pegar' }[tipo];
       lista.innerHTML = itens.length ? itens.map(i => `<div class="mk-card"><div class="cp">${i.capa ? `<img src="${esc(i.capa)}" alt="">` : { item: '🧩', personagem: '🧍', animacao: '💃' }[tipo]}</div>
         <div class="tx"><b>${esc(i.nome)}</b>por ${esc(i.autor)} <span style="color:#22d3ee">✓</span> · ❤ ${i.curtidas} · ${i.jogadas} usos${i.descricao ? `<br>${esc(i.descricao).slice(0, 90)}` : ''}</div>
@@ -1164,7 +1165,10 @@
         try { m.style.color = 'var(--verde)'; m.textContent = await usarDoMarketplace(tipo, b.dataset.usar); if (tipo === 'item') setTimeout(fecharModal, 700); }
         catch (e) { m.style.color = '#fca5a5'; m.textContent = '⚠ ' + e.message; b.disabled = false; }
       });
-    } catch (e) { lista.innerHTML = `<div style="color:#fca5a5">${esc(e.message)}</div>`; }
+    };
+    // mostra na hora a última lista guardada e troca pela nova quando o servidor responder
+    try { if (C.apiRapida) await C.apiRapida('listarConteudo', { tipo }, mostrar); else mostrar(await C.api('listarConteudo', { tipo })); }
+    catch (e) { if (lista.isConnected) lista.innerHTML = `<div style="color:#fca5a5">${esc(e.message)}</div>`; }
   }
 
   /* ===================== Telas: início, docs, atalhos ===================== */
