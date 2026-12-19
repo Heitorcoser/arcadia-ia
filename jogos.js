@@ -580,7 +580,7 @@ const CAPA_LOSTERS = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.41.0";
+window.ARCADIA_VERSAO = "1.42.0";
 
 window.JOGOS = [
   {
@@ -988,9 +988,9 @@ window.JOGOS = [
   },
   {
     id: "laboratorio-dos-elementos",
-    versao: "2.2.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "2.3.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-19",
-    novidades: "Versão 2.2: corantes alimentícios (7 cores, na aba Casa) que tingem água, soluções, peróxido e detergente sem mudar a química; a espuma da pasta de dente de elefante sai colorida e dois corantes se misturam (azul + amarelo = verde). Novo experimento e novo desafio de espuma colorida. Versão 2.1: no celular os avisos ficam pequenos, um de cada vez, embaixo da caixa; o roteiro abre recolhido e a caixa ficou maior. Versão 2.0: gráficos HD (o fogo e o metal em brasa iluminam em volta, líquidos com profundidade e superfície, sólidos com relevo, gases e fumaça macios, clarão nas explosões), 40 desafios com dica e cena pronta, caderno de descobertas que guarda toda reação que você já viu, títulos de Estagiário a Prêmio Nobel, desfazer (Ctrl+Z), 4 cenas salvas, materiais recentes, sons novos (fogo estalando, borbulhar, explosão) e tela de celular mais limpa. Corrigido: o gás que nasce de um líquido (como o hidrogênio da eletrólise) não sai mais congelado a −253 °C.",
+    novidades: "Versão 2.3: pressão, explosão e vácuo. Recipiente fechado guarda a pressão (ligue 🎈 Pressão: vermelho é alta, azul é vácuo); água fervendo ou gelo seco num frasco tampado estoura o vidro, explosões mandam uma onda de choque que empurra tudo, e com vácuo a água ferve fria até congelar. Ferramentas 💨 Ar comprimido e 🕳️ Vácuo, bomba de vácuo, compressor e lata de alumínio que amassa sozinha. 5 experimentos e 3 desafios novos. Versão 2.2: corantes alimentícios (7 cores, na aba Casa) que tingem água, soluções, peróxido e detergente sem mudar a química; a espuma da pasta de dente de elefante sai colorida e dois corantes se misturam (azul + amarelo = verde). Novo experimento e novo desafio de espuma colorida. Versão 2.1: no celular os avisos ficam pequenos, um de cada vez, embaixo da caixa; o roteiro abre recolhido e a caixa ficou maior. Versão 2.0: gráficos HD (o fogo e o metal em brasa iluminam em volta, líquidos com profundidade e superfície, sólidos com relevo, gases e fumaça macios, clarão nas explosões), 40 desafios com dica e cena pronta, caderno de descobertas que guarda toda reação que você já viu, títulos de Estagiário a Prêmio Nobel, desfazer (Ctrl+Z), 4 cenas salvas, materiais recentes, sons novos (fogo estalando, borbulhar, explosão) e tela de celular mais limpa. Corrigido: o gás que nasce de um líquido (como o hidrogênio da eletrólise) não sai mais congelado a −253 °C.",
     nome: "Laboratório dos Elementos",
     genero: "Simulação",
     subgenero: "Sandbox de química (educativo)",
@@ -1013,8 +1013,9 @@ window.JOGOS = [
       "Com a ferramenta de coleta você enche um copo com o que está na caixa e simula beber, comer ou inalar: o laboratório estima a dose por quilo de peso e mostra quais órgãos seriam afetados e com que gravidade, citando a fonte (ATSDR/CDC, NIH, Manual MSD). É uma simulação educativa, não orientação médica, e não mostra doses letais."
     ],
     mecanicas: [
+      "Pressão e vácuo: recipiente fechado estoura, explosão manda onda de choque, água ferve fria no vácuo e lata amassa sozinha",
       "Corantes alimentícios em 7 cores: tingem líquidos e a espuma, e se misturam",
-      "41 desafios em 8 temas (fogo, metais, ácidos, eletricidade, extremos, cozinha…), com dica e cena pronta",
+      "44 desafios em 8 temas (fogo, metais, ácidos, eletricidade, extremos, cozinha…), com dica e cena pronta",
       "Caderno de descobertas: toda reação vista fica guardada para sempre, com títulos de Estagiário a Prêmio Nobel",
       "Gráficos HD: brilho do fogo e do metal incandescente, líquidos com profundidade, sólidos com relevo e clarão nas explosões",
       "Desfazer (Ctrl+Z) e 4 cenas salvas no aparelho",
