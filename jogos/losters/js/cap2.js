@@ -129,10 +129,63 @@ Object.assign(ITEMS, {
   'Pão de Mel': { heal: 25, price: 0, text: '* Você comeu o Pão de Mel da Marshmallow.\n* Docinho e macio.' },
 });
 
+// ---------------- MODO DONO (Arcádia IA) ----------------
+// Quem tem o selo de dono da Arcádia (selo "criador") pode escolher em qual fase
+// de cada capítulo entrar, sem precisar passar pelas anteriores.
+// O jogo roda dentro da Arcádia (mesmo site), então lê a conta de lá.
+function losterDono() {
+  try {
+    const P = window.parent;
+    if (P && P !== window && P.ArcadiaConta && P.ArcadiaConta.usuario) {
+      const u = P.ArcadiaConta.usuario();
+      if (u) return u.selo === 'criador';
+    }
+  } catch (e) { /* outro site: sem acesso */ }
+  try {
+    const c = JSON.parse(localStorage.getItem('arcadia.conta'));
+    return !!(c && c.usuario && c.usuario.selo === 'criador');
+  } catch (e) { return false; }
+}
+
+const CH1_PHASES = { 1: ['O LABIRINTO', '#ff9a3a'], 2: ['DRAGONCITY', '#ff9a3a'], 3: ['COLÔNIA DE GELO', '#9fe4ff'], 4: ['CIDADE FUTURISTA', '#ff5ac8'], 5: ['A ILHA DOS DOCES', '#f8c8dc'], 6: ['A CAVERNA', '#b8a0ff'], 7: ['NEO-SAKURA', '#ffb8d8'], 8: ['VILA VULCÂNICA', '#ff8a3a'], 9: ['O MESTRE', '#5ff8ff'], 10: ['A ARENA', '#ffc84a'], 11: ['A BATALHA', '#e8c860'], 12: ['A VILA DAS ESPÉCIES', '#7aff9a'], 13: ['A PRAIA', '#5ac8ff'], 14: ['A CASA', '#ffb070'] };
+
+// Começa direto numa fase, com um estado parecido com o de quem jogou até ali.
+// Apaga o save daquele capítulo (o outro capítulo não muda).
+const DonoFase = {
+  ch1(n) {
+    C2.use(1);
+    try { localStorage.removeItem(CH1_KEY); } catch (e) { }
+    if (n <= 1) return Game.newGame();
+    G = newGameState();
+    const lv = [1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8][n];
+    G.lv = lv; G.xp = LV_XP[lv - 1]; G.maxhp = 20 + (lv - 1) * 4; G.hp = G.maxhp;
+    G.gold = 20 + n * 15;
+    const F = G.flags;
+    if (n >= 3) { G.dragon = 'laranja'; F.dragonChosen = true; F.p2done = true; }
+    if (n >= 4) F.phone = true;
+    if (n >= 9) { G.dragon = 'lava'; G.dragonLv = 3; F.dragonFly = true; F.p8heart = true; }
+    if (n >= 11) { G.weapon = 'Faca do Leão'; G.atkBonus = 3; }
+    if (n >= 13) G.party = ['kai', 'luna'];
+    Game.goChapter(n);
+  },
+  ch2(n) {
+    C2.use(2);
+    G = C2.newState();
+    try { localStorage.removeItem(CH2_KEY); } catch (e) { }
+    const F = G.flags;
+    if (n >= 2) { delete F.pickDragon; F.a1arrived = true; F.c1done = true; F.leaoNum = true; }
+    if (n >= 3) { F.c2done = true; F.c2soul = true; F.d2train = 3; }
+    if (n >= 4) F.c3done = true;
+    saveGame(null);
+    C2.card(n);
+  },
+};
+
 // ---------------- LISTA DE CAPÍTULOS ----------------
 const ChapterSel = {
   enter() {
-    this.t = 0; this.sel = 0; this.sub = null; this.confirm = false;
+    this.t = 0; this.sel = 0; this.sub = null; this.confirm = false; this.pick = null;
+    this.dono = losterDono();
     Fade.to(0, 2);
   },
   info(n) {
@@ -148,15 +201,17 @@ const ChapterSel = {
     return { save: s, st: 'FASE ' + ({ aurora: 1, doces2: 2, altar: 3, farol: 4 }[s.map] || 1) };
   },
   rows() { return this.sub ? this.sub.opts : ['CAPÍTULO 1', 'CAPÍTULO 2', 'VOLTAR']; },
+  subTop() { return 344 - (this.sub.opts.length - 3) * 36; },
   update(dt) {
     this.t += dt;
     if (this.t < 0.4 || this.busy) return;
+    if (this.pick) return this.updatePick();
     const R = this.rows();
     if (Input.isPressed('up')) { this.sel = (this.sel + R.length - 1) % R.length; this.confirm = false; Sfx.move(); }
     if (Input.isPressed('down')) { this.sel = (this.sel + 1) % R.length; this.confirm = false; Sfx.move(); }
     let ch = Input.isPressed('a') ? this.sel : -1;
     if (Input.tap) {
-      if (this.sub) R.forEach((o, i) => { if (Math.abs(Input.tap.y - (360 + i * 36)) < 17) ch = i; });
+      if (this.sub) { const y0 = this.subTop() + 16; R.forEach((o, i) => { if (Math.abs(Input.tap.y - (y0 + i * 36)) < 17) ch = i; }); }
       else {
         if (Input.tap.y > 90 && Input.tap.y < 330) ch = Input.tap.x < 320 ? 0 : 1;
         if (Input.tap.y > 400) ch = 2;
@@ -170,14 +225,69 @@ const ChapterSel = {
       if (o === 'VOLTAR') { Sfx.back(); return this.back(); }
       Sfx.select();
       const n = ch + 1, inf = this.info(n);
-      if (!inf.save) return this.go(n, 'new');
-      this.sub = { n, opts: ['CONTINUAR', 'NOVO JOGO', 'VOLTAR'] }; this.sel = 0; this.confirm = false;
+      if (!inf.save && !this.dono) return this.go(n, 'new');
+      const opts = inf.save ? ['CONTINUAR', 'NOVO JOGO'] : ['NOVO JOGO'];
+      if (this.dono) opts.push('ESCOLHER FASE');
+      this.sub = { n, opts: opts.concat('VOLTAR'), save: !!inf.save }; this.sel = 0; this.confirm = false;
       return;
     }
     if (o === 'VOLTAR') { Sfx.back(); this.sel = this.sub.n - 1; this.sub = null; return; }
-    if (o === 'NOVO JOGO' && !this.confirm) { Sfx.buzz(); this.confirm = true; return; }
+    if (o === 'ESCOLHER FASE') { Sfx.select(); this.pick = { n: this.sub.n, sel: 0, confirm: false }; return; }
+    if (o === 'NOVO JOGO' && this.sub.save && !this.confirm) { Sfx.buzz(); this.confirm = true; return; }
     Sfx.select();
     this.go(this.sub.n, o === 'CONTINUAR' ? 'cont' : 'new');
+  },
+  // ----- seletor de fase (só dono) -----
+  pickLayout() {
+    const n = this.pick.n, N = n === 1 ? 14 : 4, rows = Math.ceil(N / 2);
+    const cellH = Math.min(84, Math.floor(300 / rows)), h = cellH - 6, cards = [];
+    for (let i = 0; i < N; i++) {
+      const col = i < rows ? 0 : 1, r = i % rows;
+      cards.push({ x: col ? 332 : 24, y: 72 + r * cellH, w: 284, h, ph: i + 1 });
+    }
+    return { N, rows, cards, backY: 72 + rows * cellH + 30 };
+  },
+  updatePick() {
+    const P = this.pick, L = this.pickLayout(), total = L.N + 1;
+    const mv = d => { P.sel = (P.sel + d + total) % total; P.confirm = false; Sfx.move(); };
+    if (Input.isPressed('up')) mv(-1);
+    if (Input.isPressed('down')) mv(1);
+    if (Input.isPressed('left') && P.sel < L.N) { P.sel = P.sel >= L.rows ? P.sel - L.rows : Math.min(P.sel + L.rows, L.N - 1); P.confirm = false; Sfx.move(); }
+    if (Input.isPressed('right') && P.sel < L.N) { P.sel = P.sel < L.rows ? Math.min(P.sel + L.rows, L.N - 1) : P.sel - L.rows; P.confirm = false; Sfx.move(); }
+    if (Input.isPressed('b')) { Sfx.back(); this.pick = null; return; }
+    let ch = Input.isPressed('a') ? P.sel : -1;
+    if (Input.tap) {
+      const { x, y } = Input.tap;
+      L.cards.forEach((c, i) => { if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) ch = i; });
+      if (Math.abs(y - (L.backY + 16)) < 22 && x > 200 && x < 440) ch = L.N;
+    }
+    if (ch < 0) return;
+    if (ch === L.N) { Sfx.back(); this.pick = null; return; }
+    if (P.sel !== ch || !P.confirm) { P.sel = ch; P.confirm = true; Sfx.buzz(); return; }
+    Sfx.select();
+    const n = P.n, ph = ch + 1;
+    this.busy = true;
+    Fade.to(1, 1.5).then(() => { this.busy = false; this.pick = null; Sfx.stopMusic(); n === 1 ? DonoFase.ch1(ph) : DonoFase.ch2(ph); });
+  },
+  drawPick() {
+    const P = this.pick, L = this.pickLayout(), t = this.t, names = P.n === 1 ? CH1_PHASES : C2_PHASES;
+    ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fillRect(0, 0, W, H);
+    text('ESCOLHER FASE', 320, 14, 22, '#fff', 'center', FONT_TITLE);
+    text('CAPÍTULO ' + P.n + '  ·  MODO DONO ★', 320, 42, 24, '#fcd34d', 'center');
+    L.cards.forEach((c, i) => {
+      const on = P.sel === i, [nome, cor] = names[c.ph], big = c.h > 50;
+      ctx.fillStyle = on ? 'rgba(255,255,64,0.12)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.strokeStyle = on ? (P.confirm ? '#ff5a5a' : '#ffff40') : '#555'; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);
+      ctx.fillStyle = cor; ctx.fillRect(c.x + 6, c.y + 6, 30, c.h - 12);
+      text(String(c.ph), c.x + 21, c.y + c.h / 2 - 7, 14, '#000', 'center', FONT_TITLE);
+      const lbl = on && P.confirm ? 'TOQUE DE NOVO' : nome;
+      text(lbl, c.x + 46, c.y + c.h / 2 - (big ? 13 : 12), big ? 28 : 24, on ? (P.confirm ? '#ff5a5a' : '#ffff40') : '#fff');
+      if (on && !P.confirm) drawSpr(SPR.soul, c.x + c.w - 26, c.y + c.h / 2 - 7 + Math.sin(t * 6) * 2, 1);
+    });
+    const onB = P.sel === L.N;
+    text('VOLTAR', 320, L.backY, 30, onB ? '#ffff40' : '#fff', 'center');
+    const aviso = P.confirm && !onB ? 'Isso começa a fase do zero e troca o save do Capítulo ' + P.n + '.' : 'Escolha uma fase para entrar direto.';
+    text(aviso, 320, L.backY - 26, 22, P.confirm && !onB ? '#ff9a9a' : '#777', 'center');
   },
   go(n, how) {
     this.busy = true;
@@ -215,17 +325,20 @@ const ChapterSel = {
       text(inf.st, x + 142, 296, 28, inf.st.startsWith('COMPLETO') ? '#7aff9a' : '#aaa', 'center');
     }
     if (this.sub) {
-      frameBox(170, 344, 300, 124, 4);
+      const y0 = this.subTop();
+      frameBox(170, y0, 300, 124 + (this.sub.opts.length - 3) * 36, 4);
       this.sub.opts.forEach((o, i) => {
         const on = i === this.sel, lbl = o === 'NOVO JOGO' && this.confirm && on ? 'APAGAR O SAVE?' : o;
-        if (on) drawSpr(SPR.soul, 200, 360 + i * 36 + 4, 1);
-        text(lbl, 320, 352 + i * 36, 30, on ? (this.confirm && o === 'NOVO JOGO' ? '#ff5a5a' : '#ffff40') : '#fff', 'center');
+        if (on) drawSpr(SPR.soul, 196, y0 + 20 + i * 36, 1);
+        text(lbl, 320, y0 + 8 + i * 36, 30, on ? (this.confirm && o === 'NOVO JOGO' ? '#ff5a5a' : '#ffff40') : (o === 'ESCOLHER FASE' ? '#fcd34d' : '#fff'), 'center');
       });
     } else {
       const on = this.sel === 2;
       text('VOLTAR', 320, 410, 32, on ? '#ffff40' : '#fff', 'center');
       text('O Capítulo 2 pode ser jogado sem terminar o 1.', 320, 446, 22, '#777', 'center');
     }
+    if (this.dono) text('★ DONO', 628, 20, 22, '#fcd34d', 'right');
+    if (this.pick) this.drawPick();
   },
 };
 
