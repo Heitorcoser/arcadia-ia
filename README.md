@@ -19,6 +19,13 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 > **Por que o iPhone não tem arquivo para baixar?** A Apple só deixa instalar apps pela App Store. Por isso, no iPhone a Arcádia é um *app web instalável* (PWA): mesmo ícone, tela cheia e atualização automática, sem loja.
 
+## 📸 Capturas
+
+| | |
+|---|---|
+| ![Tela inicial da Arcádia IA](img/capturas/1-inicio.png) | ![Biblioteca de jogos](img/capturas/2-biblioteca.png) |
+| ![Funil faminto](img/capturas/3-funil-faminto.png) | ![Lanterna do Abismo](img/capturas/4-lanterna-do-abismo.png) |
+
 ## Jogos
 
 | Jogo | Gênero | Subgênero | Duração |
