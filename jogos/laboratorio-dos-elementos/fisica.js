@@ -348,6 +348,19 @@ function empilharEspuma(i, n, esp, vd, t) {
     }
   }
 }
+// gás que nasce no meio de um líquido com detergente: sobe pela coluna (líquido e espuma) e vira n células de espuma
+// em cima dela. É o que faz a pasta de dente de elefante e o vulcão com detergente crescerem e transbordarem.
+function espumaSobe(i, n, t) {
+  const W = L.W, esp = id('Espuma'); let k = i;
+  for (let q = 0; q < L.H && k >= 0 && mt[k] !== 0; q++) {
+    const M = MATS[mt[k]]; if (!M.espuma && estadoDe(M, T[k]) === 0 && !(bfl[k] & 1)) return; // bateu num sólido: a espuma não passa (líquido, vapor e bolhas deixam)
+    k -= W;
+  }
+  if (k < 0 || mt[k] !== 0) return;
+  const tf = Math.min(t, 95); // a espuma sai quente, mas não acima da fervura
+  mt[k] = esp; T[k] = tf; flg[k] = (flg[k] & TK) | PO; vida[k] = 160;
+  if (n > 1) empilharEspuma(k, n - 1, esp, 160, tf);
+}
 function estourar(i, x, y, g, surf, sobEspuma) {
   if (surf > 0 || sobEspuma) {
     // a película de detergente segura a bolha: vira espuma (dura mais com mais detergente)
