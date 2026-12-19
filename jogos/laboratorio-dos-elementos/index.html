@@ -185,6 +185,8 @@
   .cena-b{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
   .cena-b .b{height:30px;font-size:12px;padding:0 8px}
   #cv{box-shadow:0 0 0 1px #1e2a3e,0 10px 40px rgba(0,0,0,.45)}
+  #lb-temp.destaque{color:#fde68a;font-weight:700}
+  #lb-temp.destaque input{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.25)}
   @media (max-width:900px), (orientation:portrait){
     #b-menu{display:inline-flex}
     header .mais{display:none}
@@ -253,12 +255,12 @@
 
 <script src="pubchem.js?v=1"></script>
 <script src="dados.js?v=8"></script>
-<script src="quimica.js?v=12"></script>
-<script src="motor.js?v=20"></script>
-<script src="fisica.js?v=4"></script>
+<script src="quimica.js?v=13"></script>
+<script src="motor.js?v=21"></script>
+<script src="fisica.js?v=6"></script>
 <script src="microscopio.js?v=3"></script>
 <script src="alimentos.js?v=2"></script>
-<script src="melhorias.js?v=1"></script>
+<script src="melhorias.js?v=2"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -276,9 +278,9 @@ const FERRAMENTAS = [
 const ABAS = [['tabela', 'Tabela'], ['gas', 'Gases'], ['liquido', 'Líquidos'], ['solido', 'Sólidos'], ['compostos', 'Compostos'], ['solucoes', 'Soluções'], ['casa', 'Casa'], ['alimentos', 'Alimentos'], ['lab', 'Laboratório']];
 $('#ferr').innerHTML = FERRAMENTAS.map(([k, ic, n]) => `<button data-f="${k}" class="${k === UI.ferr ? 'on' : ''}" title="${n}">${ic} <span>${n}</span></button>`).join('');
 $('#ferr').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; escolherFerr(b.dataset.f); });
-function escolherFerr(f) { UI.ferr = f; [...$('#ferr').children].forEach(x => x.classList.toggle('on', x.dataset.f === f)); dicaFerr(); }
+function escolherFerr(f) { UI.ferr = f; [...$('#ferr').children].forEach(x => x.classList.toggle('on', x.dataset.f === f)); dicaFerr(); campoTemp(); if (f === 'temp' && document.querySelector('#corpo.recolhido') && window.Melhor) Melhor.recolherPainel(false); }
 function dicaFerr() {
-  const d = { desenhar: 'Arraste na caixa para colocar o material escolhido.', apagar: 'Arraste para apagar.', aquecer: 'Segure em cima de algo para esquentar (até 6000 °C).', resfriar: 'Segure para esfriar (até −273 °C).', temp: 'Define a temperatura exata do que estiver no pincel (escolha o valor em "Temperatura ao colocar").',
+  const d = { desenhar: 'Arraste na caixa para colocar o material escolhido.', apagar: 'Arraste para apagar.', aquecer: 'Segure em cima de algo para esquentar (até 6000 °C).', resfriar: 'Segure para esfriar (até −273 °C).', temp: 'Define a temperatura exata do que estiver no pincel. Digite o valor em "🌡️ Definir para (°C)", no painel do pincel (embaixo da tabela).',
     faisca: 'Solta faíscas que voam, caem e acendem o que tocam (gases, álcool, pó de metal, espuma de hidrogênio). Em metais, grafite e soluções liga a corrente: eletrólise, e fios finos como a palha de aço esquentam até pegar fogo. Segure para um borrifo contínuo.', chama: 'Uma chama de fósforo (~800 °C) onde você segurar: acende papel, madeira, pavio, álcool, gasolina, gás… Precisa de oxigênio.', sonda: 'Toque para colocar uma sonda (até 3): ela mede a temperatura ali e desenha o gráfico ao longo do tempo no painel de instrumentos.', ima: 'Atrai ferro, cobalto, níquel e magnetita em pó (só abaixo da temperatura de Curie).', martelo: 'Bate: materiais quebradiços viram pó; metais dúcteis só amassam.',
     mexer: 'Arraste sobre ingredientes para misturar, sovar (forma o glúten) ou bater (claras em neve). Óleo e água só se misturam com um emulsificante, como a gema.',
     micro: 'Passe o microscópio (ou toque) em qualquer ponto: mostra as moléculas e explica o que está acontecendo ali, com os números da simulação.',
@@ -644,7 +646,14 @@ $('#atm').onchange = e => { ATMOSFERA = e.target.value; limparCacheRegras(); toa
 $('#b-luz').onclick = () => { L.luz = !L.luz; $('#b-luz').classList.toggle('on', L.luz); toast(L.luz ? '💡 Luz acesa' : '🌑 Luz apagada', L.luz ? 'As algas fazem fotossíntese.' : 'Sem luz as algas só respiram.'); };
 $('#b-agit').onclick = () => { L.agitador = !L.agitador; $('#b-agit').classList.toggle('on', L.agitador); toast(L.agitador ? '🌀 Agitador ligado' : 'Agitador desligado', L.agitador ? 'Mistura os líquidos, até os que não se misturam sozinhos (enquanto gira).' : ''); };
 $('#b-vent').onclick = () => { L.ventilacao = !L.ventilacao; $('#b-vent').classList.toggle('on', L.ventilacao); };
-$('#temp-col').onchange = e => { $('#lb-temp').style.display = e.target.value === 'custom' ? '' : 'none'; };
+// o campo °C aparece quando "Temperatura ao colocar" está em "Escolher…" e também sempre que a ferramenta 🌡️ Definir °C está escolhida (ela usa esse número)
+function campoTemp() {
+  const ferr = UI.ferr === 'temp', lb = $('#lb-temp');
+  lb.style.display = ferr || $('#temp-col').value === 'custom' ? '' : 'none';
+  lb.firstChild.textContent = ferr ? '🌡️ Definir para (°C)' : '°C';
+  lb.classList.toggle('destaque', ferr);
+}
+$('#temp-col').onchange = campoTemp;
 
 /* ---------- avisos ---------- */
 function toast(titulo, txt, ms = 4500, r, ouro) {
@@ -694,7 +703,7 @@ function usarFerramenta(clique) {
     case 'apagar': apagar(x, y, r); break;
     case 'aquecer': aquecer(x, y, r, 12 * L.vel); break;
     case 'resfriar': aquecer(x, y, r, -12 * L.vel); break;
-    case 'temp': definirTemp(x, y, r, +$('#temp-v').value); if (clique) toast('Temperatura definida', $('#temp-v').value + ' °C (escolha o valor em "Temperatura ao colocar → Escolher…")'); break;
+    case 'temp': definirTemp(x, y, r, +$('#temp-v').value); if (clique) toast('Temperatura definida', $('#temp-v').value + ' °C (mude o número em "🌡️ Definir para (°C)", no painel do pincel)'); break;
     case 'faisca': { if (!clique && L.tick % 2) break; const n = faisca(x, y, Math.max(1, r)); if (!clique && rnd() < 0.15) som('faisca'); if (clique) { som('faisca'); if (n) medida = `⚡ Corrente em ${n} células condutoras`; else medida = '✨ Faíscas (~1500 °C): acendem gás, álcool, pó de metal e espuma de hidrogênio'; } break; }
     case 'ima': ima(x, y, 14 + r * 2); break;
     case 'martelo': if (clique) { marteloRes = martelo(x, y, Math.max(1, r)); som('martelo'); } break;
