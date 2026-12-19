@@ -431,6 +431,7 @@
       corpo = `<h4>Cor de destaque</h4>${cores('destaque', p.destaque)}
         <h4>Fundo</h4><div class="pf-fundos">${Object.entries(FUNDOS).map(([k, v]) => `<button type="button" data-op="fundo" data-v="${k}" class="${p.fundo === k ? 'sel' : ''}" style="background:${v[1]}">${v[0]}</button>`).join('')}</div>
         <h4>Moldura da foto</h4>${ops('moldura', MOLDURAS, p.moldura)}
+        <p class="pf-dica">✨ Crie uma no formato certo no <a href="${RAIZ}studio/molduras.html" style="color:#c4b5fd">Studio de molduras</a> ou pegue uma pronta no <a href="#" data-ed="mk-molduras" style="color:#c4b5fd">Marketplace</a>.</p>
         ${p.moldura === 'personalizada' ? `<h4>Cores da moldura</h4><div style="display:grid;gap:8px">${cores('molduraCores.cor1', p.molduraCores.cor1)}${cores('molduraCores.cor2', p.molduraCores.cor2)}</div>
           <h4>Estilo</h4>${ops('molduraCores.estilo', ESTILOS_MOLDURA, p.molduraCores.estilo)}
           <h4>Espessura</h4><input type="range" id="pf-espessura" min="3" max="12" step="1" value="${Number(p.molduraCores.espessura) || 6}">` : ''}
@@ -479,6 +480,10 @@
     if (e.dataset.ed === 'tirar-midia') { novaMidia = ''; previaLocal = ''; rascunho.banner.tipo = 'gradiente'; render(); desenharEditor(); return statusEd('O banner vai voltar a ser só cores quando você salvar.'); }
     if (e.dataset.ed === 'tirar-moldura') { novaMoldura = ''; rascunho.moldura = 'nenhuma'; render(); desenharEditor(); return statusEd('A moldura de imagem sai quando você salvar.'); }
     if (e.dataset.ed === 'salvar') return salvar(e);
+    if (e.dataset.ed === 'mk-molduras') { // vai para as molduras do Marketplace (na página inicial)
+      ev.preventDefault(); fechar(); if (atual) return;
+      if (document.getElementById('marketplace')) location.hash = '#marketplace=moldura'; else location.href = RAIZ + 'index.html#marketplace=moldura';
+    }
   }
   function digitouEditor(ev) {
     const t = ev.target;

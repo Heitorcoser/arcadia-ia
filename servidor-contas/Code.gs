@@ -585,7 +585,7 @@ var TEXTO_PROIBIDO = /\b(porn\w*|hentai|xxx+|nsfw|rule ?34|r34|sexo|sexy|sex|nud
 var TEXTO_ABUSO = /\b(loli|lolis|lolicon|shota|shotacon|pedofil\w*|pedophil\w*|child ?porn\w*|pornografia infantil|cp ?pack)\b/;
 
 function conferirTextos(conta, nome, descricao, dados) {
-  var cru = String(nome || '') + ' \n ' + String(descricao || ''), curto = normalizarTexto(cru) + ' \n ' + normalizarTexto(cru, true), longo = String(dados || '').toLowerCase();
+  var cru = String(nome || '') + ' \n ' + String(descricao || ''), curto = normalizarTexto(cru) + ' \n ' + normalizarTexto(cru, true), longo = String(dados || '').replace(/data:[\w\/+.-]+;base64,[A-Za-z0-9+\/=]+/g, ' ').toLowerCase(); // imagens embutidas não contam (base64 formava palavras por acaso)
   if (TEXTO_ABUSO.test(curto) || TEXTO_ABUSO.test(longo)) {
     try { avisarCriador('🚨 Publicação bloqueada: termo de abuso infantil', '<p>A conta <b>' + conta.nome + '</b> (' + conta.email + ') tentou publicar <b>' + limparTexto(nome, 60) + '</b> com um termo ligado a abuso infantil. A publicação foi recusada e nada foi guardado.</p><p>Se suspeitar de crime, denuncie em <a style="color:#c4b5fd" href="https://new.safernet.org.br/denuncie">new.safernet.org.br/denuncie</a>.</p>'); } catch (e) { console.error(e); }
     throw erro('Publicação recusada: o conteúdo quebra as regras da ' + CONFIG.NOME + '.');
@@ -1135,5 +1135,76 @@ ACOES.denunciarPerfil = function (r) {
     var dono = achar('Contas', 'id', id);
     if (dono) { try { enviarAviso(dono, '🛡️ Uma imagem do seu perfil foi bloqueada', '<p>A verificação automática achou <b>' + motivo + '</b> no banner ou na moldura do seu perfil, e ela não vai aparecer.</p><p>Escolha outra em <b>Meu perfil → Personalizar</b>. Se acha que foi engano, responda este e-mail.</p>'); } catch (err) { console.error(err); } }
     return { estado: 'bloqueado' };
+  };
+})();
+
+/* ------------------- molduras de perfil do Marketplace (Studio de molduras) -------------------
+   O Studio de molduras (studio/molduras.html) cria a moldura já no formato do perfil: PNG de 320x320
+   com o meio transparente. Publicada, ela vira um conteúdo do tipo "moldura" e passa pela mesma
+   verificação automática dos jogos. Qualquer conta pode usar no perfil: a imagem é copiada para o
+   perfil e, se a moldura do Marketplace sair do ar pela moderação, some dos perfis também. */
+TIPOS.push('moldura');
+var MOLDURA_MK_RE = /^data:image\/(png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
+function lerMolduraMk(txt) {
+  var o = jsonOu(txt, null), im = o && String(o.imagem || '');
+  return im && MOLDURA_MK_RE.test(im) && im.length <= PERFIL.MAX_MOLDURA ? { imagem: im } : null;
+}
+// moldura que veio do Marketplace e foi tirada do ar pela moderação (bloqueada, escondida ou removida)
+function origemFora(m) { if (!m || !m.origem) return false; var x = moderacaoDe(m.origem); return !!(x && ESCONDIDOS[String(x.estado)]); }
+
+(function () {
+  var publicar = ACOES.publicarConteudo, ver = ACOES.verPerfil, midia = ACOES.midiaPerfil;
+
+  ACOES.publicarConteudo = function (r) {
+    var tipo = String(r.tipo || 'jogo'), antigo = r.id ? achar('Conteudos', 'id', String(r.id)) : null;
+    if (antigo && sim(antigo.ativo) && (antigo.tipo === 'moldura') !== (tipo === 'moldura')) r.id = ''; // não troca um jogo por uma moldura (nem o contrário)
+    if (tipo === 'moldura') {
+      var o = lerMolduraMk(r.dados);
+      if (!o) throw erro('Essa moldura não está no formato certo. Crie ou abra ela no Studio de molduras.');
+      r.dados = JSON.stringify({ v: 1, tamanho: 320, imagem: o.imagem }); // só a imagem: nada de código ou texto escondido
+    }
+    return publicar(r);
+  };
+
+  // usar uma moldura do Marketplace no próprio perfil
+  ACOES.usarMoldura = function (r) {
+    var conta = contaDoToken(r.token).conta, id = String(conta.id), c = conteudoAtivo(r.id);
+    if (c.tipo !== 'moldura') throw erro('Isso não é uma moldura.');
+    var mod = mapaModeracao(), x = mod[String(c.id)], e = estadoDe(mod, c.id), meu = c.autorEmail === conta.email;
+    if (!visivel(c, mod, mapaSelos()) && !meu && !ehCriador(conta)) throw erro(e === 'verificando' ? 'Essa moldura ainda está em verificação automática. Tente de novo daqui a pouco.' : 'Essa moldura saiu do ar.');
+    if (ESCONDIDOS[e]) throw erro('Essa moldura saiu do ar.');
+    var o = lerMolduraMk(lerBlob('c:' + c.id)); if (!o) throw erro('Essa moldura não existe mais.');
+    // já passou pela verificação? então entra no perfil na hora; se não, espera a verificação do perfil
+    var aprovada = ehCriador(conta) || !verificadorLigado() || (e === 'publico' && !!(x && x.verificadoEm));
+    var lp = linhaPerfil(id), mol = molduraDe(lp), mt = /^data:image\/(png|webp|gif);/.exec(o.imagem);
+    if (mol.p && (!mol.a || mol.p.versao !== mol.a.versao)) apagarMoldura(id, mol.p);
+    mol.p = null;
+    var dm = { versao: String(Date.now()), tipo: mt[1] === 'gif' ? 'gif' : 'imagem', mime: 'image/' + mt[1], tamanho: o.imagem.length, origem: String(c.id) };
+    gravarBlob(chaveMoldura(id, dm.versao), o.imagem, Math.ceil(PERFIL.MAX_MOLDURA / BLOCO) + 1);
+    if (aprovada) { apagarMoldura(id, mol.a); mol.a = dm; }
+    else { mol.p = dm; if (seloDe(conta)) { apagarMoldura(id, mol.a); mol.a = dm; } }
+    var p = lp ? limparPerfil(jsonOu(lp.dados, {})) : perfilPadrao(); p.moldura = 'imagem';
+    var mud = { dados: JSON.stringify(p), molduraMidia: JSON.stringify(mol), atualizadoEm: Date.now() };
+    if (mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; conferirVerificadorParado(); }
+    else if (lp && String(lp.midiaEstado) === 'verificando' && !jsonOu(lp.midiaPendente, null)) { mud.midiaEstado = ''; mud.midiaMotivo = ''; }
+    if (lp) atualizar('Perfis', lp, mud);
+    else { var nova = { id: cid(id), midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', estado: 'publico', motivo: '', denuncias: 0, molduraMidia: '' }; for (var k in mud) nova[k] = mud[k]; inserir('Perfis', nova); }
+    if (!meu) atualizar('Conteudos', c, { jogadas: Number(c.jogadas || 0) + 1 });
+    return { moldura: mol.a, molduraPendente: mol.p, nome: c.nome,
+      texto: mol.p && mol.a !== mol.p ? 'A moldura entra no seu perfil assim que passar pela verificação automática.' : 'Pronto! A moldura já está no seu perfil.' };
+  };
+
+  // moldura do Marketplace que a moderação tirou do ar some dos perfis de quem visita
+  ACOES.verPerfil = function (r) {
+    var res = ver(r);
+    if (!res.dono && origemFora(res.moldura)) { res.moldura = null; if (res.personalizacao.moldura === 'imagem') res.personalizacao.moldura = 'nenhuma'; }
+    return res;
+  };
+  ACOES.midiaPerfil = function (r) {
+    if (r.qual === 'moldura') {
+      var lp = linhaPerfil(String(r.id || '')), eu = contaOpcional(r.token), a = lp ? molduraDe(lp).a : null;
+      if (a && a.versao === String(r.versao || '') && origemFora(a) && !(eu && String(eu.id) === String(r.id))) throw erro('Banner não encontrado.');
+    }
+    return midia(r);
   };
 })();

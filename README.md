@@ -15,6 +15,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | 🤖 **Android** | **[Baixar ArcadiaIA.apk](https://github.com/Heitorcoser/arcadia-ia/releases/latest/download/ArcadiaIA.apk)** (permita "apps desconhecidos"), ou abra o site no Chrome e toque em **Instalar**. |
 | 🪟 **Windows** | **[Baixar ArcadiaIA-Setup.exe](https://github.com/Heitorcoser/arcadia-ia/releases/latest/download/ArcadiaIA-Setup.exe)** (se o Windows avisar, clique em "Mais informações" → "Executar assim mesmo"). |
 | 🛠️ **Criar jogos** | **[Arcádia Studio](https://heitorcoser.github.io/arcadia-ia/studio/index.html)**: monte jogos 3D ou de código e publique para todo mundo. |
+| 🖼️ **Criar molduras** | **[Studio de molduras](https://heitorcoser.github.io/arcadia-ia/studio/molduras.html)**: crie a moldura da sua foto de perfil no formato certo (anel, peças prontas, emojis e imagens suas), use no perfil ou publique no Marketplace. Funciona no celular. |
 
 > **Por que o iPhone não tem arquivo para baixar?** A Apple só deixa instalar apps pela App Store. Por isso, no iPhone a Arcádia é um *app web instalável* (PWA): mesmo ícone, tela cheia e atualização automática, sem loja.
 
