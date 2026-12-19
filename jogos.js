@@ -567,7 +567,7 @@ const CAPA_LANTERNA = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.37.0";
+window.ARCADIA_VERSAO = "1.38.0";
 
 window.JOGOS = [
   {
@@ -926,9 +926,9 @@ window.JOGOS = [
   },
   {
     id: "laboratorio-dos-elementos",
-    versao: "1.5.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
-    atualizadoEm: "2026-11-23",
-    novidades: "Modo simulador: experimentos com roteiro (objetivo, passos que se marcam sozinhos e explicação no final), bancada para montar o seu com quantidades em mL e g, sondas com gráfico de temperatura e caderno de laboratório. Gasolina (o vapor escorre pelo chão), gás de cozinha, fósforo de verdade (risca na lixa), pólvora, pavio, madeira e papel. Bico de Bunsen, chama de fósforo e calor latente de fusão (o gelo para em 0 °C).",
+    versao: "2.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-19",
+    novidades: "Versão 2.0: gráficos HD (o fogo e o metal em brasa iluminam em volta, líquidos com profundidade e superfície, sólidos com relevo, gases e fumaça macios, clarão nas explosões), 40 desafios com dica e cena pronta, caderno de descobertas que guarda toda reação que você já viu, títulos de Estagiário a Prêmio Nobel, desfazer (Ctrl+Z), 4 cenas salvas, materiais recentes, sons novos (fogo estalando, borbulhar, explosão) e tela de celular mais limpa. Corrigido: o gás que nasce de um líquido (como o hidrogênio da eletrólise) não sai mais congelado a −253 °C.",
     nome: "Laboratório dos Elementos",
     genero: "Simulação",
     subgenero: "Sandbox de química (educativo)",
@@ -951,6 +951,10 @@ window.JOGOS = [
       "Com a ferramenta de coleta você enche um copo com o que está na caixa e simula beber, comer ou inalar: o laboratório estima a dose por quilo de peso e mostra quais órgãos seriam afetados e com que gravidade, citando a fonte (ATSDR/CDC, NIH, Manual MSD). É uma simulação educativa, não orientação médica, e não mostra doses letais."
     ],
     mecanicas: [
+      "40 desafios em 8 temas (fogo, metais, ácidos, eletricidade, extremos, cozinha…), com dica e cena pronta",
+      "Caderno de descobertas: toda reação vista fica guardada para sempre, com títulos de Estagiário a Prêmio Nobel",
+      "Gráficos HD: brilho do fogo e do metal incandescente, líquidos com profundidade, sólidos com relevo e clarão nas explosões",
+      "Desfazer (Ctrl+Z) e 4 cenas salvas no aparelho",
       "Tabela periódica completa com fichas dos 118 elementos (dados PubChem/NIH)",
       "Abas de gases, líquidos e sólidos que mudam com a temperatura ambiente",
       "Mais de 140 compostos e soluções de 27 cátions com 13 ânions (pH calculado)",
@@ -977,6 +981,8 @@ window.JOGOS = [
       ["🔬 Microscópio", "Passar ou tocar num ponto para ver as moléculas"],
       ["🥄 Mexer / sovar", "Misturar ingredientes, sovar a massa, bater claras"],
       ["Espaço", "Pausar e continuar"],
+      ["Ctrl+Z / ↶", "Desfazer"],
+      ["🏆 Desafios", "Ver desafios, descobertas e seu título"],
       ["Esc", "Fechar janelas"]
     ],
     tecnologia: [
@@ -984,7 +990,9 @@ window.JOGOS = [
       "Física fina por célula: gás dissolvido, volume de cada bolha e objetos rígidos com empuxo, arrasto e torque",
       "Motor de regras químicas gerado a partir de tabelas (reatividade, solubilidade, ignição, redução)",
       "Dados dos elementos da PubChem (NIH); toxicologia resumida de ATSDR/CDC, NIH e Manual MSD",
-      "Sons gerados com Web Audio API"
+      "Sons gerados com Web Audio API (ruído filtrado para o fogo e as explosões)",
+      "Brilho (bloom) feito com uma camada de luz reduzida e ampliada, sem filtros pesados",
+      "Cenas salvas comprimidas com CompressionStream (gzip) no localStorage"
     ]
   },
   {

@@ -111,6 +111,8 @@ Corrida de carrinho de rolimã em 3D, sem motor: quem empurra é a gravidade.
 ### Laboratório dos Elementos
 Sandbox de química com a tabela periódica inteira, para estudar e testar.
 
+- 🏆 **Versão 2.0**: 40 **desafios** com dica e cena pronta, **caderno de descobertas** que guarda toda reação vista (títulos de Estagiário a Prêmio Nobel), **gráficos HD** (brilho do fogo e do metal em brasa, líquidos com profundidade, sólidos com relevo, clarão nas explosões), **desfazer** (Ctrl+Z), **4 cenas salvas**, materiais recentes e sons novos
+
 - ⚗️ **118 elementos** com ficha completa (dados PubChem/NIH); 95 dá para colocar na caixa, nas abas Gases, Líquidos e Sólidos (que mudam com a temperatura)
 - 🔥 Cada célula tem **temperatura**: derrete, ferve e congela nos pontos reais; densidade e condução de calor também são reais
 - 🧪 **Mais de 1.200 reações** (reatividade dos metais, solubilidade, ácido + base, combustão, termite, eletrólise, ligas…) com equação, ΔH e condições, e um **combinador** para testar qualquer par
@@ -127,7 +129,7 @@ Sandbox de química com a tabela periódica inteira, para estudar e testar.
 - 🔬 **Microscópio**: mostra as moléculas de qualquer ponto (formas pela fórmula, cores CPK) e explica o fenômeno com os números da simulação
 - 🫀 **Simulação no organismo**: beba, coma ou inale a amostra e veja quais órgãos seriam afetados, com fontes (ATSDR/CDC, NIH, MSD). Educativo, não é orientação médica · Disque-Intoxicação 0800 722 6001
 
-**Controles:** arraste na caixa para usar a ferramenta · `Espaço` pausa · `Esc` fecha janelas
+**Controles:** arraste na caixa para usar a ferramenta · `Espaço` pausa · `Ctrl+Z` desfaz · `Esc` fecha janelas
 
 ### Gol de Placa
 Futebol arcade 5 contra 5 visto de cima, com 8 times fictícios.

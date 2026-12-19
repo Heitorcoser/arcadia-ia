@@ -141,6 +141,7 @@ function dissolverExtra(i, x, y, extra) {
 const B_LIQ = 4;
 function latente(M) { if (M.latEq === undefined) { const Lv = M.Lvap || (M.M ? 88 * (M.pe + 273.15) / M.M : 300); M.latEq = Math.min(700, Lv / Math.max(0.5, M.cpv || 2)); } return M.latEq; }
 function ebulicao(i, M) {
+  if (matPrev[i] !== mt[i]) { bfl[i] &= ~B_LIQ; return; } // material acabou de mudar (ex.: eletrólise): não herda a fervura do anterior
   const s = estadoDe(M, T[i]);
   if (s === 1) { bfl[i] |= B_LIQ; return; }
   if (!(bfl[i] & B_LIQ)) return;

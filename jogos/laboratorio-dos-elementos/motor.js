@@ -329,6 +329,7 @@ function fusaoLatente() {
   for (let i = 0; i < L.N; i++) {
     const m = mt[i]; if (!m) continue;
     const M = MATS[m];
+    if (matPrev[i] !== m) bfl[i] &= ~4; // virou outro material: a marca de "líquido fervendo" era do anterior (senão o gás da eletrólise nascia a −253 °C)
     if (M.fixo !== undefined || M.tempFixa !== undefined || M.pf == null || M.tipo === 'especial') { matPrev[i] = m; continue; }
     const s = estadoDe(M, T[i]);
     if (matPrev[i] !== m) { matPrev[i] = m; estPrev[i] = s; lat[i] = 0; continue; }

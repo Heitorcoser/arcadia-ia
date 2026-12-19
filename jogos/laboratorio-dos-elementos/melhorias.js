@@ -217,13 +217,16 @@
   const VAGAS = 4;
   const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let k = 0; k < u.length; k += 0x8000) s += String.fromCharCode.apply(null, u.subarray(k, k + 0x8000)); return btoa(s); };
   const deB64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return u; };
+  // sem CompressionStream (navegador antigo): repetição simples, byte e quantidade (a caixa tem muito ar)
+  function rle(u8) { const o = []; for (let k = 0; k < u8.length;) { const v = u8[k]; let n = 1; while (n < 255 && u8[k + n] === v) n++; o.push(v, n); k += n; } return new Uint8Array(o); }
+  function desRle(u8) { let t = 0; for (let k = 1; k < u8.length; k += 2) t += u8[k]; const o = new Uint8Array(t); let p = 0; for (let k = 0; k < u8.length; k += 2) { o.fill(u8[k], p, p + u8[k + 1]); p += u8[k + 1]; } return o; }
   async function comprimir(u8) {
-    if (typeof CompressionStream === 'undefined') return { z: false, d: b64(u8) };
+    if (typeof CompressionStream === 'undefined') return { z: 'rle', d: b64(rle(u8)) };
     const s = new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'));
     return { z: true, d: b64(await new Response(s).arrayBuffer()) };
   }
   async function descomprimir(o) {
-    const u = deB64(o.d); if (!o.z) return u;
+    const u = deB64(o.d); if (!o.z) return u; if (o.z === 'rle') return desRle(u);
     const s = new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
     return new Uint8Array(await new Response(s).arrayBuffer());
   }
@@ -343,7 +346,7 @@
     { id: 'liga', c: 2, ic: '⚒️', n: 'Ferreiro', m: 'Faça uma liga metálica: bronze, latão, aço ou solda.', dica: 'Derreta cobre (Cu) e estanho (Sn) encostados: vira bronze.', ok: () => ['Bronze', 'Latao', 'Aco', 'Solda', 'Inox'].some(k => S2.produziu(k) || S2.fez(k)) },
     { id: 'amalgama', c: 2, ic: '🥇', n: 'Amálgama', m: 'Dissolva ouro no mercúrio.', dica: 'Mercúrio (Hg) encostado em ouro (Au).', ok: () => S2.r('Amálgama'), cena: '🥇 Ouro e mercúrio' },
     { id: 'aguaregia', c: 2, ic: '👑', n: 'Água régia', m: 'Dissolva ouro ou platina.', dica: 'Água régia está na aba Laboratório. Só ela dissolve o ouro.', ok: () => S2.r('Água régia') },
-    { id: 'neutro', c: 3, ic: '⚖️', n: 'Neutralização', m: 'Misture um ácido com uma base.', dica: 'Ácido clorídrico com soda cáustica (aba Soluções).', ok: () => S2.r('Neutraliza') || S2.r('+ ácido') },
+    { id: 'neutro', c: 3, ic: '⚖️', n: 'Neutralização', m: 'Misture um ácido com uma base.', dica: 'Ácido clorídrico com soda cáustica (aba Soluções).', ok: () => S2.r('Neutraliza') || [...L.contagem.keys()].some(r => /^Hidróxido .* \+ ácido$/.test(r.nome)) },
     { id: 'precip', c: 3, ic: '🌟', n: 'Chuva colorida', m: 'Forme um precipitado (um sólido que nasce no meio do líquido).', dica: 'Nitrato de chumbo com iodeto de potássio. Ou soda cáustica em sulfato de cobre.', ok: () => S2.r('Precipitação') },
     { id: 'efervesc', c: 3, ic: '🌋', n: 'Vulcão', m: 'Faça uma efervescência de ácido com carbonato.', dica: 'Vinagre em cima de bicarbonato de sódio.', ok: () => S2.r('efervescência'), cena: '🌋 Vulcão de bicarbonato' },
     { id: 'indicador', c: 3, ic: '🌈', n: 'Arco-íris do pH', m: 'Faça um indicador mudar de cor.', dica: 'Extrato de repolho roxo pingado em vinagre ou em soda cáustica.', ok: () => S2.r('Indicador:') },
@@ -420,6 +423,7 @@
 
   /* ================= estatísticas para os desafios ================= */
   let corChama = null;
+  const NOBRES = new Set(['He', 'Ne', 'Ar', 'Kr', 'Xe', 'Rn']);
   const CHAMA_COMUM = new Set(['#ffffff', '#ffb000', '#ffd27a', '#ff6a1a', '#ffae42', '#e0f0ff', '#c8ffd8', '#c8ffd0', '#9fd0ff', '#ff8a1a', '#ffd27a']);
   let CORES_TESTE = new Set(); setTimeout(() => { for (const M of MATS) if (M.chama) CORES_TESTE.add(M.chama); }, 0);
   function estatisticas() {
@@ -433,7 +437,7 @@
       if (bfl[i] & 1) { bolhas++; continue; }
       const M = MATS[m];
       if (M.metal && M.pf > 60 && t >= M.pf && (M.pe == null || t < M.pe)) metalLiq++;
-      if (!neon && carga[i] && M.descarga && estadoDe(M, t) === 2) neon = true;
+      if (!neon && carga[i] && M.descarga && NOBRES.has(M.simb) && estadoDe(M, t) === 2) neon = true;
     }
     if (maxT > G.maxT) G.maxT = maxT; if (minT < G.minT) G.minT = minT;
     G.metalLiq = metalLiq; if (neon) G.neon = true; if (chamaC) G.chamaColorida = true; G.bolhas = bolhas; G.fogo = STATS.cnt.get(FOGO) || 0;
@@ -530,5 +534,5 @@
     if (quadrosM % 3 === 0) ambiente();
   }
 
-  window.Melhor = { G, desenhar, escala, alternarHD, guardar, desfazer, registrarDescoberta, som: tocar, lembrar, desenharRecentes, recolherPainel, iniciar, aCadaQuadro, janelaDesafios, janelaCenas, salvarCena, abrirCena, DESAFIOS, estatisticas, checarDesafios, get feitos() { return feitos; }, get descobertas() { return desc; }, zerarProgresso() { desc = {}; feitos = {}; gravar('descobertas', desc); gravar('desafios', feitos); atualizarSelo(); } };
+  window.Melhor = { _z: { comprimir, descomprimir }, G, desenhar, escala, alternarHD, guardar, desfazer, registrarDescoberta, som: tocar, lembrar, desenharRecentes, recolherPainel, iniciar, aCadaQuadro, janelaDesafios, janelaCenas, salvarCena, abrirCena, DESAFIOS, estatisticas, checarDesafios, get feitos() { return feitos; }, get descobertas() { return desc; }, zerarProgresso() { desc = {}; feitos = {}; gravar('descobertas', desc); gravar('desafios', feitos); atualizarSelo(); } };
 })();
