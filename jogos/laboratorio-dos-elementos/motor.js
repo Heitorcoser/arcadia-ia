@@ -43,6 +43,7 @@ function troca(i, j) {
   t = dis[i]; dis[i] = dis[j]; dis[j] = t; a = disG[i]; disG[i] = disG[j]; disG[j] = a;
   t = gv[i]; gv[i] = gv[j]; gv[j] = t; a = bfl[i]; bfl[i] = bfl[j]; bfl[j] = a; a = corpo[i]; corpo[i] = corpo[j]; corpo[j] = a;
   a = estPrev[i]; estPrev[i] = estPrev[j]; estPrev[j] = a; a = lat[i]; lat[i] = lat[j]; lat[j] = a; a = matPrev[i]; matPrev[i] = matPrev[j]; matPrev[j] = a;
+  if (typeof PR !== 'undefined' && PR.fase && PR.W === L.W) { a = PR.fase[i]; PR.fase[i] = PR.fase[j]; PR.fase[j] = a; a = PR.matF[i]; PR.matF[i] = PR.matF[j]; PR.matF[j] = a; t = PR.gu[i]; PR.gu[i] = PR.gu[j]; PR.gu[j] = t; } // pressao.js: o estado anda junto com a célula
 }
 function limparCelula(i) { mt[i] = 0; flg[i] &= TK; vida[i] = 0; carga[i] = 0; aux[i] = 0; dis[i] = 0; disG[i] = 0; gv[i] = 0; bfl[i] = 0; corpo[i] = 0; }
 // pode a célula i entrar no lugar de j?
@@ -94,7 +95,7 @@ function atualizar(i, x, y, m) {
   const s = estadoDe(M, t);
   if (M.tipo === 'solucao' && s === 2) return ferver(i, x, y, M, t);
   // líquidos voláteis evaporam pela superfície (mais rápido quando quentes)
-  if (s === 1 && M.vapor >= 0 && y > 0 && mt[i - L.W] === 0 && rnd() < M.volatil * (1 + Math.max(0, t - 25) / 25)) { const j = i - L.W; mt[j] = M.vapor; T[j] = t; flg[j] &= TK; vida[j] = 0; carga[j] = 0; if (rnd() < 0.12) { limparCelula(i); return; } }
+  if (s === 1 && M.vapor >= 0 && y > 0 && mt[i - L.W] === 0 && rnd() < M.volatil * (1 + Math.max(0, t - 25) / 25) * (typeof fatorEvap === 'function' ? fatorEvap(i) : 1)) { const j = i - L.W; mt[j] = M.vapor; T[j] = t; flg[j] &= TK; vida[j] = 0; carga[j] = 0; if (rnd() < 0.12) { limparCelula(i); return; } }
   if (M.decompGas && s === 2) { mt[i] = id(M.decompGas[0]); espalhar(i, x, y, id(M.decompGas[1]), t); return; }
   // teste de chama: sal ou metal muito quente solta chama colorida
   if (M.chama && t > 650 && s < 2 && rnd() < 0.04) { const j = vizinhoVazio(i, x, y, true); if (j >= 0) { mt[j] = FOGO; vida[j] = 12 + rnd() * 10; T[j] = t; aux[j] = corFogo(M.chama); } }
@@ -611,6 +612,6 @@ const ROTEIROS = {
   'Palha de aço + bateria': { objetivo: 'Ver o efeito Joule: a corrente esquenta fios finos.', passos: [{ t: 'Ligue as fontes com ✨ (toque nas barras amarelas)', ok: S => S.maxT('PalhaAco') > 200 }, { t: 'A palha brilha e pega fogo', ok: S => S.reacao('Combustão: Palha') }], conclusao: 'Fios finos têm resistência alta: a corrente os aquece até ~400 °C, quando o ferro queima no ar soltando faíscas.' },
   'Bolhas de hidrogênio': { objetivo: 'Guardar hidrogênio em bolhas e acender.', passos: [{ t: 'O zinco reage com o ácido e solta hidrogênio', ok: S => S.reacao('Zinco + ácido') }, { t: 'O hidrogênio vira espuma no detergente', ok: S => S.conta('EspumaH2') > 10 }, { t: 'Encoste uma ✨ faísca na espuma', ok: S => S.reacao('Combustão: Espuma') }], conclusao: 'Zn + 2 H⁺ → Zn²⁺ + H₂. As bolhas guardam o gás, que queima numa bola de fogo e vira só água.' },
   'Água no óleo quente': { objetivo: 'Entender por que nunca se joga água em óleo quente.', passos: [{ t: 'A água cai no óleo a 260 °C', ok: S => S.reacao('Água em óleo') }], conclusao: 'A água afunda, vira vapor de uma vez (1700 vezes mais volume) e joga o óleo para cima, onde ele pega fogo. Em óleo pegando fogo: desligue e abafe com uma tampa.' },
-  'Hidrogênio + oxigênio': { objetivo: 'Ver uma mistura explosiva.', passos: [{ t: 'Solte uma ✨ faísca dentro do frasco', ok: S => S.reacao('Explosão de hidrogênio') || S.reacao('Combustão: Hidrogênio') }], conclusao: '2 H₂ + O₂ → 2 H₂O. A mistura só precisa de uma faísca; o produto é só vapor de água.' },
+  'Hidrogênio + oxigênio': { objetivo: 'Ver uma mistura explosiva.', passos: [{ t: 'Solte uma ✨ faísca dentro do frasco', ok: S => S.reacao('Explosão de hidrogênio') || S.reacao('Combustão: Hidrogênio') }], conclusao: '2 H₂ + O₂ → 2 H₂O. A mistura só precisa de uma faísca; o produto é só vapor de água. Como o frasco está fechado, o gás quente da explosão faz a pressão subir de uma vez e o vidro estoura (ligue 🎈 Pressão para ver a onda).' },
 };
 for (const e of EXPERIMENTOS) { if (e.r) continue; const k = Object.keys(ROTEIROS).find(k => e.n.includes(k)); e.r = k ? ROTEIROS[k] : { objetivo: e.d, passos: [{ t: 'Observe a reação acontecer', ok: S => S.nReacoes() > 0 }], conclusao: 'Abra 📓 Caderno para ver as equações e as explicações de cada reação que aconteceu.' }; }

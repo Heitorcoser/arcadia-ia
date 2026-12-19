@@ -633,7 +633,7 @@ var TEXTO_PROIBIDO = /\b(porn\w*|hentai|xxx+|nsfw|rule ?34|r34|sexo|sexy|sex|nud
 var TEXTO_ABUSO = /\b(loli|lolis|lolicon|shota|shotacon|pedofil\w*|pedophil\w*|child ?porn\w*|pornografia infantil|cp ?pack)\b/;
 
 function conferirTextos(conta, nome, descricao, dados) {
-  var cru = String(nome || '') + ' \n ' + String(descricao || ''), curto = normalizarTexto(cru) + ' \n ' + normalizarTexto(cru, true), longo = String(dados || '').toLowerCase();
+  var cru = String(nome || '') + ' \n ' + String(descricao || ''), curto = normalizarTexto(cru) + ' \n ' + normalizarTexto(cru, true), longo = String(dados || '').replace(/data:[\w\/+.-]+;base64,[A-Za-z0-9+\/=]+/g, ' ').toLowerCase(); // imagens embutidas não contam (base64 formava palavras por acaso)
   if (TEXTO_ABUSO.test(curto) || TEXTO_ABUSO.test(longo)) {
     try { avisarCriador('🚨 Publicação bloqueada: termo de abuso infantil', '<p>A conta <b>' + conta.nome + '</b> (' + conta.email + ') tentou publicar <b>' + limparTexto(nome, 60) + '</b> com um termo ligado a abuso infantil. A publicação foi recusada e nada foi guardado.</p><p>Se suspeitar de crime, denuncie em <a style="color:#c4b5fd" href="https://new.safernet.org.br/denuncie">new.safernet.org.br/denuncie</a>.</p>'); } catch (e) { console.error(e); }
     throw erro('Publicação recusada: o conteúdo quebra as regras da ' + CONFIG.NOME + '.');
@@ -935,15 +935,17 @@ function limparVencidos() {
      (contas com selo: o novo aparece na hora). Se o verificador bloquear, o banner sai e o dono recebe e-mail;
    - denúncia de perfil: com 3 contas diferentes (ou 1 de abuso infantil) a personalização some
      para os visitantes, e o criador vê no painel 🛡️ (só nomes). */
-TABELAS.Perfis = ['id', 'dados', 'midia', 'midiaPendente', 'midiaEstado', 'midiaMotivo', 'estado', 'motivo', 'denuncias', 'atualizadoEm'];
+TABELAS.Perfis = ['id', 'dados', 'midia', 'midiaPendente', 'midiaEstado', 'midiaMotivo', 'estado', 'motivo', 'denuncias', 'atualizadoEm', 'molduraMidia'];
 var PERFIL = {
   FUNDOS: ['noite', 'aurora', 'fogo', 'oceano', 'floresta', 'neon', 'doce', 'mono'],
-  MOLDURAS: ['nenhuma', 'neon', 'ouro', 'arcoiris', 'fogo', 'gelo'],
+  MOLDURAS: ['nenhuma', 'neon', 'ouro', 'arcoiris', 'fogo', 'gelo', 'personalizada', 'imagem'],
+  ESTILOS_MOLDURA: ['solida', 'degrade', 'girando', 'brilho'],
   FONTES: ['padrao', 'grotesk', 'pixel', 'mono'],
   EFEITOS: ['nenhum', 'estrelas', 'neve', 'bolhas', 'brilhos'],
   SECOES: ['sobre', 'favoritos', 'publicacoes', 'estatisticas'],
   MAX_FAVORITOS: 8,
   MAX_IMAGEM: 700000,                 // caracteres do data: (uns 500 KB)
+  MAX_MOLDURA: 350000,                // moldura de imagem própria (PNG com fundo transparente ou GIF)
   MAX_VIDEO: MAX_BLOCOS * BLOCO,      // uns 1,4 MB de vídeo para contas comuns
   MAX_VIDEO_SELO: 140 * BLOCO,        // uns 4,7 MB para contas com selo
 };
@@ -952,6 +954,7 @@ function cor6(v, padrao) { v = String(v || ''); return /^#[0-9a-fA-F]{6}$/.test(
 function umDe(v, lista) { v = String(v || ''); return lista.indexOf(v) >= 0 ? v : lista[0]; }
 function perfilPadrao() {
   return { frase: '', bio: '', destaque: '#8b5cf6', fundo: 'noite', banner: { tipo: 'gradiente', cor1: '#8b5cf6', cor2: '#22d3ee' }, moldura: 'nenhuma', fonte: 'padrao', efeito: 'nenhum',
+    molduraCores: { cor1: '#8b5cf6', cor2: '#22d3ee', estilo: 'degrade', espessura: 6 },
     favoritos: [], secoes: PERFIL.SECOES.map(function (s) { return { id: s, ver: true }; }), mostrarJogando: true };
 }
 // limpa tudo o que vem do aparelho: só valores conhecidos passam
@@ -962,6 +965,8 @@ function limparPerfil(d) {
   p.destaque = cor6(d.destaque, p.destaque);
   p.fundo = umDe(d.fundo, PERFIL.FUNDOS); p.moldura = umDe(d.moldura, PERFIL.MOLDURAS); p.fonte = umDe(d.fonte, PERFIL.FONTES); p.efeito = umDe(d.efeito, PERFIL.EFEITOS);
   p.banner = { tipo: umDe(b.tipo, ['gradiente', 'imagem', 'video']), cor1: cor6(b.cor1, p.banner.cor1), cor2: cor6(b.cor2, p.banner.cor2) };
+  var mc = d.molduraCores || {}, esp = Math.round(Number(mc.espessura));
+  p.molduraCores = { cor1: cor6(mc.cor1, p.molduraCores.cor1), cor2: cor6(mc.cor2, p.molduraCores.cor2), estilo: umDe(mc.estilo, PERFIL.ESTILOS_MOLDURA), espessura: esp >= 3 && esp <= 12 ? esp : 6 };
   var vistos = {};
   p.favoritos = (Array.isArray(d.favoritos) ? d.favoritos : []).filter(function (f) {
     if (!f || (f.t !== 'o' && f.t !== 'c') || !/^[\w-]{1,60}$/.test(String(f.id || ''))) return false;
@@ -988,8 +993,14 @@ function linhaPerfil(contaId) { return achar('Perfis', 'id', cid(contaId)); }
 function jsonOu(v, padrao) { try { var o = JSON.parse(String(v || '')); return o && typeof o === 'object' ? o : padrao; } catch (e) { return padrao; } }
 function chaveMidia(contaId, versao) { return 'pm:' + contaId + ':' + versao; }
 function apagarMidia(contaId, m) { if (m && m.versao) apagarBlob(chaveMidia(contaId, m.versao)); }
+// moldura de imagem própria: { a: aprovada, p: esperando verificação } (as duas são descrições; o arquivo fica nos Blobs)
+function chaveMoldura(contaId, versao) { return 'pmm:' + contaId + ':' + versao; }
+function apagarMoldura(contaId, m) { if (m && m.versao) apagarBlob(chaveMoldura(contaId, m.versao)); }
+function molduraDe(lp) { var m = lp ? jsonOu(lp.molduraMidia, {}) : {}; return { a: m.a || null, p: m.p || null }; }
+// o que o verificador recebe de um perfil: banner e moldura que esperam, numa versão só ("banner|moldura")
+function versaoPendente(lp) { var b = jsonOu(lp.midiaPendente, null), m = molduraDe(lp).p; return (b ? b.versao : '') + '|' + (m ? m.versao : ''); }
 function contaDoPerfil(id) { var c = achar('Contas', 'id', String(id || '')); if (!c || !sim(c.verificado)) throw erro('Perfil não encontrado.'); return c; }
-function textoMidiaEstado(e, motivo) { return { verificando: 'Em verificação automática: quem visita vê o banner novo assim que passar.', bloqueado: 'O banner foi bloqueado pela verificação' + (motivo ? ' (' + motivo + ')' : '') + '. Escolha outro.' }[e] || ''; }
+function textoMidiaEstado(e, motivo) { return { verificando: 'Em verificação automática: quem visita vê o banner ou a moldura nova assim que passar.', bloqueado: 'O banner ou a moldura foi bloqueado pela verificação' + (motivo ? ' (' + motivo + ')' : '') + '. Escolha outro.' }[e] || ''; }
 
 ACOES.salvarPerfil = function (r) {
   var conta = contaDoToken(r.token).conta, id = String(conta.id), p = limparPerfil(r.perfil);
@@ -1019,10 +1030,33 @@ ACOES.salvarPerfil = function (r) {
       }
     }
   }
+  var mol = molduraDe(lp);
+  if (typeof r.molduraMidia === 'string') {
+    var nm = r.molduraMidia;
+    if (mol.p && (!mol.a || mol.p.versao !== mol.a.versao)) apagarMoldura(id, mol.p);
+    mol.p = null;
+    if (!nm) { apagarMoldura(id, mol.a); mol.a = null; }
+    else {
+      var mt = /^data:image\/(png|webp|gif|jpeg);/.exec(nm.slice(0, 30));
+      if (!mt || !MIDIA_RE.test(nm)) throw erro('Essa imagem não pode ser usada como moldura. Use PNG, WebP ou GIF.');
+      if (nm.length > PERFIL.MAX_MOLDURA) throw erro('Moldura grande demais. Use uma imagem menor ou um GIF mais curto.');
+      var dm = { versao: String(Date.now()), tipo: mt[1] === 'gif' ? 'gif' : 'imagem', mime: 'image/' + mt[1], tamanho: nm.length };
+      gravarBlob(chaveMoldura(id, dm.versao), nm, Math.ceil(PERFIL.MAX_MOLDURA / BLOCO) + 1);
+      if (ehCriador(conta) || !verificadorLigado()) { apagarMoldura(id, mol.a); mol.a = dm; }
+      else { mol.p = dm; if (seloDe(conta)) { apagarMoldura(id, mol.a); mol.a = dm; } }
+    }
+    mud.molduraMidia = JSON.stringify(mol);
+  }
+  // estado da verificação: "verificando" enquanto banner ou moldura esperam
+  if (typeof r.midia === 'string' || typeof r.molduraMidia === 'string') {
+    var esperaBanner = typeof r.midia === 'string' ? !!mud.midiaPendente : !!(lp && jsonOu(lp.midiaPendente, null));
+    if (esperaBanner || mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; conferirVerificadorParado(); }
+    else if (typeof r.midia === 'string' || (lp && String(lp.midiaEstado) === 'verificando')) { mud.midiaEstado = ''; mud.midiaMotivo = ''; }
+  }
   if (lp) atualizar('Perfis', lp, mud);
-  else { var nova2 = { id: cid(id), midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', estado: 'publico', motivo: '', denuncias: 0 }; for (var k in mud) nova2[k] = mud[k]; inserir('Perfis', nova2); }
-  var lp2 = linhaPerfil(id);
-  return { perfil: p, midia: midia, midiaPendente: pend, midiaEstado: lp2 ? String(lp2.midiaEstado || '') : '', midiaTexto: lp2 ? textoMidiaEstado(String(lp2.midiaEstado || ''), lp2.midiaMotivo) : '' };
+  else { var nova2 = { id: cid(id), midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', estado: 'publico', motivo: '', denuncias: 0, molduraMidia: '' }; for (var k in mud) nova2[k] = mud[k]; inserir('Perfis', nova2); }
+  var lp2 = linhaPerfil(id), mol2 = molduraDe(lp2);
+  return { perfil: p, midia: midia, midiaPendente: pend, moldura: mol2.a, molduraPendente: mol2.p, midiaEstado: lp2 ? String(lp2.midiaEstado || '') : '', midiaTexto: lp2 ? textoMidiaEstado(String(lp2.midiaEstado || ''), lp2.midiaMotivo) : '' };
 };
 
 ACOES.verPerfil = function (r) {
@@ -1031,6 +1065,8 @@ ACOES.verPerfil = function (r) {
   var p = lp && (!oculto || dono) ? limparPerfil(jsonOu(lp.dados, {})) : perfilPadrao();
   var midia = lp && (!oculto || dono) ? jsonOu(lp.midia, null) : null, pend = lp && dono ? jsonOu(lp.midiaPendente, null) : null;
   if (!midia && p.banner.tipo !== 'gradiente' && !pend) p.banner.tipo = 'gradiente';
+  var mol = molduraDe(lp), molA = lp && (!oculto || dono) ? mol.a : null, molP = dono ? mol.p : null;
+  if (p.moldura === 'imagem' && !molA && !molP) p.moldura = 'nenhuma';
   var base = ACOES.perfil({ autorId: id, token: r.token }); // publicações e números (só o que está no ar)
   var pres = mapaPresenca(), cart = cartaoConta(c, pres), selos = mapaSelos(), mod = mapaModeracao(), porId = {};
   linhas('Conteudos').forEach(function (x) { porId[String(x.id)] = x; });
@@ -1046,7 +1082,7 @@ ACOES.verPerfil = function (r) {
     perfil: { id: id, nome: c.nome, foto: String(c.foto || ''), selo: seloDe(c), codigo: codigoAmigo(c.id), membroDesde: Number(c.criadoEm),
       online: mostrar ? cart.online : false, jogo: mostrar ? cart.jogo : '', vistoEm: mostrar ? cart.vistoEm : 0, amigos: amigos, relacao: rel,
       publicacoes: base.perfil.publicacoes, jogadas: base.perfil.jogadas, curtidas: base.perfil.curtidas },
-    personalizacao: p, midia: midia, favoritos: favs, conteudos: base.conteudos,
+    personalizacao: p, midia: midia, moldura: molA, molduraPendente: molP, favoritos: favs, conteudos: base.conteudos,
     dono: dono, podeModerar: criador && !dono,
     // só para o dono: o que está esperando a verificação, ou se algo foi bloqueado
     midiaPendente: pend, midiaEstado: dono && lp ? String(lp.midiaEstado || '') : '', midiaTexto: dono && lp ? textoMidiaEstado(String(lp.midiaEstado || ''), lp.midiaMotivo) : '',
@@ -1057,10 +1093,11 @@ ACOES.verPerfil = function (r) {
 // a imagem ou o vídeo do banner vem num pedido separado (o perfil abre rápido e o banner chega depois)
 ACOES.midiaPerfil = function (r) {
   var c = contaDoPerfil(r.id), id = String(c.id), lp = linhaPerfil(id), v = String(r.versao || ''); if (!lp || !v) throw erro('Banner não encontrado.');
-  var eu = contaOpcional(r.token), dono = !!eu && String(eu.id) === id, midia = jsonOu(lp.midia, null), pend = jsonOu(lp.midiaPendente, null);
+  var eu = contaOpcional(r.token), dono = !!eu && String(eu.id) === id, moldura = r.qual === 'moldura';
+  var mm = molduraDe(lp), midia = moldura ? mm.a : jsonOu(lp.midia, null), pend = moldura ? mm.p : jsonOu(lp.midiaPendente, null);
   var pode = (midia && midia.versao === v && (String(lp.estado) !== 'oculto' || dono)) || (pend && pend.versao === v && dono);
   if (!pode) throw erro('Banner não encontrado.');
-  var dados = lerBlob(chaveMidia(id, v)); if (!dados) throw erro('Banner não encontrado.');
+  var dados = lerBlob(moldura ? chaveMoldura(id, v) : chaveMidia(id, v)); if (!dados) throw erro('Banner não encontrado.');
   return { midia: dados, versao: v };
 };
 
@@ -1114,7 +1151,8 @@ ACOES.denunciarPerfil = function (r) {
     else if (op === 'ocultar') atualizar('Perfis', lp, { estado: 'oculto', motivo: 'escondido pelo criador', atualizadoEm: Date.now() });
     else if (op === 'remover') {
       apagarMidia(alvo.id, jsonOu(lp.midia, null)); apagarMidia(alvo.id, jsonOu(lp.midiaPendente, null));
-      atualizar('Perfis', lp, { dados: '', midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', estado: 'publico', motivo: 'apagado pelo criador', denuncias: 0, atualizadoEm: Date.now() });
+      var mo = molduraDe(lp); apagarMoldura(alvo.id, mo.a); apagarMoldura(alvo.id, mo.p);
+      atualizar('Perfis', lp, { dados: '', midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', molduraMidia: '', estado: 'publico', motivo: 'apagado pelo criador', denuncias: 0, atualizadoEm: Date.now() });
     } else throw erro('Ação de moderação inválida.');
     return {};
   };
@@ -1123,8 +1161,8 @@ ACOES.denunciarPerfil = function (r) {
   ACOES.verificadorPendentes = function (r) {
     var res = pendentes(r), max = Math.min(Number(r.max) || 20, 50), novos = [];
     linhas('Perfis').forEach(function (x) {
-      var pend = jsonOu(x.midiaPendente, null);
-      if (String(x.midiaEstado) === 'verificando' && pend && pend.versao) novos.push({ id: 'perfil:' + String(x.id).slice(1), versao: pend.versao, tipo: 'perfil' });
+      var v = versaoPendente(x);
+      if (String(x.midiaEstado) === 'verificando' && v !== '|') novos.push({ id: 'perfil:' + String(x.id).slice(1), versao: v, tipo: 'perfil' });
     });
     res.pendentes = novos.concat(res.pendentes).slice(0, max);
     return res;
@@ -1132,28 +1170,103 @@ ACOES.denunciarPerfil = function (r) {
   ACOES.verificadorBaixar = function (r) {
     var id = idPerfil(r); if (!id) return baixarV(r);
     exigirVerificador(r);
-    var lp = linhaPerfil(id), pend = lp ? jsonOu(lp.midiaPendente, null) : null; if (!pend) throw erro('Nada para verificar.');
-    // o banner vai como "dados": o verificador acha a imagem (data:image) ou o vídeo (data:video) sozinho
-    return { id: 'perfil:' + id, versao: pend.versao, tipo: 'perfil', nome: '', descricao: '', capa: '', dados: JSON.stringify({ banner: lerBlob(chaveMidia(id, pend.versao)) || '' }) };
+    var lp = linhaPerfil(id); if (!lp || versaoPendente(lp) === '|') throw erro('Nada para verificar.');
+    var pend = jsonOu(lp.midiaPendente, null), mp = molduraDe(lp).p;
+    // banner e moldura vão como "dados": o verificador acha as imagens (data:image) e os vídeos (data:video) sozinho
+    return { id: 'perfil:' + id, versao: versaoPendente(lp), tipo: 'perfil', nome: '', descricao: '', capa: '',
+      dados: JSON.stringify({ banner: pend ? lerBlob(chaveMidia(id, pend.versao)) || '' : '', moldura: mp ? lerBlob(chaveMoldura(id, mp.versao)) || '' : '' }) };
   };
   ACOES.verificadorResultado = function (r) {
     var id = idPerfil(r); if (!id) return resultado(r);
     exigirVerificador(r);
-    var lp = linhaPerfil(id), pend = lp ? jsonOu(lp.midiaPendente, null) : null;
-    if (!pend || String(pend.versao) !== String(r.versao)) return { ignorado: true }; // o dono trocou o banner no meio
-    var midia = jsonOu(lp.midia, null);
+    var lp = linhaPerfil(id);
+    if (!lp || versaoPendente(lp) === '|' || versaoPendente(lp) !== String(r.versao)) return { ignorado: true }; // o dono trocou no meio: verifica a versão nova depois
+    var pend = jsonOu(lp.midiaPendente, null), midia = jsonOu(lp.midia, null), mol = molduraDe(lp);
     if (r.ok) {
-      if (midia && midia.versao !== pend.versao) apagarMidia(id, midia);
-      atualizar('Perfis', lp, { midia: JSON.stringify(pend), midiaPendente: '', midiaEstado: '', midiaMotivo: '' });
+      var mudOk = { midiaEstado: '', midiaMotivo: '' };
+      if (pend) { if (midia && midia.versao !== pend.versao) apagarMidia(id, midia); mudOk.midia = JSON.stringify(pend); mudOk.midiaPendente = ''; }
+      if (mol.p) { if (mol.a && mol.a.versao !== mol.p.versao) apagarMoldura(id, mol.a); mudOk.molduraMidia = JSON.stringify({ a: mol.p, p: null }); }
+      atualizar('Perfis', lp, mudOk);
       return { estado: 'publico' };
     }
     var motivo = { nudez: 'nudez', gore: 'gore', video: 'vídeo que não deu para conferir' }[String(r.motivo)] || 'imagem imprópria';
-    apagarMidia(id, pend);
-    var mud = { midiaPendente: '', midiaEstado: 'bloqueado', midiaMotivo: motivo };
-    if (midia && midia.versao === pend.versao) mud.midia = ''; // conta com selo: o banner já estava aparecendo e sai agora
+    var mud = { midiaEstado: 'bloqueado', midiaMotivo: motivo };
+    if (pend) { apagarMidia(id, pend); mud.midiaPendente = ''; if (midia && midia.versao === pend.versao) mud.midia = ''; } // conta com selo: já estava aparecendo e sai agora
+    if (mol.p) { apagarMoldura(id, mol.p); mud.molduraMidia = JSON.stringify({ a: mol.a && mol.a.versao === mol.p.versao ? null : mol.a, p: null }); }
     atualizar('Perfis', lp, mud);
     var dono = achar('Contas', 'id', id);
-    if (dono) { try { enviarAviso(dono, '🛡️ Seu banner foi bloqueado', '<p>A verificação automática achou <b>' + motivo + '</b> no banner do seu perfil, e ele não vai aparecer.</p><p>Escolha outro em <b>Meu perfil → Personalizar</b>. Se acha que foi engano, responda este e-mail.</p>'); } catch (err) { console.error(err); } }
+    if (dono) { try { enviarAviso(dono, '🛡️ Uma imagem do seu perfil foi bloqueada', '<p>A verificação automática achou <b>' + motivo + '</b> no banner ou na moldura do seu perfil, e ela não vai aparecer.</p><p>Escolha outra em <b>Meu perfil → Personalizar</b>. Se acha que foi engano, responda este e-mail.</p>'); } catch (err) { console.error(err); } }
     return { estado: 'bloqueado' };
+  };
+})();
+
+/* ------------------- molduras de perfil do Marketplace (Studio de molduras) -------------------
+   O Studio de molduras (studio/molduras.html) cria a moldura já no formato do perfil: PNG de 320x320
+   com o meio transparente. Publicada, ela vira um conteúdo do tipo "moldura" e passa pela mesma
+   verificação automática dos jogos. Qualquer conta pode usar no perfil: a imagem é copiada para o
+   perfil e, se a moldura do Marketplace sair do ar pela moderação, some dos perfis também. */
+TIPOS.push('moldura');
+var MOLDURA_MK_RE = /^data:image\/(png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
+function lerMolduraMk(txt) {
+  var o = jsonOu(txt, null), im = o && String(o.imagem || '');
+  return im && MOLDURA_MK_RE.test(im) && im.length <= PERFIL.MAX_MOLDURA ? { imagem: im } : null;
+}
+// moldura que veio do Marketplace e foi tirada do ar pela moderação (bloqueada, escondida ou removida)
+function origemFora(m) { if (!m || !m.origem) return false; var x = moderacaoDe(m.origem); return !!(x && ESCONDIDOS[String(x.estado)]); }
+
+(function () {
+  var publicar = ACOES.publicarConteudo, ver = ACOES.verPerfil, midia = ACOES.midiaPerfil;
+
+  ACOES.publicarConteudo = function (r) {
+    var tipo = String(r.tipo || 'jogo'), antigo = r.id ? achar('Conteudos', 'id', String(r.id)) : null;
+    if (antigo && sim(antigo.ativo) && (antigo.tipo === 'moldura') !== (tipo === 'moldura')) r.id = ''; // não troca um jogo por uma moldura (nem o contrário)
+    if (tipo === 'moldura') {
+      var o = lerMolduraMk(r.dados);
+      if (!o) throw erro('Essa moldura não está no formato certo. Crie ou abra ela no Studio de molduras.');
+      r.dados = JSON.stringify({ v: 1, tamanho: 320, imagem: o.imagem }); // só a imagem: nada de código ou texto escondido
+    }
+    return publicar(r);
+  };
+
+  // usar uma moldura do Marketplace no próprio perfil
+  ACOES.usarMoldura = function (r) {
+    var conta = contaDoToken(r.token).conta, id = String(conta.id), c = conteudoAtivo(r.id);
+    if (c.tipo !== 'moldura') throw erro('Isso não é uma moldura.');
+    var mod = mapaModeracao(), x = mod[String(c.id)], e = estadoDe(mod, c.id), meu = c.autorEmail === conta.email;
+    if (!visivel(c, mod, mapaSelos()) && !meu && !ehCriador(conta)) throw erro(e === 'verificando' ? 'Essa moldura ainda está em verificação automática. Tente de novo daqui a pouco.' : 'Essa moldura saiu do ar.');
+    if (ESCONDIDOS[e]) throw erro('Essa moldura saiu do ar.');
+    var o = lerMolduraMk(lerBlob('c:' + c.id)); if (!o) throw erro('Essa moldura não existe mais.');
+    // já passou pela verificação? então entra no perfil na hora; se não, espera a verificação do perfil
+    var aprovada = ehCriador(conta) || !verificadorLigado() || (e === 'publico' && !!(x && x.verificadoEm));
+    var lp = linhaPerfil(id), mol = molduraDe(lp), mt = /^data:image\/(png|webp|gif);/.exec(o.imagem);
+    if (mol.p && (!mol.a || mol.p.versao !== mol.a.versao)) apagarMoldura(id, mol.p);
+    mol.p = null;
+    var dm = { versao: String(Date.now()), tipo: mt[1] === 'gif' ? 'gif' : 'imagem', mime: 'image/' + mt[1], tamanho: o.imagem.length, origem: String(c.id) };
+    gravarBlob(chaveMoldura(id, dm.versao), o.imagem, Math.ceil(PERFIL.MAX_MOLDURA / BLOCO) + 1);
+    if (aprovada) { apagarMoldura(id, mol.a); mol.a = dm; }
+    else { mol.p = dm; if (seloDe(conta)) { apagarMoldura(id, mol.a); mol.a = dm; } }
+    var p = lp ? limparPerfil(jsonOu(lp.dados, {})) : perfilPadrao(); p.moldura = 'imagem';
+    var mud = { dados: JSON.stringify(p), molduraMidia: JSON.stringify(mol), atualizadoEm: Date.now() };
+    if (mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; conferirVerificadorParado(); }
+    else if (lp && String(lp.midiaEstado) === 'verificando' && !jsonOu(lp.midiaPendente, null)) { mud.midiaEstado = ''; mud.midiaMotivo = ''; }
+    if (lp) atualizar('Perfis', lp, mud);
+    else { var nova = { id: cid(id), midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', estado: 'publico', motivo: '', denuncias: 0, molduraMidia: '' }; for (var k in mud) nova[k] = mud[k]; inserir('Perfis', nova); }
+    if (!meu) atualizar('Conteudos', c, { jogadas: Number(c.jogadas || 0) + 1 });
+    return { moldura: mol.a, molduraPendente: mol.p, nome: c.nome,
+      texto: mol.p && mol.a !== mol.p ? 'A moldura entra no seu perfil assim que passar pela verificação automática.' : 'Pronto! A moldura já está no seu perfil.' };
+  };
+
+  // moldura do Marketplace que a moderação tirou do ar some dos perfis de quem visita
+  ACOES.verPerfil = function (r) {
+    var res = ver(r);
+    if (!res.dono && origemFora(res.moldura)) { res.moldura = null; if (res.personalizacao.moldura === 'imagem') res.personalizacao.moldura = 'nenhuma'; }
+    return res;
+  };
+  ACOES.midiaPerfil = function (r) {
+    if (r.qual === 'moldura') {
+      var lp = linhaPerfil(String(r.id || '')), eu = contaOpcional(r.token), a = lp ? molduraDe(lp).a : null;
+      if (a && a.versao === String(r.versao || '') && origemFora(a) && !(eu && String(eu.id) === String(r.id))) throw erro('Banner não encontrado.');
+    }
+    return midia(r);
   };
 })();

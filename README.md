@@ -15,6 +15,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | 🤖 **Android** | **[Baixar ArcadiaIA.apk](https://github.com/Heitorcoser/arcadia-ia/releases/latest/download/ArcadiaIA.apk)** (permita "apps desconhecidos"), ou abra o site no Chrome e toque em **Instalar**. |
 | 🪟 **Windows** | **[Baixar ArcadiaIA-Setup.exe](https://github.com/Heitorcoser/arcadia-ia/releases/latest/download/ArcadiaIA-Setup.exe)** (se o Windows avisar, clique em "Mais informações" → "Executar assim mesmo"). |
 | 🛠️ **Criar jogos** | **[Arcádia Studio](https://heitorcoser.github.io/arcadia-ia/studio/index.html)**: monte jogos 3D ou de código e publique para todo mundo. |
+| 🖼️ **Criar molduras** | **[Studio de molduras](https://heitorcoser.github.io/arcadia-ia/studio/molduras.html)**: crie a moldura da sua foto de perfil no formato certo (anel, peças prontas, emojis e imagens suas), use no perfil ou publique no Marketplace. Funciona no celular. |
 
 > **Por que o iPhone não tem arquivo para baixar?** A Apple só deixa instalar apps pela App Store. Por isso, no iPhone a Arcádia é um *app web instalável* (PWA): mesmo ícone, tela cheia e atualização automática, sem loja.
 
@@ -123,7 +124,8 @@ Corrida de carrinho de rolimã em 3D, sem motor: quem empurra é a gravidade.
 ### Laboratório dos Elementos
 Sandbox de química com a tabela periódica inteira, para estudar e testar.
 
-- 🏆 **Versão 2.0**: 41 **desafios** com dica e cena pronta, **caderno de descobertas** que guarda toda reação vista (títulos de Estagiário a Prêmio Nobel), **gráficos HD** (brilho do fogo e do metal em brasa, líquidos com profundidade, sólidos com relevo, clarão nas explosões), **desfazer** (Ctrl+Z), **4 cenas salvas**, materiais recentes e sons novos
+- 🏆 **Versão 2.0**: 44 **desafios** com dica e cena pronta, **caderno de descobertas** que guarda toda reação vista (títulos de Estagiário a Prêmio Nobel), **gráficos HD** (brilho do fogo e do metal em brasa, líquidos com profundidade, sólidos com relevo, clarão nas explosões), **desfazer** (Ctrl+Z), **4 cenas salvas**, materiais recentes e sons novos
+- 🎈 **Pressão, explosão e vácuo**: recipiente fechado guarda a pressão e o vidro estoura; explosões mandam onda de choque; com vácuo a água ferve fria e lata fina amassa. Ferramentas de ar comprimido e vácuo, bomba de vácuo e compressor
 - 🎨 **Corantes** em 7 cores: tingem água, peróxido e detergente sem mudar a química; pasta de dente de elefante colorida e mistura de cores
 
 - ⚗️ **118 elementos** com ficha completa (dados PubChem/NIH); 95 dá para colocar na caixa, nas abas Gases, Líquidos e Sólidos (que mudam com a temperatura)
@@ -236,7 +238,7 @@ Quem tem conta pode **publicar jogos do Studio para todo mundo** (aba Jogos de P
 
 **Amigos:** em *Minha conta → 👥 Amigos* dá para adicionar outras contas pelo nome ou pelo **código de amigo** (8 letras e números), aceitar ou recusar pedidos e ver quem está **on-line e em qual jogo**. Quando chega um pedido, o botão da conta mostra um número. Tudo fica nas abas Amizades e Presenca da planilha.
 
-**Perfis:** toque na foto ou no nome de alguém (em 👥 Amigos, ou no "por …" de um jogo da comunidade) para abrir o perfil. No seu perfil (*Minha conta → 👤 Ver e personalizar meu perfil*) você muda o banner (cores, imagem ou um vídeo curto sem som), a cor de destaque, o fundo, a moldura da foto, a fonte, um efeito no banner, a frase, o "sobre mim", até 8 jogos favoritos e a ordem das seções. Todo perfil tem link próprio (`index.html#perfil=ID`). Banners de imagem e vídeo passam pelo verificador automático antes de aparecer para os outros, e perfis podem ser denunciados (🚩).
+**Perfis:** toque na foto ou no nome de alguém (em 👥 Amigos, ou no "por …" de um jogo da comunidade) para abrir o perfil. No seu perfil (*Minha conta → 👤 Ver e personalizar meu perfil*) você muda o banner (cores, imagem ou um vídeo curto sem som), a cor de destaque, o fundo, a moldura da foto (pronta, com as suas cores ou uma imagem própria em PNG/GIF com o meio transparente), a fonte, um efeito no banner, a frase, o "sobre mim", até 8 jogos favoritos e a ordem das seções. Todo perfil tem link próprio (`index.html#perfil=ID`). Banners de imagem e vídeo passam pelo verificador automático antes de aparecer para os outros, e perfis podem ser denunciados (🚩).
 
 O botão **Entrar** da plataforma cria uma conta com verificação por e-mail e, se a pessoa quiser, verificação em duas etapas. Toda entrada na conta gera um aviso detalhado no e-mail do dono. O servidor roda em Google Apps Script na conta da empresa; veja [servidor-contas/LEIAME.md](servidor-contas/LEIAME.md).
 

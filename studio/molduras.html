@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../img/app/apple-touch-icon.png">
+<title>Studio de molduras · Arcádia</title>
+<script>
+/* Mesma conferência de versão do Studio: se esta página for velha, recarrega com ?v=versão.
+   Mantenha igual a "versao" em ../versao.json. */
+window.VERSAO_STUDIO = "1.45.0";
+(function () {
+  fetch("../versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
+    const v = String(d.versao || ""); let tentou = "";
+    try { tentou = sessionStorage.getItem("arcadia.recarregou.molduras") || ""; } catch (e) {}
+    if (!v || v === window.VERSAO_STUDIO || tentou === v) return;
+    try { sessionStorage.setItem("arcadia.recarregou.molduras", v); } catch (e) {}
+    const q = new URLSearchParams(location.search); q.set("v", v);
+    location.replace(location.pathname + "?" + q.toString() + location.hash);
+  }).catch(() => {});
+})();
+</script>
+<style>
+  :root{--bg:#0b0b12;--p1:#15131f;--p2:#1e1a2c;--linha:#2f2945;--linha2:#433a63;--txt:#ece7f8;--fraco:#a59cbf;--fraco2:#7a7196;--roxo:#8b5cf6;--roxo2:#7c3aed;--ciano:#22d3ee;--verde:#22c55e;--verm:#ef4444;--amar:#fbbf24}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:radial-gradient(1000px 500px at 15% -10%,#2a1d4d 0,transparent 60%),var(--bg);color:var(--txt);font:14px/1.4 Inter,"Segoe UI",system-ui,sans-serif;min-height:100%}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:#c4b5fd}
+  .topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:rgba(11,11,18,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha)}
+  .topo h1{margin:0;font-size:17px;white-space:nowrap}
+  .topo .sp{flex:1}
+  .b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:11px;border:1px solid var(--linha2);background:var(--p2);font-weight:600;text-decoration:none;color:var(--txt);white-space:nowrap}
+  .b:hover{border-color:var(--roxo)}
+  .b:disabled{opacity:.45;cursor:default}
+  .b.pri{background:linear-gradient(135deg,var(--roxo),#6d28d9);border-color:transparent}
+  .b.mk{background:linear-gradient(135deg,#0891b2,#0e7490);border-color:transparent}
+  .b.mini{min-height:34px;padding:0 10px;font-size:13px;border-radius:9px}
+  .b.perigo{color:#fca5a5}
+  .app{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;max-width:1180px;margin:0 auto;padding:16px}
+  .palco{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+  .quadro{position:relative;width:min(100%,560px);aspect-ratio:1;border-radius:20px;overflow:hidden;border:1px solid var(--linha2);
+    background:repeating-conic-gradient(#1b1828 0 25%,#141221 0 50%) 0 0/28px 28px}
+  #tela{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #tela.arrastando{cursor:grabbing}
+  .dica{color:var(--fraco2);font-size:12.5px;text-align:center}
+  .barra{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .previas{display:flex;align-items:flex-end;justify-content:center;gap:28px;padding:14px 12px 6px;flex-wrap:wrap}
+  .pv{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--fraco);font-size:12px}
+  .pvw{position:relative;isolation:isolate;width:var(--t);height:var(--t)}
+  .pvw .av{width:100%;height:100%;border-radius:50%;border:calc(var(--t) * .042) solid #0b0b12;background:linear-gradient(135deg,#8b5cf6,#22d3ee) center/cover;display:grid;place-items:center;color:#fff;font-weight:800;font-size:calc(var(--t) * .4);box-sizing:border-box}
+  .pvw img{position:absolute;inset:-14%;width:128%;height:128%;pointer-events:none;z-index:2}
+  .painel{background:rgba(21,19,31,.92);border:1px solid var(--linha);border-radius:18px;overflow:hidden;align-self:start;position:sticky;top:76px;max-height:calc(100vh - 92px);display:flex;flex-direction:column}
+  .abas{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--linha)}
+  .abas button{background:none;border:0;padding:13px 6px;color:var(--fraco);font-weight:700;border-bottom:2px solid transparent}
+  .abas.cel{display:none}
+  .abas button.on{color:var(--txt);border-bottom-color:var(--roxo);background:rgba(139,92,246,.08)}
+  .corpo{padding:14px;overflow:auto}
+  h4{margin:16px 0 8px;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--fraco)}
+  h4:first-child{margin-top:2px}
+  .ops{display:flex;flex-wrap:wrap;gap:6px}
+  .op{min-height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--linha2);background:var(--p2);font-size:13px}
+  .op.on{border-color:var(--roxo);background:rgba(139,92,246,.22)}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+  .peca{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 3px;border-radius:12px;border:1px solid var(--linha2);background:var(--p2);font-size:11px;color:var(--fraco)}
+  .peca canvas,.peca span{width:38px;height:38px;font-size:28px;line-height:38px;text-align:center}
+  .peca:hover{border-color:var(--roxo);color:var(--txt)}
+  .linha{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .linha label{flex:0 0 96px;color:var(--fraco);font-size:13px}
+  .linha input[type=range]{flex:1;min-width:0;accent-color:var(--roxo);height:30px}
+  .linha output{width:40px;text-align:right;color:var(--fraco2);font-size:12px}
+  input[type=color]{width:44px;height:36px;padding:2px;border-radius:9px;border:1px solid var(--linha2);background:var(--p2)}
+  input[type=text],textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--linha2);background:#0f0d18;outline:none}
+  input[type=text]:focus,textarea:focus{border-color:var(--roxo)}
+  textarea{resize:vertical;min-height:70px}
+  .camadas{display:flex;flex-direction:column;gap:5px}
+  .cam{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:11px;border:1px solid var(--linha);background:var(--p2)}
+  .cam.on{border-color:var(--roxo);background:rgba(139,92,246,.16)}
+  .cam canvas{width:34px;height:34px;border-radius:7px;background:repeating-conic-gradient(#2a2440 0 25%,#1d1930 0 50%) 0 0/12px 12px;flex-shrink:0}
+  .cam .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;background:none;border:0;text-align:left;padding:6px 0}
+  .cam .ic{width:32px;height:32px;border-radius:8px;border:1px solid var(--linha2);background:var(--p1);font-size:13px;padding:0}
+  .props{margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--linha2);background:rgba(30,26,44,.7)}
+  .props .tit{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px}
+  .vazio{color:var(--fraco2);font-size:13px;padding:10px;border:1px dashed var(--linha2);border-radius:12px;text-align:center}
+  .aviso{font-size:12.5px;color:var(--fraco);margin:8px 0;line-height:1.5}
+  .msg{margin-top:10px;font-size:13.5px;min-height:20px}
+  .msg.ok{color:#86efac} .msg.erro{color:#fca5a5}
+  .acoes{display:grid;gap:8px;margin-top:12px}
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;background:#241e38;border:1px solid var(--linha2);padding:11px 16px;border-radius:12px;font-size:14px;transition:.25s;pointer-events:none;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  /* celular: palco em cima (fica preso no topo enquanto rola as opções) e painel embaixo */
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;padding:10px;gap:10px}
+    .palco{position:sticky;top:58px;z-index:10;background:rgba(11,11,18,.94);backdrop-filter:blur(8px);padding:6px 0 8px;margin:0 -10px;border-bottom:1px solid var(--linha)}
+    .palco{padding-bottom:0;gap:8px}
+    .quadro{width:min(74vw,40vh,420px);border-radius:16px}
+    .abas.cel{display:grid;width:100%;border-bottom:0;border-top:1px solid var(--linha)}
+    .abas.pc{display:none}
+    .previas,.palco .dica{display:none}
+    .barra .b{min-height:36px;padding:0 10px;font-size:13px}
+    .painel{position:static;max-height:none}
+    .topo h1{font-size:15px}
+    .topo .b{min-height:36px;padding:0 10px}
+  }
+  @media (max-width:860px) and (min-height:760px){ .previas.cel{display:flex;padding:4px 0 0;gap:18px} }
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="b mini" href="../index.html#marketplace=moldura">←</a>
+  <h1>🖼️ Studio de molduras</h1>
+  <span class="sp"></span>
+  <button class="b mini" id="b-desfazer" title="Desfazer">↶</button>
+  <button class="b mini" id="b-refazer" title="Refazer">↷</button>
+  <button class="b mini" id="b-nova">Nova</button>
+</header>
+<main class="app">
+  <section class="palco">
+    <div class="quadro"><canvas id="tela" width="640" height="640" aria-label="Moldura sendo criada"></canvas></div>
+    <div class="barra">
+      <button class="b mini" id="b-guia">👁️ Guia</button>
+      <button class="b mini" id="b-foto">🙂 Minha foto</button>
+      <button class="b mini" id="b-importar">📁 Importar detalhe</button>
+    </div>
+    <div class="dica">Arraste um detalhe para mover. Com dois dedos (ou a rodinha do mouse) você gira e muda o tamanho.</div>
+    <div class="previas" id="previas"></div>
+    <nav class="abas cel" aria-label="Partes do editor">
+      <button data-aba="anel" class="on">⭕ Anel</button>
+      <button data-aba="detalhes">✨ Detalhes</button>
+      <button data-aba="publicar">🚀 Publicar</button>
+    </nav>
+  </section>
+  <section class="painel">
+    <nav class="abas pc" id="abas">
+      <button data-aba="anel" class="on">⭕ Anel</button>
+      <button data-aba="detalhes">✨ Detalhes</button>
+      <button data-aba="publicar">🚀 Publicar</button>
+    </nav>
+    <div class="corpo" id="corpo"></div>
+  </section>
+</main>
+<input type="file" id="arquivo" accept="image/png,image/webp,image/jpeg,image/gif" multiple hidden>
+<div class="toast" id="toast"></div>
+<script src="../conta.js?v=1.45.0"></script>
+<script src="molduras.js?v=1.45.0"></script>
+</body>
+</html>
