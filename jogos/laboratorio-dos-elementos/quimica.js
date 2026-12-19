@@ -389,7 +389,7 @@ function regraSolucoes(A, B) {
   if (A.base && B.acido) return null; // a regra inversa é achada pela vizinha
   // ácido + carbonato / sulfito → gás
   // (o ácido carbônico não solta CO₂ de carbonatos: é fraco demais; só vira bicarbonato. E não reage com ele mesmo)
-  if (A.acido && A.an !== 'CO3' && B.cat !== 'H' && (B.an === 'CO3' || B.an === 'SO3')) { const gas = B.an === 'CO3' ? id('CO2') : id('SO2'); const c = B.cat, an = A.an; return R({ pa: soluvel(c, an) ? solucao(c, an) : sal(c, an), pb: gas, p: 0.2, dT: 1, nome: B.an === 'CO3' ? 'Ácido + carbonato: efervescência' : 'Ácido + sulfito', eq: B.an === 'CO3' ? 'CO₃²⁻ + 2 H⁺ → CO₂↑ + H₂O' : 'SO₃²⁻ + 2 H⁺ → SO₂↑ + H₂O', nota: 'As bolhas são de gás carbônico (é o "vulcão" de vinagre com bicarbonato).' }); }
+  if (A.acido && A.an !== 'CO3' && B.cat !== 'H' && (B.an === 'CO3' || B.an === 'SO3')) { const gas = B.an === 'CO3' ? id('CO2') : id('SO2'); const c = B.cat, an = A.an; return R({ pa: soluvel(c, an) ? solucao(c, an) : sal(c, an), pb: gas, p: 0.2, dT: 1, espuma: 2, nome: B.an === 'CO3' ? 'Ácido + carbonato: efervescência' : 'Ácido + sulfito', eq: B.an === 'CO3' ? 'CO₃²⁻ + 2 H⁺ → CO₂↑ + H₂O' : 'SO₃²⁻ + 2 H⁺ → SO₂↑ + H₂O', nota: 'As bolhas são de gás carbônico (é o "vulcão" de vinagre com bicarbonato).' }); }
   // ácido + hipoclorito (água sanitária) → cloro! (acidente doméstico comum)
   if (A.acido && B.an === 'ClO') return R({ pa: solucao(B.cat, A.an === 'CH3COO' ? 'CH3COO' : A.an), pb: id('Cl'), p: 0.2, dT: 2, nome: '⚠️ Água sanitária + ácido: gás cloro', eq: 'ClO⁻ + Cl⁻ + 2 H⁺ → Cl₂↑ + H₂O', nota: 'Misturar água sanitária com produtos ácidos (desincrustantes, vinagre) solta gás cloro, que é tóxico. Nunca misture produtos de limpeza.' });
   // base forte + sal de amônio → amônia
@@ -410,7 +410,7 @@ function regraSolucoes(A, B) {
 function regraAcidoSolido(A, S) {
   const an = S.an;
   // carbonatos e bicarbonato
-  if (A.ions && A.ions[1] === 'CO3' && an !== 'CO3') { const c = A.ions[0], ok = soluvel(c, an); return R({ pa: ok ? solucao(c, an) : sal(c, an), pb: id('CO2'), p: A.chave === 'NaHCO3' ? 0.3 : 0.08, dT: 1, poA: !ok, nome: `${A.nome} + ácido: efervescência`, eq: A.chave === 'NaHCO3' ? 'HCO₃⁻ + H⁺ → CO₂↑ + H₂O' : 'CO₃²⁻ + 2 H⁺ → CO₂↑ + H₂O', nota: 'Solta gás carbônico. É assim que o vinagre "come" o calcário e o mármore.' }); }
+  if (A.ions && A.ions[1] === 'CO3' && an !== 'CO3') { const c = A.ions[0], ok = soluvel(c, an); return R({ pa: ok ? solucao(c, an) : sal(c, an), pb: id('CO2'), p: A.chave === 'NaHCO3' ? 0.3 : 0.08, dT: 1, poA: !ok, espuma: 2, nome: `${A.nome} + ácido: efervescência`, eq: A.chave === 'NaHCO3' ? 'HCO₃⁻ + H⁺ → CO₂↑ + H₂O' : 'CO₃²⁻ + 2 H⁺ → CO₂↑ + H₂O', nota: 'Solta gás carbônico. É assim que o vinagre "come" o calcário e o mármore.' }); }
   // óxidos e hidróxidos básicos → sal + água (ex.: ácido tirando ferrugem; antiácido no estômago)
   const c = A.oxidoBasico || A.hidroxido;
   if (c && CATIONS[c]) { const ok = soluvel(c, an); return R({ pa: ok ? solucao(c, an) : sal(c, an), pb: ok ? solucao(c, an) : AGUA, p: A.chave === 'Al2O3' ? 0.002 : 0.04, dT: 5, nome: `${A.nome} + ácido`, eq: A.hidroxido ? 'OH⁻ + H⁺ → H₂O' : 'O²⁻ + 2 H⁺ → H₂O', nota: A.chave === 'Fe2O3' ? 'É assim que produtos ácidos removem ferrugem.' : A.chave === 'Mg(OH)2' ? 'É como o leite de magnésia neutraliza a acidez do estômago.' : 'Óxido básico + ácido → sal + água.' }); }
@@ -486,7 +486,8 @@ function regraLab(A, B) {
   if (A.peroxido) {
     const forte = A.peroxido >= 30, nomeP = minus(A.nome);
     const cat = B.chave === 'MnO2' ? ['dióxido de manganês', forte ? 0.35 : 0.15] : (B.chave === 'KI' || (B.cat === 'K' && B.an === 'I')) ? ['iodeto (I⁻)', forte ? 0.3 : 0.12] : B.simb === 'Pt' ? ['platina', 0.2] : B.simb === 'Ag' ? ['prata', 0.08] : B.cat === 'Fe3' ? ['ferro(III)', 0.05] : null;
-    if (cat) return R({ pa: AGUA, pb: B.id, p: cat[1], tA: forte ? 115 : null, dT: forte ? 0 : 6, extra: O2, nome: `Decomposição catalisada: ${nomeP} + ${cat[0]}`, eq: '2 H₂O₂ → 2 H₂O + O₂↑', dH: -98,
+    // espuma: com detergente por perto, o oxigênio de cada molécula quebrada vira várias células de espuma que sobem (pasta de dente de elefante)
+    if (cat) return R({ pa: AGUA, pb: B.id, p: cat[1], tA: forte ? 115 : null, dT: forte ? 0 : 6, extra: O2, espuma: forte ? 5 : 2, nome: `Decomposição catalisada: ${nomeP} + ${cat[0]}`, eq: '2 H₂O₂ → 2 H₂O + O₂↑', dH: -98,
       nota: `O ${cat[0]} é um catalisador: acelera a reação e sai inteiro no final. ${forte ? 'Concentrado, o calor ferve a água e sai uma nuvem de vapor com oxigênio.' : 'Sai espuma de oxigênio; o líquido mal esquenta.'} Uma brasa perto do gás volta a pegar fogo (teste do oxigênio).` });
     if (B.an === 'ClO' && B.tipo === 'solucao') return R({ pa: AGUA, pb: solucao(B.cat, 'Cl'), p: 0.2, dT: forte ? 30 : 4, extra: O2, nome: 'Água oxigenada + água sanitária', eq: 'H₂O₂ + ClO⁻ → H₂O + Cl⁻ + O₂↑', nota: 'Um oxidante destrói o outro e sai oxigênio. (Não é para fazer em casa: em espaço fechado irrita os olhos e o nariz.)' });
     if (B.an === 'MnO4' && B.tipo === 'solucao') return R({ pa: AGUA, pb: id('MnO2'), poB: true, p: 0.2, dT: forte ? 30 : 4, extra: O2, nome: 'Água oxigenada + permanganato', eq: '2 MnO₄⁻ + 3 H₂O₂ → 2 MnO₂↓ + 3 O₂↑ + 2 OH⁻ + 2 H₂O', nota: 'O roxo desaparece e se forma um pó marrom (MnO₂), que ainda acelera a decomposição do resto do peróxido. Em meio ácido o roxo some sem deixar pó: é uma titulação clássica.' });

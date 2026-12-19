@@ -139,6 +139,7 @@ function aplicar(r, i, j, x, y) {
   if (r.auxA) aux[i] = r.auxA; if (r.auxB) aux[j] = r.auxB;
   if (typeof gasNoLiquido === 'function') { gasNoLiquido(i, x, y); if (pb !== undefined) gasNoLiquido(j, j % L.W, (j / L.W) | 0); }
   if (r.extra >= 0 && r.extra !== undefined) { if (!(typeof dissolverExtra === 'function' && dissolverExtra(i, x, y, r.extra))) espalhar(i, x, y, r.extra, T[i]); }
+  if (r.espuma && typeof espumaSobe === 'function' && tensoativo(x, y)) espumaSobe(i, r.espuma, T[i]);
   if (r.gasB) { const g = id('OsO4'); if (g >= 0) espalhar(i, x, y, g, T[i]); }
   if (r.explosao && (r.explosaoChance == null || rnd() < r.explosaoChance)) explosao(x, y, r);
   if (r.faiscas && rnd() < 0.35) soltarFaisca(x + (rnd() < 0.5 ? -1 : 1), y - 1, (rnd() * 5 | 0) - 2, -2, 6 + rnd() * 14);
@@ -329,6 +330,7 @@ function fusaoLatente() {
   for (let i = 0; i < L.N; i++) {
     const m = mt[i]; if (!m) continue;
     const M = MATS[m];
+    if (matPrev[i] !== m) bfl[i] &= ~4; // virou outro material: a marca de "líquido fervendo" era do anterior (senão o gás da eletrólise nascia a −253 °C)
     if (M.fixo !== undefined || M.tempFixa !== undefined || M.pf == null || M.tipo === 'especial') { matPrev[i] = m; continue; }
     const s = estadoDe(M, T[i]);
     if (matPrev[i] !== m) { matPrev[i] = m; estPrev[i] = s; lat[i] = 0; continue; }
