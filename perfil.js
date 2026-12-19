@@ -27,13 +27,14 @@
     doce: ['Doce', 'radial-gradient(900px 500px at 20% 0,#f472b655 0,transparent 60%),radial-gradient(900px 600px at 90% 30%,#a78bfa55 0,transparent 60%),#1a1022'],
     mono: ['Grafite', 'linear-gradient(180deg,#1f1f23,#0c0c0e)'],
   };
-  const MOLDURAS = { nenhuma: 'Nenhuma', neon: 'Neon', ouro: 'Ouro', arcoiris: 'Arco-íris', fogo: 'Fogo', gelo: 'Gelo' };
+  const MOLDURAS = { nenhuma: 'Nenhuma', neon: 'Neon', ouro: 'Ouro', arcoiris: 'Arco-íris', fogo: 'Fogo', gelo: 'Gelo', personalizada: '🎨 Minhas cores', imagem: '🖼️ Imagem própria' };
+  const ESTILOS_MOLDURA = { solida: 'Sólida', degrade: 'Degradê', girando: 'Girando', brilho: 'Brilho' };
   const FONTES = { padrao: ['Padrão', 'Inter,system-ui,sans-serif'], grotesk: ['Moderna', '"Space Grotesk",Inter,sans-serif'], pixel: ['Pixel', '"ArcPixel",monospace'], mono: ['Código', 'ui-monospace,Consolas,monospace'] };
   const EFEITOS = { nenhum: 'Nenhum', estrelas: '✨ Estrelas', neve: '❄️ Neve', bolhas: '🫧 Bolhas', brilhos: '💖 Brilhos' };
   const SECOES = { sobre: '📝 Sobre mim', favoritos: '⭐ Jogos favoritos', publicacoes: '🎮 Jogos publicados', estatisticas: '📊 Números' };
   const CORES = ['#8b5cf6', '#6366f1', '#3b82f6', '#22d3ee', '#14b8a6', '#22c55e', '#84cc16', '#facc15', '#f59e0b', '#f97316', '#ef4444', '#ec4899', '#ffffff', '#64748b'];
   const MOTIVOS = [['sexual', 'Nudez ou conteúdo sexual'], ['violencia', 'Gore ou violência pesada'], ['odio', 'Ódio ou preconceito'], ['menor', 'Abuso ou exploração de criança'], ['golpe', 'Golpe ou vírus'], ['outro', 'Outro motivo']];
-  const MAX_FAV = 8, MAX_IMG = 650000, MAX_VIDEO = 1950000, MAX_VIDEO_SELO = 6200000, VIDEO_SEG = 10;
+  const MAX_FAV = 8, MAX_MOLDURA = 330000, MAX_IMG = 650000, MAX_VIDEO = 1950000, MAX_VIDEO_SELO = 6200000, VIDEO_SEG = 10;
 
   /* ---------------- estilos ---------------- */
   const st = document.createElement('style');
@@ -60,8 +61,10 @@
 @keyframes pfCai{to{transform:translateY(330px) rotate(200deg)}}
 @keyframes pfSobe{to{transform:translateY(-330px);opacity:0}}
 @keyframes pfPisca{0%,100%{opacity:.1;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
-.pf-cab{display:flex;gap:16px;align-items:flex-end;margin-top:-54px;position:relative;z-index:3;flex-wrap:wrap}
-.pf-av{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#22d3ee) center/cover;color:#fff;font:800 46px Inter,sans-serif;border:5px solid #0b0b12;flex-shrink:0;position:relative;user-select:none}
+.pf-cab{display:flex;gap:16px;align-items:flex-start;position:relative;z-index:3;flex-wrap:wrap}
+.pf-avw{position:relative;isolation:isolate;margin-top:-59px;flex-shrink:0;width:118px;height:118px}
+.pf-mold{position:absolute;inset:-14%;width:128%;height:128%;object-fit:contain;pointer-events:none;z-index:2}
+.pf-av{width:118px;height:118px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#22d3ee) center/cover;color:#fff;font:800 46px Inter,sans-serif;border:5px solid #0b0b12;flex-shrink:0;position:relative;user-select:none}
 .pf-av.emo{font-size:60px}
 .pf-av.m-neon{box-shadow:0 0 0 3px var(--pf-cor),0 0 22px var(--pf-cor)}
 .pf-av.m-ouro{border-color:#fbbf24;box-shadow:0 0 0 3px #92400e,0 0 18px #fbbf2499}
@@ -70,7 +73,11 @@
 .pf-av.m-fogo::before{background:conic-gradient(#7f1d1d,#f97316,#facc15,#f97316,#7f1d1d)}
 .pf-av.m-gelo::before{background:conic-gradient(#e0f2fe,#38bdf8,#1e3a8a,#38bdf8,#e0f2fe)}
 @keyframes pfGira{to{transform:rotate(360deg)}}
-.pf-nome{flex:1;min-width:200px;padding-bottom:6px}
+.pf-av.m-personalizada.e-solida{box-shadow:0 0 0 var(--me) var(--m1)}
+.pf-av.m-personalizada.e-brilho{box-shadow:0 0 0 var(--me) var(--m1),0 0 26px 4px var(--m2)}
+.pf-av.m-personalizada.e-degrade::before,.pf-av.m-personalizada.e-girando::before{content:"";position:absolute;inset:calc(-5px - var(--me));border-radius:50%;z-index:-1;background:conic-gradient(var(--m1),var(--m2),var(--m1))}
+.pf-av.m-personalizada.e-girando::before{animation:pfGira 3s linear infinite}
+.pf-nome{flex:1;min-width:200px;padding:10px 0 6px}
 .pf-nome h1{margin:0;font-size:clamp(22px,5vw,32px);line-height:1.15;word-break:break-word;font-family:inherit}
 .pf-pag.pixel .pf-nome h1{font-size:clamp(16px,4vw,22px)}
 .pf-frase{margin:4px 0 0;color:#d7d3e8;font-size:15px;word-break:break-word}
@@ -111,6 +118,7 @@
 .pf-cores button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .pf-cores button.sel{border-color:#fff;box-shadow:0 0 0 2px #8b5cf6}
 .pf-cores input[type=color]{width:34px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+.pf-ed input[type=range]{width:100%;accent-color:#8b5cf6}
 .pf-fundos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pf-fundos button{height:46px;border-radius:10px;border:2px solid transparent;cursor:pointer;color:#fff;font:600 11px Inter,sans-serif;text-shadow:0 1px 2px #000;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
 .pf-fundos button.sel{border-color:#fff;box-shadow:0 0 0 2px #8b5cf6}
@@ -137,8 +145,8 @@
 @media (max-width:640px){
   .pf-ed{top:auto;height:62vh;width:100%;border-left:0;border-top:1px solid #2a2a3a;border-radius:18px 18px 0 0}
   .pf-fundo.editando .pf-pag{padding-bottom:64vh}
-  .pf-av{width:96px;height:96px;font-size:38px} .pf-av.emo{font-size:48px}
-  .pf-cab{margin-top:-44px}
+  .pf-av,.pf-avw{width:96px;height:96px} .pf-av{font-size:38px} .pf-av.emo{font-size:48px}
+  .pf-avw{margin-top:-48px} .pf-nome{padding-top:4px;min-width:100%}
   .pf-grade{grid-template-columns:repeat(2,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.pf-efeito i,.pf-av::before{animation:none!important}}`;
@@ -146,6 +154,7 @@
 
   /* ---------------- estado ---------------- */
   let fundo = null, atual = null, rascunho = null, novaMidia = undefined, previaLocal = '', previaTipo = '', abaEd = 'banner';
+  let novaMoldura = undefined; // undefined: não mexeu · '': tirar · "data:...": imagem nova
   const cacheMidia = new Map(); // "id:versao" → URL do banner já baixado
 
   function montar() {
@@ -211,7 +220,8 @@
   function render() {
     if (!atual || !fundo) return;
     const d = atual, u = d.perfil, p = rascunho || d.personalizacao, f = fotoDe(u), fonte = FONTES[p.fonte] || FONTES.padrao;
-    const logado = C().logado(), mid = midiaAtual(), pend = !rascunho && d.midiaPendente && d.midiaEstado === 'verificando';
+    if (!p.molduraCores) p.molduraCores = { cor1: '#8b5cf6', cor2: '#22d3ee', estilo: 'degrade', espessura: 6 }; // servidor ainda sem moldura própria
+    const logado = C().logado(), mid = midiaAtual(), mol = molduraAtual(), pend = !rascunho && (d.midiaPendente || d.molduraPendente) && d.midiaEstado === 'verificando';
     const chips = [];
     if (u.online) chips.push(`<span class="pf-chip on">🟢 ${u.jogo ? 'Jogando ' + esc(u.jogo) : 'On-line agora'}</span>`);
     else if (u.vistoEm) chips.push(`<span class="pf-chip">Visto ${tempoAtras(u.vistoEm)}</span>`);
@@ -234,12 +244,27 @@
       <div class="pf-topo"><button class="pf-btn" data-pf="fechar">← Voltar</button><b>${esc(u.nome)}</b>${rascunho ? '<span class="pf-chip">Prévia</span>' : ''}</div>
       <div class="pf-cont">
         <div class="pf-banner" style="--b1:${esc(p.banner.cor1)};--b2:${esc(p.banner.cor2)}">${mid ? '<span class="pf-tag" id="pf-carrega-midia">Carregando banner…</span>' : ''}${efeitoHTML(p.efeito)}${pend ? '<span class="pf-tag" style="left:auto;right:12px">🛡️ Só você vê: em verificação</span>' : ''}</div>
-        <div class="pf-cab"><span class="pf-av m-${esc(p.moldura)} ${f.cls}" style="${f.estilo}">${esc(f.txt)}</span>
+        <div class="pf-cab"><span class="pf-avw"><span class="pf-av m-${esc(p.moldura)} e-${esc(p.molduraCores.estilo)} ${f.cls}" style="${f.estilo};--m1:${esc(p.molduraCores.cor1)};--m2:${esc(p.molduraCores.cor2)};--me:${Number(p.molduraCores.espessura) || 6}px">${esc(f.txt)}</span></span>
           <div class="pf-nome"><h1>${esc(u.nome)} ${selo(u.selo, 24)}</h1>${p.frase ? `<p class="pf-frase">${esc(p.frase)}</p>` : ''}<div class="pf-chips">${chips.join('')}</div></div></div>
         <div class="pf-acoes">${acoes}</div>${avisos}${secoes || (d.dono ? '<div class="pf-sec"><p class="pf-vazio">Todas as seções estão escondidas. Mostre alguma em Personalizar → Seções.</p></div>' : '')}
       </div></div>`;
     if (mid && antigo && antigo.dataset.chave === chaveMidia(mid)) { const ban = fundo.querySelector('.pf-banner'); ban.insertBefore(antigo, ban.firstChild); const t = fundo.querySelector('#pf-carrega-midia'); if (t) t.remove(); if (antigo.tagName === 'VIDEO') antigo.play().catch(() => {}); }
     else if (mid) mostrarMidia(mid);
+    if (mol) mostrarMoldura(mol);
+  }
+  // moldura de imagem própria: a mesma ordem do banner (arquivo novo > esperando verificação > aprovada)
+  function molduraAtual() {
+    const p = rascunho || atual.personalizacao; if (p.moldura !== 'imagem') return null;
+    if (rascunho && novaMoldura) return { local: novaMoldura };
+    if (rascunho && novaMoldura === '') return null;
+    const m = atual.molduraPendente || atual.moldura; return m ? { versao: m.versao } : null;
+  }
+  async function mostrarMoldura(m) {
+    const w = fundo.querySelector('.pf-avw'); if (!w) return;
+    const id = atual.perfil.id, k = 'm:' + id + ':' + m.versao; let url = m.local || cacheMidia.get(k);
+    if (!url) { try { url = (await C().api('midiaPerfil', { id, versao: m.versao, qual: 'moldura' })).midia; cacheMidia.set(k, url); } catch (e) { return; } }
+    if (!w.isConnected) return;
+    const im = document.createElement('img'); im.className = 'pf-mold'; im.alt = ''; im.src = url; w.appendChild(im);
   }
   const chaveMidia = m => m.local ? 'local:' + m.local.slice(0, 80) + m.local.length : atual.perfil.id + ':' + m.versao;
   function secao(id, d, p) {
@@ -371,10 +396,10 @@
   /* ---------------- editor (só o dono) ---------------- */
   let catalogoComunidade = null, busca = '';
   const copia = o => JSON.parse(JSON.stringify(o));
-  const mudou = () => !!rascunho && (novaMidia !== undefined || JSON.stringify(rascunho) !== JSON.stringify(atual.personalizacao));
+  const mudou = () => !!rascunho && (novaMidia !== undefined || novaMoldura !== undefined || JSON.stringify(rascunho) !== JSON.stringify(atual.personalizacao));
   function abrirEditor() {
     if (!atual || !atual.dono) return;
-    rascunho = copia(atual.personalizacao); novaMidia = undefined; previaLocal = ''; previaTipo = ''; abaEd = 'banner'; busca = '';
+    rascunho = copia(atual.personalizacao); novaMidia = undefined; novaMoldura = undefined; previaLocal = ''; previaTipo = ''; abaEd = 'banner'; busca = '';
     let ed = $('#pf-ed'); if (!ed) { ed = document.createElement('div'); ed.id = 'pf-ed'; ed.className = 'pf-ed'; document.body.appendChild(ed); ed.addEventListener('click', clicarEditor); ed.addEventListener('input', digitouEditor); ed.addEventListener('change', trocouEditor); }
     render(); desenharEditor();
     if (!catalogoComunidade) C().api('listarConteudo', { tipo: 'jogo' }).then(r => { catalogoComunidade = r.conteudos || []; if (abaEd === 'favoritos') desenharEditor(); }).catch(() => { catalogoComunidade = []; });
@@ -382,7 +407,7 @@
   function fecharEditor(sem) {
     const ed = $('#pf-ed'); if (ed) ed.remove();
     if (previaLocal && /^blob:/.test(previaLocal)) URL.revokeObjectURL(previaLocal);
-    rascunho = null; novaMidia = undefined; previaLocal = ''; previaTipo = '';
+    rascunho = null; novaMidia = undefined; novaMoldura = undefined; previaLocal = ''; previaTipo = '';
     if (fundo) fundo.classList.remove('editando');
     if (!sem) render();
   }
@@ -406,6 +431,11 @@
       corpo = `<h4>Cor de destaque</h4>${cores('destaque', p.destaque)}
         <h4>Fundo</h4><div class="pf-fundos">${Object.entries(FUNDOS).map(([k, v]) => `<button type="button" data-op="fundo" data-v="${k}" class="${p.fundo === k ? 'sel' : ''}" style="background:${v[1]}">${v[0]}</button>`).join('')}</div>
         <h4>Moldura da foto</h4>${ops('moldura', MOLDURAS, p.moldura)}
+        ${p.moldura === 'personalizada' ? `<h4>Cores da moldura</h4><div style="display:grid;gap:8px">${cores('molduraCores.cor1', p.molduraCores.cor1)}${cores('molduraCores.cor2', p.molduraCores.cor2)}</div>
+          <h4>Estilo</h4>${ops('molduraCores.estilo', ESTILOS_MOLDURA, p.molduraCores.estilo)}
+          <h4>Espessura</h4><input type="range" id="pf-espessura" min="3" max="12" step="1" value="${Number(p.molduraCores.espessura) || 6}">` : ''}
+        ${p.moldura === 'imagem' ? `<div class="pf-arq"><label class="pf-btn">🖼️ Escolher moldura<input type="file" id="pf-arq-mold" accept="image/png,image/webp,image/gif" hidden></label>${novaMoldura || (novaMoldura === undefined && (atual.moldura || atual.molduraPendente)) ? '<button class="pf-btn" data-ed="tirar-moldura">Tirar</button>' : ''}</div>
+          <p class="pf-dica">Use um PNG ou GIF quadrado com o meio transparente: a sua foto aparece no buraco. A moldura passa pela verificação automática antes de aparecer para os outros.</p>` : ''}
         <h4>Fonte</h4>${ops('fonte', FONTES, p.fonte)}
         <h4>Efeito no banner</h4>${ops('efeito', EFEITOS, p.efeito)}
         <p class="pf-dica">A foto de perfil continua em Minha conta → Trocar foto de perfil.</p>`;
@@ -447,6 +477,7 @@
     const e = t.closest('[data-ed]'); if (!e) return;
     if (e.dataset.ed === 'cancelar') { if (mudou() && !confirm('Descartar o que você mudou?')) return; return fecharEditor(); }
     if (e.dataset.ed === 'tirar-midia') { novaMidia = ''; previaLocal = ''; rascunho.banner.tipo = 'gradiente'; render(); desenharEditor(); return statusEd('O banner vai voltar a ser só cores quando você salvar.'); }
+    if (e.dataset.ed === 'tirar-moldura') { novaMoldura = ''; rascunho.moldura = 'nenhuma'; render(); desenharEditor(); return statusEd('A moldura de imagem sai quando você salvar.'); }
     if (e.dataset.ed === 'salvar') return salvar(e);
   }
   function digitouEditor(ev) {
@@ -455,6 +486,7 @@
     else if (t.id === 'pf-bio') { rascunho.bio = t.value; $('#pf-c-bio').textContent = t.value.length + '/400'; renderDepois(); }
     else if (t.id === 'pf-busca') { busca = t.value; clearTimeout(digitouEditor.t); digitouEditor.t = setTimeout(() => { const pos = t.selectionStart; desenharEditor(); const n = $('#pf-busca'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }, 250); }
     else if (t.dataset.corLivre) { definir(t.dataset.corLivre, t.value.toLowerCase()); renderDepois(); }
+    else if (t.id === 'pf-espessura') { rascunho.molduraCores.espessura = +t.value; renderDepois(); }
   }
   let espera = 0; function renderDepois() { clearTimeout(espera); espera = setTimeout(render, 200); }
   function trocouEditor(ev) {
@@ -463,6 +495,7 @@
     if (t.dataset.secVer !== undefined) { rascunho.secoes[+t.dataset.secVer].ver = t.checked; return render(); }
     if (t.dataset.corLivre) { desenharEditor(); return; }
     if (t.id === 'pf-arq-img' || t.id === 'pf-arq-vid') { const arq = t.files && t.files[0]; t.value = ''; if (arq) prepararArquivo(arq); }
+    if (t.id === 'pf-arq-mold') { const arq = t.files && t.files[0]; t.value = ''; if (arq) prepararMoldura(arq); }
   }
 
   /* ---------------- arquivos do banner (tudo no aparelho, antes de enviar) ---------------- */
@@ -548,17 +581,37 @@
     });
   }
 
+  // moldura: quadrada, até 320 px, mantendo o fundo transparente (PNG ou WebP); GIF vai como veio
+  async function prepararMoldura(arq) {
+    try {
+      let d;
+      if (arq.type === 'image/gif') { d = await lerDataURL(arq); if (d.length > MAX_MOLDURA) throw new Error('GIF grande demais para a moldura. Use um menor.'); }
+      else if (/^image\//.test(arq.type)) {
+        const im = await carregarImagem(arq), L = 320, cv = document.createElement('canvas'); cv.width = cv.height = L;
+        const s = Math.min(L / im.width, L / im.height), w = im.width * s, h = im.height * s; cv.getContext('2d').drawImage(im, (L - w) / 2, (L - h) / 2, w, h);
+        d = cv.toDataURL('image/png'); if (d.length > MAX_MOLDURA) d = cv.toDataURL('image/webp', 0.85);
+        if (!/^data:image\/(png|webp)/.test(d) || d.length > MAX_MOLDURA) throw new Error('Moldura grande demais. Use uma imagem mais simples.');
+      } else throw new Error('Escolha uma imagem PNG, WebP ou GIF.');
+      novaMoldura = d; rascunho.moldura = 'imagem'; render(); desenharEditor(); statusEd('Ficou assim? Aperte "Salvar perfil".', 'ok');
+    } catch (e) { statusEd(e.message, 'erro'); }
+  }
+
   async function salvar(botao) {
     botao.disabled = true; botao.textContent = 'Salvando…'; statusEd(novaMidia ? 'Enviando o banner… pode levar alguns segundos.' : '');
     try {
       const dados = { perfil: rascunho }; if (novaMidia !== undefined) dados.midia = novaMidia;
+      if (novaMoldura !== undefined) dados.molduraMidia = novaMoldura;
+      else if (rascunho.moldura !== 'imagem' && (atual.moldura || atual.molduraPendente)) dados.molduraMidia = ''; // trocou de moldura: apaga a imagem antiga
+      if (rascunho.moldura === 'imagem' && novaMoldura === undefined && !(atual.moldura || atual.molduraPendente)) rascunho.moldura = 'nenhuma';
       if (rascunho.banner.tipo !== 'gradiente' && novaMidia === undefined && !(atual.midia || atual.midiaPendente)) rascunho.banner.tipo = 'gradiente';
       if (rascunho.banner.tipo === 'gradiente' && novaMidia === undefined && (atual.midia || atual.midiaPendente)) dados.midia = ''; // voltou para só cores: apaga o arquivo antigo
       const r = await C().api('salvarPerfil', dados);
       // o banner que acabou de subir já fica guardado aqui (não precisa baixar de novo)
       const id = atual.perfil.id, nova = r.midiaPendente || r.midia;
       if (novaMidia && nova) cacheMidia.set(id + ':' + nova.versao, previaLocal);
+      const novaM = r.molduraPendente || r.moldura; if (novaMoldura && novaM) cacheMidia.set('m:' + id + ':' + novaM.versao, novaMoldura);
       atual.personalizacao = r.perfil; atual.midia = r.midia; atual.midiaPendente = r.midiaPendente; atual.midiaEstado = r.midiaEstado; atual.midiaTexto = r.midiaTexto;
+      atual.moldura = r.moldura; atual.molduraPendente = r.molduraPendente;
       // favoritos da comunidade: o servidor manda prontos na próxima vez; por enquanto usa o que já tem
       atual.favoritos = r.perfil.favoritos.map(f => f.t === 'o' ? f : ((catalogoComunidade || []).find(x => x.id === f.id) && { t: 'c', ...(catalogoComunidade || []).find(x => x.id === f.id) }) || (atual.favoritos || []).find(x => x.t === 'c' && x.id === f.id)).filter(Boolean);
       previaLocal = ''; // fica no cache; não revogar

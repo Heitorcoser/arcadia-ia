@@ -86,4 +86,5 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 - **Banner de imagem ou vídeo:** vai para o verificador automático (nudez e gore; no vídeo e no GIF ele olha vários quadros). Enquanto verifica, os visitantes veem o banner antigo. Contas com selo: o novo aparece na hora e sai se for bloqueado. Criador ou sem `VERIFICADOR_CHAVE`: aparece direto.
 - **Tamanhos:** imagem até ~500 KB (o site já reduz), vídeo ou GIF até ~1,4 MB (contas com selo: ~4,5 MB). O site regrava o vídeo em 960 × 320, sem som, com até 10 s.
 - **Denúncias de perfil:** 3 contas diferentes (ou 1 de abuso infantil) escondem a personalização para os visitantes. Aparece no painel 🛡️ Moderação com "Liberar", "Esconder" e "Apagar" (volta ao perfil padrão).
-- Aba nova na planilha: `Perfis`.
+- **Moldura própria:** cores (sólida, degradê, girando ou brilho) ou uma imagem PNG/WebP/GIF de até ~250 KB. A imagem passa pelo verificador junto com o banner (os dois numa rodada só).
+- Aba nova na planilha: `Perfis` (a coluna `molduraMidia` entra sozinha).
