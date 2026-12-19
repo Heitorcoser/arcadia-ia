@@ -167,7 +167,7 @@
       ['Projeto', [B('novo', '📄', 'Novo'), B('abrir', '📂', 'Abrir'), B('salvar', '💾', 'Salvar'), B('importar', '📥', 'Importar'), B('exportar', '📤', 'Exportar')]],
       ['Pasta do computador', [B('abrirPasta', '🗂️', 'Abrir pasta'), B('salvarPasta', '💽', 'Salvar na pasta', { desab: !proj || !proj.pasta })]],
       ['Compartilhar', [B('publicar', '🚀', 'Publicar'), B('link', '🔗', 'Link do jogo')]],
-      ['Comunidade', [B('personagem', '🧍', 'Meu personagem'), B('marketplace', '🛒', 'Marketplace')]],
+      ['Comunidade', [B('personagem', '🧍', 'Meu personagem'), B('molduras', '🖼️', 'Molduras'), B('marketplace', '🛒', 'Marketplace')]],
     ];
     if (!ehCena()) return {
       arquivo: arq,
@@ -191,7 +191,7 @@
         ['Editar', [{ html: `<div class="mini-col"><label>Cor <input type="color" id="f-cor" value="#a3a2a5"></label><label>Material <select id="f-mat">${N.ENUMS.Material.map(m => `<option>${m}</option>`).join('')}</select></label></div>` }, B('ancorar', '⚓', 'Ancorar'), B('agrupar', '🧩', 'Agrupar'), B('desagrupar', '💥', 'Desagrupar')]],
         ['Histórico', [B('desfazer', '↶', 'Desfazer'), B('refazer', '↷', 'Refazer')]],
         ['Testar', [B('jogar', '▶', 'Jogar', { c: 'play' }), B('parar', '■', 'Parar', { c: 'stop' }), B('multi', '👥', 'Multijogador', { on: multiLigado() })]],
-        ['Comunidade', [B('personagem', '🧍', 'Meu personagem'), B('marketplace', '🛒', 'Marketplace')]],
+        ['Comunidade', [B('personagem', '🧍', 'Meu personagem'), B('molduras', '🖼️', 'Molduras'), B('marketplace', '🛒', 'Marketplace')]],
       ],
       modelo: [
         ['Objetos', [B('n:PointLight', '🔆', 'Luz'), B('n:BillboardText', '🏷️', 'Texto 3D'), B('n:Sound', '🎵', 'Som'), B('n:ClickDetector', '🖱️', 'Clicável'), B('n:Model', '🧩', 'Modelo'), B('n:Folder', '📁', 'Pasta')]],
@@ -247,6 +247,7 @@
       docs: telaDocs, atalhos: telaAtalhos, tutorial: () => { if (!proj) return toast('Abra um projeto para ver o tutorial'); if (window.StudioTutorial) StudioTutorial.iniciar(ehCena() ? 'cena' : 'codigo'); },
       personagem: () => window.ASPersonagem.abrir({ aoSalvar: () => saida('ok', '🧍 Personagem salvo: ele aparece quando você aperta Jogar') }),
       marketplace: () => telaMarketplace(),
+      molduras: () => { location.href = 'molduras.html'; },
       multi: () => {
         const pl = proj && proj.cena && (proj.cena.children || []).find(c => c.ClassName === 'Players'); if (!pl) return toast('Só jogos 3D têm multijogador');
         pl.props.Multiplayer = !pl.props.Multiplayer; if (!pl.props.MaxPlayers) pl.props.MaxPlayers = 10;
