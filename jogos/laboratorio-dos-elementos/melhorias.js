@@ -28,12 +28,13 @@
   };
 
   /* ================= gráficos HD ================= */
-  let gCv, gCtx, gImg, g32, eCv, eCtx, eImg, e32, meio, meioCtx, quarto, quartoCtx, fundoCv, sArr, prof;
+  let gCv, gCtx, gImg, g32, sCv, sCtx, sImg, s32, eCv, eCtx, eImg, e32, meio, meioCtx, quarto, quartoCtx, fundoCv, sArr, prof;
   const SEN = new Int8Array(64); for (let k = 0; k < 64; k++) SEN[k] = Math.round(Math.sin(k / 64 * Math.PI * 2) * 7);
   function preparar() {
     const W = L.W, H = L.H;
     if (gCv && gCv.width === W && gCv.height === H) return;
     gCv = document.createElement('canvas'); gCv.width = W; gCv.height = H; gCtx = gCv.getContext('2d'); gImg = gCtx.createImageData(W, H); g32 = new Uint32Array(gImg.data.buffer);
+    sCv = document.createElement('canvas'); sCv.width = W; sCv.height = H; sCtx = sCv.getContext('2d'); sImg = sCtx.createImageData(W, H); s32 = new Uint32Array(sImg.data.buffer);
     eCv = document.createElement('canvas'); eCv.width = W; eCv.height = H; eCtx = eCv.getContext('2d'); eImg = eCtx.createImageData(W, H); e32 = new Uint32Array(eImg.data.buffer);
     meio = document.createElement('canvas'); meio.width = Math.max(1, W >> 1); meio.height = Math.max(1, H >> 1); meioCtx = meio.getContext('2d');
     quarto = document.createElement('canvas'); quarto.width = Math.max(1, W >> 2); quarto.height = Math.max(1, H >> 2); quartoCtx = quarto.getContext('2d');
@@ -76,18 +77,18 @@
     const piscar = (tick >> 2) & 1;
     for (let i = 0; i < N; i++) {
       const m = mt[i], t = T[i];
-      let cor = 0, luz = 0xff000000;
+      let cor = 0, luz = 0xff000000, suave = 0;
       if (m === 0) {
         if (carga[i] === 2) { cor = px(170, 170, 255, 230); luz = px(120, 120, 255, 255); emissores++; }
-        else if (t > 80) { const k = Math.min(1, (t - 80) / 900); cor = px(255, 120, 40, k * 70); if (t > 300) { luz = px(90 * k, 30 * k, 0, 255); emissores++; } }
+        else if (t > 80) { const k = Math.min(1, (t - 80) / 900); suave = px(255, 120, 40, k * 80); if (t > 300) { luz = px(90 * k, 30 * k, 0, 255); emissores++; } }
       } else if (m === FOGO) {
         const c = coresFogo[aux[i]] || [255, 140, 30], k = Math.min(1, vida[i] / 25) * (0.75 + rnd() * 0.25);
-        cor = px(c[0], c[1], c[2], 90 + 165 * k); luz = px(c[0] * k, c[1] * k, c[2] * k, 255); emissores++;
+        suave = px(c[0], c[1], c[2], 110 + 145 * k); luz = px(c[0] * k, c[1] * k, c[2] * k, 255); emissores++;
       } else if (m === FAISCA) {
         const k = Math.min(1, vida[i] / 14), f = 0.85 + rnd() * 0.15;
         cor = px(255 * f, (150 + 105 * k) * f, (40 + 190 * k * k) * f, 255); luz = px(255, 190, 90, 255); emissores++;
       } else if (m === FUMACA) {
-        const k = Math.min(0.7, vida[i] / 120); cor = px(96, 96, 104, k * 200);
+        const k = Math.min(0.7, vida[i] / 120); suave = px(96, 96, 104, k * 230);
       } else {
         const M = MATS[m], s = sArr[i], c = M.rgb[s === 7 ? 1 : s] || M.rgb[0], v = (varc[i] - 128) / 14;
         let r = c[0] + v, g = c[1] + v, b = c[2] + v, a = 255;
@@ -95,9 +96,11 @@
         if (s === 7) { // bolha dentro do líquido
           const k = 0.35 + 0.45 * Math.min(1, gv[i]), L2 = corLiquidoEmVolta(i);
           r = L2[0] + (235 - L2[0]) * k; g = L2[1] + (242 - L2[1]) * k; b = L2[2] + (255 - L2[2]) * k;
-        } else if (s === 2) { // gás: translúcido
-          a = (varc[i] & 3) === 0 ? 170 : 105;
+        } else if (s === 2) { // gás: nuvem translúcida (camada suave)
+          a = (varc[i] & 3) === 0 ? 175 : 125;
           if (carga[i] && M.descarga) { const d = hexRgb(M.descarga); r = d[0]; g = d[1]; b = d[2]; a = 255; luz = px(d[0], d[1], d[2], 255); emissores++; }
+          if (t > 500) { const k = Math.min(0.9, (t - 500) / 1300), c2 = corpoNegroHD(t); r += (c2[0] - r) * k * 0.5; g += (c2[1] - g) * k * 0.5; b += (c2[2] - b) * k * 0.5; }
+          g32[i] = 0; s32[i] = px(r, g, b, a); e32[i] = luz; continue;
         } else if (s === 1) { // líquido: fundo mais escuro, superfície clara e um brilho que passeia
           const p = prof[i], cima = i >= W ? sArr[i - W] : 9;
           const esc = Math.min(0.42, (p - 1) * 0.012);
@@ -123,9 +126,9 @@
         if (M.radio >= 3) { if ((varc[i] + tick * 7) % 97 === 0) { r = 120; g = 255; b = 140; } luz = px(10, 40 + 10 * piscar, 14, 255); emissores++; }
         cor = px(r, g, b, a);
       }
-      g32[i] = cor; e32[i] = luz;
+      g32[i] = cor; s32[i] = suave; e32[i] = luz;
     }
-    gCtx.putImageData(gImg, 0, 0);
+    gCtx.putImageData(gImg, 0, 0); sCtx.putImageData(sImg, 0, 0);
     if (emissores) { eCtx.putImageData(eImg, 0, 0); }
     return emissores;
   }
@@ -142,8 +145,8 @@
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       ctx.drawImage(fundo(cw, ch), 0, 0);
       const emissores = gradeHD();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(gCv, 0, 0, cw, ch);
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(sCv, 0, 0, cw, ch); // gás, fumaça e fogo: macios
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(gCv, 0, 0, cw, ch);
       if (emissores) {
         meioCtx.imageSmoothingEnabled = true; meioCtx.clearRect(0, 0, meio.width, meio.height); meioCtx.drawImage(eCv, 0, 0, meio.width, meio.height);
         quartoCtx.imageSmoothingEnabled = true; quartoCtx.clearRect(0, 0, quarto.width, quarto.height); quartoCtx.drawImage(meio, 0, 0, quarto.width, quarto.height);

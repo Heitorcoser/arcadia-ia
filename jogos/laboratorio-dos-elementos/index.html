@@ -186,9 +186,9 @@
   #cv{box-shadow:0 0 0 1px #1e2a3e,0 10px 40px rgba(0,0,0,.45)}
   @media (max-width:900px), (orientation:portrait){
     #b-menu{display:inline-flex}
-    header .sec{display:none}
+    header .mais{display:none}
     header.aberto{flex-wrap:wrap;overflow:visible}
-    header.aberto .sec{display:inline-flex}
+    header.aberto .mais{display:inline-flex}
     header .longo{display:none}
     #corpo.recolhido{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 0}
     #rapido .rb span{display:none}
@@ -201,22 +201,22 @@
   <header>
     <h1 class="titulo">⚗️ <b class="longo">Laboratório dos </b><span>Elementos</span></h1>
     <button class="b" id="b-play" title="Pausar / continuar (espaço)">⏸ Pausar</button>
-    <select class="b sec" id="b-vel" title="Velocidade"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="0.5">0,5x</option></select>
-    <div class="grupo sec" title="Temperatura do ambiente (o ar volta para ela)"><label>🌡️ Ambiente</label><input type="range" id="amb" min="-200" max="300" value="25"><b id="amb-v">25 °C</b></div>
-    <select class="b sec" id="atm" title="O que tem no ar"><option value="ar">Ar (21% O₂)</option><option value="O2">Oxigênio puro</option><option value="N2">Nitrogênio puro</option><option value="vacuo">Vácuo</option></select>
-    <button class="b on sec" id="b-vent" title="Gases escapam pelo topo">🌬️ Ventilação</button>
-    <button class="b on sec" id="b-luz" title="Luz para a fotossíntese das algas">💡 Luz</button>
-    <button class="b sec" id="b-agit" title="Agitador magnético: mistura os líquidos">🌀 Agitador</button>
+    <select class="b mais" id="b-vel" title="Velocidade"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="0.5">0,5x</option></select>
+    <div class="grupo mais" title="Temperatura do ambiente (o ar volta para ela)"><label>🌡️ Ambiente</label><input type="range" id="amb" min="-200" max="300" value="25"><b id="amb-v">25 °C</b></div>
+    <select class="b mais" id="atm" title="O que tem no ar"><option value="ar">Ar (21% O₂)</option><option value="O2">Oxigênio puro</option><option value="N2">Nitrogênio puro</option><option value="vacuo">Vácuo</option></select>
+    <button class="b on mais" id="b-vent" title="Gases escapam pelo topo">🌬️ Ventilação</button>
+    <button class="b on mais" id="b-luz" title="Luz para a fotossíntese das algas">💡 Luz</button>
+    <button class="b mais" id="b-agit" title="Agitador magnético: mistura os líquidos">🌀 Agitador</button>
     <span class="esp"></span>
     <button class="b ouro" id="b-desafios" title="Desafios, descobertas e títulos">🏆 <span class="tx">Desafios</span> <b id="n-des">0</b></button>
     <button class="b pri" id="b-exp">🧪 <span class="tx">Experimentos</span></button>
-    <button class="b sec" id="b-cenas" title="Salvar e abrir cenas">💾 Cenas</button>
-    <button class="b sec" id="b-comb">🔀 Combinar</button>
-    <button class="b sec" id="b-reac">📓 Caderno <b id="n-reac">0</b></button>
-    <button class="b sec" id="b-fontes">📚 Fontes</button>
-    <button class="b sec" id="b-hd" title="Gráficos HD: brilho, profundidade e relevo">✨ HD</button>
-    <button class="b sec" id="b-som" title="Som">🔊</button>
-    <button class="b perigo sec" id="b-limpar">🧹 Limpar</button>
+    <button class="b mais" id="b-cenas" title="Salvar e abrir cenas">💾 Cenas</button>
+    <button class="b mais" id="b-comb">🔀 Combinar</button>
+    <button class="b mais" id="b-reac">📓 Caderno <b id="n-reac">0</b></button>
+    <button class="b mais" id="b-fontes">📚 Fontes</button>
+    <button class="b mais" id="b-hd" title="Gráficos HD: brilho, profundidade e relevo">✨ HD</button>
+    <button class="b mais" id="b-som" title="Som">🔊</button>
+    <button class="b perigo mais" id="b-limpar">🧹 Limpar</button>
     <button class="b" id="b-menu" title="Mais opções">☰</button>
     <button class="b" id="b-sair" title="Sair">✕</button>
   </header>
@@ -826,7 +826,7 @@ function quadro(agora) {
 montarCaixa(); renderPaleta(); renderFichaMini(); dicaFerr();
 // cena inicial: um béquer com água e um pouco de sódio ao lado, para convidar a experimentar
 EXPERIMENTOS[0].f(L.W, L.H);
-toast('Bem-vindo ao laboratório!', 'Escolha um elemento na tabela, arraste na caixa e veja o que acontece. 🧪 Experimentos traz cenas prontas.', 8000);
+toast('Bem-vindo ao laboratório!', 'Escolha um elemento na tabela, arraste na caixa e veja o que acontece. 🏆 Desafios mostra o que tentar e 🧪 Experimentos traz cenas prontas.', 9000);
 Melhor.iniciar();
 requestAnimationFrame(quadro);
 avisar('iniciado');
