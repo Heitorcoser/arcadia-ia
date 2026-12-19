@@ -25,6 +25,9 @@
     explosoes: 0, ultExpl: -1e9, flashes: [], colocados: new Set(), usouMicro: false,
     maxT: 25, minT: 25, metalLiq: 0, chamaColorida: false, neon: false, bolhas: 0, fogo: 0,
     tempos: [], avisouLento: false,
+    // a cena de boas-vindas reage sozinha: os desafios só contam depois que a pessoa mexe em algo,
+    // e as reações que já estavam acontecendo só valem se acontecerem de novo (base = contagem naquela hora)
+    jogou: false, base: new Map(), mao: null,
   };
 
   /* ================= gráficos HD ================= */
@@ -321,13 +324,17 @@
     return true;
   }
   const S2 = {
-    r: sub => { for (const r of L.contagem.keys()) if (r.nome.includes(sub)) return true; return false; },
-    produziu: chave => { const m = id(chave); if (m < 0) return false; for (const r of L.contagem.keys()) if (r.pa === m || r.pb === m || r.extra === m) return true; return false; },
+    // reações que aconteceram depois que a pessoa começou a jogar
+    // (uma reação que já vinha da cena inicial só vale de novo depois que a pessoa colocar algo com a mão)
+    novas: function* () { for (const [r, n] of L.contagem) { const b = G.base.get(r); if (b === undefined ? n > 0 : (G.mao && n > (G.mao.get(r) || 0))) yield r; } },
+    alguma: () => { for (const r of S2.novas()) return true; return false; },
+    r: sub => { for (const r of S2.novas()) if (r.nome.includes(sub)) return true; return false; },
+    produziu: chave => { const m = id(chave); if (m < 0) return false; for (const r of S2.novas()) if (r.pa === m || r.pb === m || r.extra === m) return true; return false; },
     fez: (chave, n = 3) => { const m = id(chave); return m >= 0 && !G.colocados.has(m) && (STATS.cnt.get(m) || 0) >= n; },
   };
   const CAT = ['Primeiros passos', 'Fogo e explosões', 'Metais e água', 'Ácidos, bases e sais', 'Gases e eletricidade', 'Extremos', 'Cozinha', 'Colecionador'];
   const DESAFIOS = [
-    { id: 'reacao1', c: 0, ic: '🧪', n: 'Primeira reação', m: 'Faça qualquer reação acontecer na caixa.', dica: 'Escolha sódio (Na) na tabela e arraste em cima da água.', ok: () => L.contagem.size > 0 },
+    { id: 'reacao1', c: 0, ic: '🧪', n: 'Primeira reação', m: 'Faça qualquer reação acontecer na caixa.', dica: 'Escolha sódio (Na) na tabela e arraste em cima da água.', ok: () => S2.alguma() },
     { id: 'ferver', c: 0, ic: '♨️', n: 'Água fervendo', m: 'Transforme água em vapor.', dica: 'Segure ♨️ Aquecer em cima da água. Ou ponha uma placa aquecedora (aba Laboratório) embaixo do béquer.', ok: () => S.estado('H2O', 2) >= 40 },
     { id: 'gelo', c: 0, ic: '🧊', n: 'Cubo de gelo', m: 'Congele um pouco de água.', dica: 'Use ❄️ Resfriar em cima da água, ou baixe a temperatura do ambiente para menos de 0 °C.', ok: () => S.estado('H2O', 0) >= 40 },
     { id: 'derreter', c: 0, ic: '🫠', n: 'Metal derretido', m: 'Derreta um metal que é sólido na temperatura ambiente.', dica: 'Estanho (Sn) derrete a 232 °C e chumbo (Pb) a 327 °C. Coloque um bloco e segure ♨️ Aquecer.', ok: () => G.metalLiq >= 25 },
@@ -370,7 +377,9 @@
   ];
   const nFeitos = () => DESAFIOS.filter(d => feitos[d.id]).length;
   let avisouConcluido = ler('concluido', false);
+  function comecou() { if (G.jogou) return; G.jogou = true; G.base = new Map(L.contagem); }
   function checarDesafios() {
+    if (!G.jogou) return;
     for (const d of DESAFIOS) {
       if (feitos[d.id]) continue;
       let ok = false; try { ok = d.ok(); } catch (e) {}
@@ -507,10 +516,12 @@
     // materiais colocados pela pessoa ou pelos experimentos (o desafio pede que o material NASÇA numa reação)
     const pinOrig = pincel; pincel = function (cx, cy, r, matId) { G.colocados.add(matId); return pinOrig.apply(this, arguments); };
     const putOrig = put; put = function (x, y, m) { G.colocados.add(m); return putOrig.apply(this, arguments); };
-    const limpOrig = limparTudo; limparTudo = function () { if (L.N && mt && mt.some(v => v)) guardar(true); zerarCena(); return limpOrig.apply(this, arguments); };
+    const limpOrig = limparTudo; limparTudo = function () { if (L.N && mt && mt.some(v => v)) guardar(true); zerarCena(); const res = limpOrig.apply(this, arguments); comecou(); G.base = new Map(); return res; };
+    // qualquer toque ou tecla da pessoa (tabela, ferramenta, controles, caixa) conta como começar a jogar
+    addEventListener('pointerdown', comecou, true); addEventListener('keydown', comecou, true);
     // desfazer: guarda a caixa antes de cada toque que muda alguma coisa
     const muda = new Set(['desenhar', 'apagar', 'aquecer', 'resfriar', 'temp', 'faisca', 'chama', 'ima', 'martelo', 'mexer']);
-    cv.addEventListener('pointerdown', () => { if (muda.has(UI.ferr)) guardar(); }, true);
+    cv.addEventListener('pointerdown', () => { if (muda.has(UI.ferr)) guardar(); if (UI.ferr === 'desenhar' && !G.mao) G.mao = new Map(L.contagem); }, true);
     addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); desfazer(); } });
     q('#r-desf').onclick = desfazer; q('#r-painel').onclick = () => recolherPainel();
     q('#recentes').addEventListener('click', e => { const b = e.target.closest('[data-rc]'); if (b) selecionar(+b.dataset.rc); });
