@@ -145,25 +145,79 @@
     .grade2{grid-template-columns:1fr}
     .comb{grid-template-columns:1fr}
   }
+  /* ===== v2: menu, barra rápida, desafios, cenas ===== */
+  .b.ouro{background:linear-gradient(180deg,#3a2a08,#2a1d05);border-color:#a16207;color:#fde68a}
+  .b.ouro b{background:#a16207;color:#fff7d6;border-radius:999px;padding:0 6px;font-size:11px}
+  #b-menu{display:none}
+  .b.mini{height:28px;font-size:12px;padding:0 8px;border-radius:8px}
+  #rapido{display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--linha);background:#0c121c;flex:0 0 auto;min-width:0}
+  #recentes{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+  #recentes::-webkit-scrollbar{display:none}
+  .rc{flex:0 0 auto;height:28px;border-radius:999px;border:1px solid var(--linha);background:#111a28;padding:0 9px 0 5px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .rc i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
+  .rc.sel{border-color:var(--ac);color:#ccfbf1;background:#0f2e2c}
+  .rb{flex:0 0 auto;height:28px;border-radius:8px;border:1px solid var(--linha);background:var(--painel2);padding:0 9px;font-size:12px;font-weight:700;white-space:nowrap}
+  .rb:disabled{opacity:.4;cursor:default}
+  #corpo.recolhido{grid-template-columns:0 minmax(0,1fr)}
+  #corpo.recolhido #lateral{display:none}
+  .toast.ouro{border-left-color:#f59e0b;background:linear-gradient(90deg,rgba(66,44,6,.97),rgba(20,18,12,.95));box-shadow:0 0 18px rgba(245,158,11,.25)}
+  .ouro-t{display:block;font-style:normal;color:#fde68a;font-size:11.5px;margin-top:2px}
+  .confete{position:fixed;inset:0;pointer-events:none;z-index:80}
+  .painel-t{background:linear-gradient(90deg,#132a2a,#16213a);border:1px solid #23424a;border-radius:12px;padding:10px 12px}
+  .titulo-atual{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;font-weight:700;color:#ccfbf1}
+  .barra{height:8px;border-radius:99px;background:#0b111c;border:1px solid #22304a;overflow:hidden;margin-top:6px}
+  .barra i{display:block;height:100%;border-radius:99px}
+  .desafios{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+  .desafio{display:flex;gap:10px;background:var(--painel2);border:1px solid var(--linha);border-radius:12px;padding:9px 10px}
+  .desafio .ic{font-size:24px;line-height:1.1}
+  .desafio b{display:block;font-size:13.5px}
+  .desafio small{display:block;color:var(--fraco);line-height:1.35;margin-top:2px}
+  .desafio small.dica{color:#fde68a}
+  .desafio.ok{border-color:#166534;background:#0d1f17}
+  .desafio.ok b{color:#86efac}
+  .d-b{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .d-busca{width:100%;height:36px;border-radius:9px;border:1px solid var(--linha);background:#0d131d;padding:0 10px;margin-bottom:6px}
+  .cenas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  .cena{background:var(--painel2);border:1px solid var(--linha);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+  .cena img,.cena .vazia{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;background:#0b111c;image-rendering:pixelated}
+  .cena .vazia{display:flex;align-items:center;justify-content:center;color:var(--fraco);font-size:13px}
+  .cena-b{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+  .cena-b .b{height:30px;font-size:12px;padding:0 8px}
+  #cv{box-shadow:0 0 0 1px #1e2a3e,0 10px 40px rgba(0,0,0,.45)}
+  @media (max-width:900px), (orientation:portrait){
+    #b-menu{display:inline-flex}
+    header .sec{display:none}
+    header.aberto{flex-wrap:wrap;overflow:visible}
+    header.aberto .sec{display:inline-flex}
+    header .longo{display:none}
+    #corpo.recolhido{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 0}
+    #rapido .rb span{display:none}
+  }
+  @media (max-width:560px){ header .tx{display:none} header h1{margin-right:2px} .b{padding:0 8px} }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1 class="titulo">⚗️ Laboratório dos <span>Elementos</span></h1>
+    <h1 class="titulo">⚗️ <b class="longo">Laboratório dos </b><span>Elementos</span></h1>
     <button class="b" id="b-play" title="Pausar / continuar (espaço)">⏸ Pausar</button>
-    <select class="b" id="b-vel" title="Velocidade"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="0.5">0,5x</option></select>
-    <div class="grupo" title="Temperatura do ambiente (o ar volta para ela)"><label>🌡️ Ambiente</label><input type="range" id="amb" min="-200" max="300" value="25"><b id="amb-v">25 °C</b></div>
-    <select class="b" id="atm" title="O que tem no ar"><option value="ar">Ar (21% O₂)</option><option value="O2">Oxigênio puro</option><option value="N2">Nitrogênio puro</option><option value="vacuo">Vácuo</option></select>
-    <button class="b on" id="b-vent" title="Gases escapam pelo topo">🌬️ Ventilação</button>
-    <button class="b on" id="b-luz" title="Luz para a fotossíntese das algas">💡 Luz</button>
-    <button class="b" id="b-agit" title="Agitador magnético: mistura os líquidos">🌀 Agitador</button>
+    <select class="b sec" id="b-vel" title="Velocidade"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="0.5">0,5x</option></select>
+    <div class="grupo sec" title="Temperatura do ambiente (o ar volta para ela)"><label>🌡️ Ambiente</label><input type="range" id="amb" min="-200" max="300" value="25"><b id="amb-v">25 °C</b></div>
+    <select class="b sec" id="atm" title="O que tem no ar"><option value="ar">Ar (21% O₂)</option><option value="O2">Oxigênio puro</option><option value="N2">Nitrogênio puro</option><option value="vacuo">Vácuo</option></select>
+    <button class="b on sec" id="b-vent" title="Gases escapam pelo topo">🌬️ Ventilação</button>
+    <button class="b on sec" id="b-luz" title="Luz para a fotossíntese das algas">💡 Luz</button>
+    <button class="b sec" id="b-agit" title="Agitador magnético: mistura os líquidos">🌀 Agitador</button>
     <span class="esp"></span>
-    <button class="b pri" id="b-exp">🧪 Experimentos</button>
-    <button class="b" id="b-comb">🔀 Combinar</button>
-    <button class="b" id="b-reac">📓 Caderno <b id="n-reac">0</b></button>
-    <button class="b" id="b-fontes">📚 Fontes</button>
-    <button class="b perigo" id="b-limpar">🧹 Limpar</button>
+    <button class="b ouro" id="b-desafios" title="Desafios, descobertas e títulos">🏆 <span class="tx">Desafios</span> <b id="n-des">0</b></button>
+    <button class="b pri" id="b-exp">🧪 <span class="tx">Experimentos</span></button>
+    <button class="b sec" id="b-cenas" title="Salvar e abrir cenas">💾 Cenas</button>
+    <button class="b sec" id="b-comb">🔀 Combinar</button>
+    <button class="b sec" id="b-reac">📓 Caderno <b id="n-reac">0</b></button>
+    <button class="b sec" id="b-fontes">📚 Fontes</button>
+    <button class="b sec" id="b-hd" title="Gráficos HD: brilho, profundidade e relevo">✨ HD</button>
+    <button class="b sec" id="b-som" title="Som">🔊</button>
+    <button class="b perigo sec" id="b-limpar">🧹 Limpar</button>
+    <button class="b" id="b-menu" title="Mais opções">☰</button>
     <button class="b" id="b-sair" title="Sair">✕</button>
   </header>
   <div id="corpo">
@@ -182,6 +236,7 @@
     </aside>
     <section id="palco">
       <div id="ferr"></div>
+      <div id="rapido"><button class="rb" id="r-desf" title="Desfazer (Ctrl+Z)" disabled>↶ <span>Desfazer</span></button><div id="recentes"></div><button class="rb" id="r-painel" title="Mostrar ou esconder o painel de materiais">▾ <span>Esconder</span></button></div>
       <div id="area">
         <canvas id="cv"></canvas>
         <button class="b pri" id="btn-amostra">🥤 Amostra</button>
@@ -202,6 +257,7 @@
 <script src="fisica.js?v=3"></script>
 <script src="microscopio.js?v=3"></script>
 <script src="alimentos.js?v=2"></script>
+<script src="melhorias.js?v=1"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -296,7 +352,7 @@ function renderPaleta() {
   P.innerHTML = h;
 }
 $('#paleta').addEventListener('click', e => { const b = e.target.closest('[data-m],[data-z]'); if (!b) return; if (b.dataset.z) { const el = ELEM[b.dataset.z]; if (el.colocavel) selecionar(id(el.s)); else fichaElemento(el.s); return; } selecionar(+b.dataset.m); });
-function selecionar(mid) { UI.sel = mid; renderPaleta(); renderFichaMini(); if (!['desenhar'].includes(UI.ferr) && UI.ferr !== 'coletar') escolherFerr('desenhar'); }
+function selecionar(mid) { UI.sel = mid; Melhor.lembrar(mid); renderPaleta(); renderFichaMini(); if (!['desenhar'].includes(UI.ferr) && UI.ferr !== 'coletar') escolherFerr('desenhar'); }
 function posTabela(z) {
   if (z === 1) return [1, 1]; if (z === 2) return [1, 18]; if (z <= 4) return [2, z - 2]; if (z <= 10) return [2, z + 8]; if (z <= 12) return [3, z - 10]; if (z <= 18) return [3, z];
   if (z <= 36) return [4, z - 18]; if (z <= 54) return [5, z - 36]; if (z <= 56) return [6, z - 54]; if (z <= 71) return [9, z - 54]; if (z <= 86) return [6, z - 68]; if (z <= 88) return [7, z - 86]; if (z <= 103) return [10, z - 86]; return [7, z - 100];
@@ -590,15 +646,15 @@ $('#b-vent').onclick = () => { L.ventilacao = !L.ventilacao; $('#b-vent').classL
 $('#temp-col').onchange = e => { $('#lb-temp').style.display = e.target.value === 'custom' ? '' : 'none'; };
 
 /* ---------- avisos ---------- */
-function toast(titulo, txt, ms = 4500, r) {
-  const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = `<b>${esc(titulo)}</b>${txt ? `<span>${txt}</span>` : ''}`;
+function toast(titulo, txt, ms = 4500, r, ouro) {
+  const d = document.createElement('div'); d.className = 'toast' + (ouro || /^(🏆|🎖️)/.test(titulo) ? ' ouro' : ''); d.innerHTML = `<b>${esc(titulo)}</b>${txt ? `<span>${txt}</span>` : ''}`;
   if (r) d.onclick = () => abrir(`<h2 class="titulo">${esc(r.nome)}</h2><p><code style="font-size:16px">${esc(r.eq || '')}</code></p>${condicoes(r)}<p>${esc(r.nota || '')}</p>`);
   $('#toasts').appendChild(d); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
   setTimeout(() => d.remove(), ms);
 }
 let evVistos = 0;
 function verEventos() {
-  while (evVistos < L.eventos.length) { const e = L.eventos[evVistos++]; if (e.r) { toast('🧪 ' + e.r.nome, `<code>${esc(e.r.eq || '')}</code>`, 6000, e.r); anotar(`🧪 ${e.r.nome}: ${e.r.eq || ''}`); } else { toast('⚠️ ' + e.txt, ''); anotar('⚠️ ' + e.txt); } som('nova'); }
+  while (evVistos < L.eventos.length) { const e = L.eventos[evVistos++]; if (e.r) { const nova = Melhor.registrarDescoberta(e.r); toast((nova ? '✨ Descoberta! ' : '🧪 ') + e.r.nome, `<code>${esc(e.r.eq || '')}</code>${nova ? '<em class="ouro-t">Nova no seu caderno de descobertas</em>' : ''}`, nova ? 7000 : 6000, e.r, nova); anotar(`🧪 ${e.r.nome}: ${e.r.eq || ''}`); if (nova) { som('descoberta'); continue; } } else { toast('⚠️ ' + e.txt, ''); anotar('⚠️ ' + e.txt); } som('nova'); }
   if (evVistos > L.eventos.length) evVistos = L.eventos.length;
   $('#n-reac').textContent = L.contagem.size;
 }
@@ -615,7 +671,8 @@ function montarCaixa() {
 function ajustarCanvas() {
   const a = $('#area').getBoundingClientRect();
   PX = Math.max(1, Math.min((a.width - 8) / L.W, (a.height - 8) / L.H));
-  cv.width = L.W; cv.height = L.H; cv.style.width = L.W * PX + 'px'; cv.style.height = L.H * PX + 'px';
+  const E = Melhor.escala(PX); Melhor.G.esc = E;
+  cv.width = L.W * E; cv.height = L.H * E; cv.style.width = L.W * PX + 'px'; cv.style.height = L.H * PX + 'px';
 }
 addEventListener('resize', ajustarCanvas);
 function celulaDoEvento(e) { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * L.W), Math.floor((e.clientY - r.top) / r.height * L.H)]; }
@@ -735,6 +792,7 @@ function atualizarMicro() {
 let AC = null;
 function iniciarAudio() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
 function som(t) {
+  if (Melhor.som(t)) return;
   if (!AC) return; const a = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.connect(g).connect(AC.destination);
   const p = { nova: [880, 1320, 0.08, 'sine', 0.05], faisca: [2400, 600, 0.12, 'square', 0.03], martelo: [180, 60, 0.15, 'triangle', 0.15], clique: [1200, 1200, 0.04, 'square', 0.03], alerta: [440, 220, 0.4, 'sawtooth', 0.05], geiger: [3000, 3000, 0.01, 'square', 0.04], boom: [90, 30, 0.6, 'sawtooth', 0.25] }[t]; if (!p) return;
   o.type = p[3]; o.frequency.setValueAtTime(p[0], a); o.frequency.exponentialRampToValueAtTime(p[1], a + p[2]); g.gain.setValueAtTime(p[4], a); g.gain.exponentialRampToValueAtTime(0.0001, a + p[2]); o.start(a); o.stop(a + p[2] + 0.02);
@@ -756,10 +814,8 @@ function quadro(agora) {
   amostrarSondas(); quadros++;
   if (quadros % 15 === 0) { calcularStats(); checarRoteiro(); }
   if (quadros % 6 === 0) desenharInstrumentos(false);
-  const g = desenharGrade(ctx);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  Melhor.desenhar(ctx); Melhor.aCadaQuadro();
   if (tremor > 0) { cv.style.transform = `translate(${(Math.random() - 0.5) * tremor}px,${(Math.random() - 0.5) * tremor}px)`; tremor = Math.max(0, tremor - 0.5); if (!tremor) cv.style.transform = ''; }
-  ctx.drawImage(g, 0, 0);
   desenharExtras(ctx);
   if (UI.ferr === 'micro') atualizarMicro(); else if (micro.style.display !== 'none') micro.style.display = 'none';
   // contorno do pincel
@@ -771,13 +827,14 @@ montarCaixa(); renderPaleta(); renderFichaMini(); dicaFerr();
 // cena inicial: um béquer com água e um pouco de sódio ao lado, para convidar a experimentar
 EXPERIMENTOS[0].f(L.W, L.H);
 toast('Bem-vindo ao laboratório!', 'Escolha um elemento na tabela, arraste na caixa e veja o que acontece. 🧪 Experimentos traz cenas prontas.', 8000);
+Melhor.iniciar();
 requestAnimationFrame(quadro);
 avisar('iniciado');
 // ganchos para testes automáticos
-window.__lab = { L, MATS, id, regra, passo, pincel, celula, avaliarAmostra, solucao, limparTudo, EXPERIMENTOS, UI, S, calcularStats, checarRoteiro, iniciarExperimento, montarBancada, adicionarSonda, CORPOS, FIS, cenaDe, explicarMicro, get grade() { return { mt, T, flg, dis, disG, gv, bfl, corpo }; } };
+window.__lab = { Melhor, L, MATS, id, regra, passo, pincel, celula, avaliarAmostra, solucao, limparTudo, EXPERIMENTOS, UI, S, calcularStats, checarRoteiro, iniciarExperimento, montarBancada, adicionarSonda, CORPOS, FIS, cenaDe, explicarMicro, get grade() { return { mt, T, flg, dis, disG, gv, bfl, corpo }; } };
 </script>
 <style>#micro{position:fixed;right:12px;bottom:12px;z-index:40;width:324px;max-width:calc(100vw - 24px);background:rgba(14,18,26,.96);border:1px solid #2a3550;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px/1.45 Inter,system-ui,sans-serif;color:#e6ebf5}#micro .mc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#micro .mc-top .muted{font-size:11px;color:#8a93a8}#micro canvas{width:100%;height:auto;border-radius:9px;display:block;background:#0b0e14}#micro .mc-txt{margin-top:7px;max-height:170px;overflow:auto;font-size:12.5px}@media (max-width:700px){#micro{left:8px;right:8px;bottom:8px;width:auto}#micro canvas{max-height:140px}#micro .mc-txt{max-height:110px}}</style>
-<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v1.5.0</div>
-<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "1.5.0";</script>
+<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.0.0</div>
+<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.0.0";</script>
 </body>
 </html>
