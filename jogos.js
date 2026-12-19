@@ -580,7 +580,7 @@ const CAPA_LOSTERS = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.42.0";
+window.ARCADIA_VERSAO = "1.42.1";
 
 window.JOGOS = [
   {
