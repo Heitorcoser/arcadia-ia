@@ -580,12 +580,12 @@ const CAPA_LOSTERS = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.45.1";
+window.ARCADIA_VERSAO = "1.45.2";
 
 window.JOGOS = [
   {
     id: "losters",
-    versao: "2.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "2.2.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-19",
     nome: "Losters: Perdido",
     genero: "RPG",
