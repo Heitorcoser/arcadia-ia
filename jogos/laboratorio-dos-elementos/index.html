@@ -129,7 +129,7 @@
   .muted{color:var(--fraco)}
   a{color:#7dd3fc}
   @media (max-width:900px), (orientation:portrait){
-    #corpo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,42vh)}
+    #corpo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,34vh)}
     header{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:46px}
     header .esp{display:none}
     #ferr button span{display:none}
@@ -196,6 +196,24 @@
     #corpo.recolhido{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 0}
     #rapido .rb span{display:none}
   }
+  /* celular: avisos e painéis pequenos e fora do meio da caixa */
+  @media (max-width:900px), (orientation:portrait){
+    #toasts{left:8px;right:8px;top:auto;bottom:32px;max-width:none;align-items:center}
+    .toast{font-size:11.5px;padding:4px 9px;max-width:100%;border-left-width:3px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+    .toast b{display:inline;margin-right:4px}
+    .toast span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .toast code{font-size:11px}
+    .ouro-t{display:none}
+    #status{left:6px;right:6px;bottom:6px;flex-wrap:nowrap;overflow:hidden;gap:4px}
+    #status span{font-size:10.5px;padding:2px 6px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+    #status .muted{display:none}
+    #rot{width:min(230px,64%);max-height:45%;padding:5px 8px;left:6px;top:6px}
+    #rot h4{margin:0;font-size:12px}
+    #inst{left:auto;right:6px;top:6px;bottom:auto;width:170px;padding:4px 6px}
+    #inst canvas{width:156px;height:54px}
+    #btn-amostra{top:auto;bottom:30px;left:6px;height:30px;font-size:12px}
+  }
+  @media (max-width:700px){ #micro canvas{max-height:105px} #micro .mc-txt{max-height:72px;font-size:11.5px} #micro{padding:7px 9px} }
   @media (max-width:560px){ header .tx{display:none} header h1{margin-right:2px} .b{padding:0 8px} }
 </style>
 </head>
@@ -260,7 +278,7 @@
 <script src="fisica.js?v=6"></script>
 <script src="microscopio.js?v=3"></script>
 <script src="alimentos.js?v=2"></script>
-<script src="melhorias.js?v=2"></script>
+<script src="melhorias.js?v=3"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -495,7 +513,7 @@ function abrirExperimentos(aba) {
 }
 function iniciarExperimento(e) {
   limparTudo(); limparSondas(); L.velReacao = 1; e.f(L.W, L.H);
-  UI.rot = { e, feitos: new Set(), fim: false, mini: false, t0: L.tick };
+  UI.rot = { e, feitos: new Set(), fim: false, mini: Melhor.celular(), t0: L.tick };
   anotar(`▶ Experimento: ${e.n}`); toast(e.n, e.r.objetivo, 6000); renderRoteiro();
   if (L.pausado) alternarPausa();
 }
@@ -572,7 +590,7 @@ function renderRoteiro() {
   const p = $('#rot'), R = UI.rot; if (!R) { p.style.display = 'none'; return; }
   const ps = R.e.r.passos, atual = ps.findIndex((_, k) => !R.feitos.has(k));
   p.style.display = 'block'; p.classList.toggle('mini', R.mini);
-  p.innerHTML = `<h4><span>📋 ${esc(R.e.n)}</span><button class="xs" id="rot-min" title="Recolher">${R.mini ? '▸' : '▾'}</button><button class="xs" id="rot-x" title="Fechar">✕</button></h4><div class="corpo"><div class="muted" style="margin-bottom:4px"><b>Objetivo:</b> ${esc(R.e.r.objetivo)}</div>${ps.map((q, k) => `<div class="passo ${R.feitos.has(k) ? 'ok' : k === atual ? 'atual' : ''}">${R.feitos.has(k) ? '✅' : k === atual ? '👉' : '⬜'} <span>${esc(q.t)}</span></div>`).join('')}${R.fim ? `<div class="concl"><b>🔬 O que aconteceu</b><br>${esc(R.e.r.conclusao)}</div>` : ''}<div class="muted" style="margin-top:4px">⏱ ${n1(S.t, 1)} s</div></div>`;
+  p.innerHTML = `<h4><span>📋 ${esc(R.e.n)}${R.mini ? ` <small class="muted">${R.fim ? '✅' : R.feitos.size + '/' + ps.length}</small>` : ''}</span><button class="xs" id="rot-min" title="Recolher">${R.mini ? '▸' : '▾'}</button><button class="xs" id="rot-x" title="Fechar">✕</button></h4><div class="corpo"><div class="muted" style="margin-bottom:4px"><b>Objetivo:</b> ${esc(R.e.r.objetivo)}</div>${ps.map((q, k) => `<div class="passo ${R.feitos.has(k) ? 'ok' : k === atual ? 'atual' : ''}">${R.feitos.has(k) ? '✅' : k === atual ? '👉' : '⬜'} <span>${esc(q.t)}</span></div>`).join('')}${R.fim ? `<div class="concl"><b>🔬 O que aconteceu</b><br>${esc(R.e.r.conclusao)}</div>` : ''}<div class="muted" style="margin-top:4px">⏱ ${n1(S.t, 1)} s</div></div>`;
   $('#rot-min').onclick = () => { R.mini = !R.mini; renderRoteiro(); };
   $('#rot-x').onclick = () => { UI.rot = null; renderRoteiro(); };
 }
@@ -659,7 +677,14 @@ $('#temp-col').onchange = campoTemp;
 function toast(titulo, txt, ms = 4500, r, ouro) {
   const d = document.createElement('div'); d.className = 'toast' + (ouro || /^(🏆|🎖️)/.test(titulo) ? ' ouro' : ''); d.innerHTML = `<b>${esc(titulo)}</b>${txt ? `<span>${txt}</span>` : ''}`;
   if (r) d.onclick = () => abrir(`<h2 class="titulo">${esc(r.nome)}</h2><p><code style="font-size:16px">${esc(r.eq || '')}</code></p>${condicoes(r)}<p>${esc(r.nota || '')}</p>`);
-  $('#toasts').appendChild(d); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+  if (Melhor.celular()) {
+    // celular: um aviso por vez, curto, embaixo da caixa; um aviso dourado (descoberta, desafio) não é atropelado logo de cara
+    const atual = $('#toasts').firstElementChild, ehOuro = d.classList.contains('ouro');
+    if (atual && atual.classList.contains('ouro') && !ehOuro && performance.now() - (+atual.dataset.t || 0) < 1800) return;
+    d.dataset.t = performance.now(); ms = Math.min(ms, ehOuro ? 4200 : 2800);
+    if (!r) d.onclick = () => d.remove();
+    $('#toasts').replaceChildren(d);
+  } else { $('#toasts').appendChild(d); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove(); }
   setTimeout(() => d.remove(), ms);
 }
 let evVistos = 0;
@@ -836,7 +861,8 @@ function quadro(agora) {
 montarCaixa(); renderPaleta(); renderFichaMini(); dicaFerr();
 // cena inicial: um béquer com água e um pouco de sódio ao lado, para convidar a experimentar
 EXPERIMENTOS[0].f(L.W, L.H);
-toast('Bem-vindo ao laboratório!', 'Escolha um elemento na tabela, arraste na caixa e veja o que acontece. 🏆 Desafios mostra o que tentar e 🧪 Experimentos traz cenas prontas.', 9000);
+if (Melhor.celular()) toast('Bem-vindo!', 'Escolha um elemento e arraste na caixa. 🏆 mostra desafios.', 5000);
+else toast('Bem-vindo ao laboratório!', 'Escolha um elemento na tabela, arraste na caixa e veja o que acontece. 🏆 Desafios mostra o que tentar e 🧪 Experimentos traz cenas prontas.', 9000);
 Melhor.iniciar();
 requestAnimationFrame(quadro);
 avisar('iniciado');
@@ -844,7 +870,7 @@ avisar('iniciado');
 window.__lab = { Melhor, L, MATS, id, regra, passo, pincel, celula, avaliarAmostra, solucao, limparTudo, EXPERIMENTOS, UI, S, calcularStats, checarRoteiro, iniciarExperimento, montarBancada, adicionarSonda, CORPOS, FIS, cenaDe, explicarMicro, get grade() { return { mt, T, flg, dis, disG, gv, bfl, corpo }; } };
 </script>
 <style>#micro{position:fixed;right:12px;bottom:12px;z-index:40;width:324px;max-width:calc(100vw - 24px);background:rgba(14,18,26,.96);border:1px solid #2a3550;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px/1.45 Inter,system-ui,sans-serif;color:#e6ebf5}#micro .mc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#micro .mc-top .muted{font-size:11px;color:#8a93a8}#micro canvas{width:100%;height:auto;border-radius:9px;display:block;background:#0b0e14}#micro .mc-txt{margin-top:7px;max-height:170px;overflow:auto;font-size:12.5px}@media (max-width:700px){#micro{left:8px;right:8px;bottom:8px;width:auto}#micro canvas{max-height:140px}#micro .mc-txt{max-height:110px}}</style>
-<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.0.0</div>
-<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.0.0";</script>
+<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.1.0</div>
+<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.1.0";</script>
 </body>
 </html>
