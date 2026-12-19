@@ -273,12 +273,13 @@
 
 <script src="pubchem.js?v=1"></script>
 <script src="dados.js?v=8"></script>
-<script src="quimica.js?v=13"></script>
-<script src="motor.js?v=21"></script>
-<script src="fisica.js?v=6"></script>
+<script src="quimica.js?v=14"></script>
+<script src="motor.js?v=22"></script>
+<script src="fisica.js?v=7"></script>
 <script src="microscopio.js?v=3"></script>
 <script src="alimentos.js?v=2"></script>
-<script src="melhorias.js?v=3"></script>
+<script src="corantes.js?v=1"></script>
+<script src="melhorias.js?v=4"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -356,6 +357,7 @@ function renderPaleta() {
       + sec('🧽 Limpeza', [[id('Detergente'), 'Detergente'], [id('Sabao'), 'Sabão'], [solucao('Na', 'ClO'), 'Água sanitária'], [id('AguaOxigenada'), 'Água oxigenada'], [solucao('NH4', 'OH'), 'Amoníaco'], [id('Etanol'), 'Álcool'], [id('Acetona'), 'Removedor de esmalte'], [id('NaOH'), 'Soda cáustica'], [id('PalhaAco'), 'Palha de aço']])
       + sec('🍳 Cozinha', [[id('AguaTorneira'), 'Água da torneira'], [id('NaCl'), 'Sal de cozinha'], [id('Sacarose'), 'Açúcar'], [id('NaHCO3'), 'Bicarbonato'], [solucao('H', 'CH3COO'), 'Vinagre'], [solucao('H', 'C6H5O7'), 'Suco de limão'], [id('Oleo'), 'Óleo de cozinha'], [id('Leite'), 'Leite'], [id('Amido'), 'Polvilho (amido)'], [solucao('H', 'CO3'), 'Água com gás'], [id('RepolhoRoxo'), 'Suco de repolho roxo']])
       + sec('🫧 Bolhas, boiar e afundar', [[id('Refrigerante'), 'Refrigerante'], [solucao('H', 'CO3'), 'Água com gás'], [id('Milho'), 'Milho de pipoca'], [id('UvaPassa'), 'Uva-passa'], [id('Mentos'), 'Bala Mentos'], [id('Rolha'), 'Rolha de cortiça'], [id('Pipoca'), 'Pipoca']])
+      + sec('🎨 Corantes (pingue na água, no peróxido ou no detergente)', CORANTES.map(([n]) => [id('Corante' + n), n]))
       + sec('🏠 Outros', [[id('Parafina'), 'Vela'], [id('CaCO3'), 'Giz / calcário'], [id('CaO'), 'Cal virgem'], [id('Mg(OH)2'), 'Leite de magnésia'], [id('CO2'), 'Gelo seco'], [id('Fe'), 'Prego (ferro)'], [id('Cu'), 'Fio de cobre'], [id('Al'), 'Papel alumínio'], [id('Glicerina'), 'Glicerina']]);
     h += '<p class="muted" style="font-size:11.5px;line-height:1.5">⚠️ Misturas perigosas de verdade (água sanitária + vinagre ou amoníaco, água no óleo quente) estão aqui para você ver <b>por que</b> não se faz em casa.</p>';
   } else if (UI.aba === 'alimentos') {
@@ -870,7 +872,7 @@ avisar('iniciado');
 window.__lab = { Melhor, L, MATS, id, regra, passo, pincel, celula, avaliarAmostra, solucao, limparTudo, EXPERIMENTOS, UI, S, calcularStats, checarRoteiro, iniciarExperimento, montarBancada, adicionarSonda, CORPOS, FIS, cenaDe, explicarMicro, get grade() { return { mt, T, flg, dis, disG, gv, bfl, corpo }; } };
 </script>
 <style>#micro{position:fixed;right:12px;bottom:12px;z-index:40;width:324px;max-width:calc(100vw - 24px);background:rgba(14,18,26,.96);border:1px solid #2a3550;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px/1.45 Inter,system-ui,sans-serif;color:#e6ebf5}#micro .mc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#micro .mc-top .muted{font-size:11px;color:#8a93a8}#micro canvas{width:100%;height:auto;border-radius:9px;display:block;background:#0b0e14}#micro .mc-txt{margin-top:7px;max-height:170px;overflow:auto;font-size:12.5px}@media (max-width:700px){#micro{left:8px;right:8px;bottom:8px;width:auto}#micro canvas{max-height:140px}#micro .mc-txt{max-height:110px}}</style>
-<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.1.0</div>
-<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.1.0";</script>
+<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.2.0</div>
+<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.2.0";</script>
 </body>
 </html>

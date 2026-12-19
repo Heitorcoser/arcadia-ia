@@ -185,7 +185,7 @@ function tingida(B, cor, tag, nomeInd) {
   const k = 'ind:' + tag + ':' + base.chave + ':' + cor;
   if (POR_CHAVE.has(k)) return POR_CHAVE.get(k);
   const c = hexRgb(cor);
-  return registrar(Object.assign({}, base, { chave: k, nome: `${base.liquidoNome || base.nome} + ${nomeInd}`, base0: base.id, indicador: tag, rgb: undefined, liquidoNome: undefined, reagente: false,
+  return registrar(Object.assign({}, base, { chave: k, nome: `${base.liquidoNome || base.nome} + ${nomeInd}`, base0: base.id, indicador: tag, tinta: tag === 'corante' ? cor : undefined, rgb: undefined, liquidoNome: undefined, reagente: false,
     comoAgua: base.chave === 'H2O' || !!base.comoAgua, cores: [rgbHex(misturaCor(c, [255, 255, 255], 0.45)), cor, (base.cores || [])[2] || '#e8eef8'] }));
 }
 // cor do indicador em cada pH (fenolftaleína: viragem 8,2–10; repolho roxo: antocianinas)

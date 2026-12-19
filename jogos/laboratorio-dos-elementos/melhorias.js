@@ -316,7 +316,9 @@
   // devolve true quando a reação nunca tinha sido vista neste aparelho
   function registrarDescoberta(r) {
     if (!r || !r.nome) return false;
-    const k = r.nome + (r.eq ? ' | ' + r.eq : '');
+    // a mesma reação com corante não conta como descoberta nova
+    const semCor = t => String(t || '').replace(/ \+ corante( \w+)?/g, '');
+    const k = semCor(r.nome) + (r.eq ? ' | ' + semCor(r.eq) : '');
     if (desc[k]) return false;
     const antes = titulo(nDesc());
     desc[k] = { n: r.nome, eq: r.eq || '', q: Date.now() }; gravar('descobertas', desc);
@@ -371,6 +373,7 @@
     { id: 'pipoca', c: 6, ic: '🍿', n: 'Pipoqueiro', m: 'Estoure pipoca.', dica: 'Milho de pipoca (aba Alimentos) numa chapa quente.', ok: () => S2.fez('Pipoca', 2), cena: '🍿 Pipoca na panela' },
     { id: 'coalhada', c: 6, ic: '🧀', n: 'Coalhada', m: 'Faça o leite coalhar.', dica: 'Leite com vinagre ou limão.', ok: () => S2.r('coalhou') },
     { id: 'caramelo', c: 6, ic: '🍬', n: 'Açúcar queimado', m: 'Transforme açúcar em carvão.', dica: 'Aqueça muito o açúcar, ou jogue ácido sulfúrico concentrado nele.', ok: () => S2.fez('Caramelo', 5) || S2.r('desidratando o açúcar') },
+    { id: 'espumacor', c: 6, ic: '🎨', n: 'Espuma colorida', m: 'Faça espuma colorida com corante.', dica: 'Pingue corante (aba Casa) no peróxido 30% com detergente e jogue iodeto de potássio.', ok: () => { for (const [m, n] of STATS.cnt) { const M = MATS[m]; if (M && M.espuma && M.tinta && n >= 25) return true; } return false; }, cena: '🎨 Pasta de elefante colorida' },
     { id: 'elefante', c: 6, ic: '🐘', n: 'Pasta de dente de elefante', m: 'Quebre peróxido 30% com iodeto e faça muita espuma.', dica: 'Peróxido 30% com detergente; iodeto de potássio caindo por cima.', ok: () => S2.r('iodeto (I⁻)'), cena: '🐘 Pasta de dente de elefante' },
     { id: 'd10', c: 7, ic: '📗', n: 'Curioso', m: 'Descubra 10 reações diferentes (vale tudo que você já viu, em qualquer partida).', ok: () => nDesc() >= 10 },
     { id: 'd50', c: 7, ic: '📘', n: 'Estudioso', m: 'Descubra 50 reações diferentes.', ok: () => nDesc() >= 50 },
