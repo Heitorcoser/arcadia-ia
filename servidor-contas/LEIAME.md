@@ -48,9 +48,15 @@ Ele liga a API do Apps Script, entra na conta da empresa, cria o projeto, envia 
 
 > Sempre que mudar o `Code.gs`, faça **Implantar → Gerenciar implantações → editar (lápis) → Versão: nova versão → Implantar**. Assim o mesmo link continua valendo.
 
-### Opcional: limpeza automática
+### Limpeza automática
 
-Em **Acionadores** (ícone de relógio), adicione um acionador para a função `limparVencidos`, “baseado no tempo”, “uma vez por dia”. Ele apaga códigos e sessões vencidos da planilha.
+Rodar a função **configurar** uma vez pelo editor liga sozinha a limpeza diária (`limparVencidos`, às 4h), que apaga códigos e sessões vencidos da planilha. O Google pede uma permissão nova (“executar quando você não está presente”) na primeira vez.
+
+### Por que o servidor é rápido
+
+- Pedidos que só leem (listas, amigos, perfis, abrir um jogo, “estou on-line”) não esperam na fila. Só quem muda a planilha espera a vez.
+- Cada pedido lê cada aba uma vez só, e sessões conferidas ficam 10 minutos na memória rápida do Google.
+- O site mostra na hora a última lista guardada no aparelho e troca pela nova quando o servidor responde.
 
 ## Limites do Gmail grátis
 

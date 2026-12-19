@@ -31,10 +31,14 @@ function doPost(e) {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var fn = ACOES[req.acao];
     if (!fn) throw erro('Ação desconhecida.');
-    var lock = LockService.getScriptLock();
-    // muitos pedidos ao mesmo tempo (ex.: salvar na nuvem enquanto publica): espera a vez; se demorar demais, avisa
-    if (!lock.tryLock(28000)) throw erro('O servidor está ocupado agora. Tente de novo em alguns segundos.');
-    try { resp = fn(req); } finally { lock.releaseLock(); }
+    novoPedido();
+    if (SEM_FILA[req.acao]) resp = fn(req); // só lê (ou mexe numa linha que só o dono mexe): não espera na fila
+    else {
+      var lock = LockService.getScriptLock();
+      // muitos pedidos que mudam a planilha ao mesmo tempo: espera a vez; se demorar demais, avisa antes do site desistir
+      if (!lock.tryLock(15000)) throw erro('O servidor está ocupado agora. Tente de novo em alguns segundos.');
+      try { resp = fn(req); } finally { lock.releaseLock(); }
+    }
     resp.ok = true;
   } catch (err) {
     // erro interno: manda um resumo curto junto, para dar para saber o que houve sem abrir os registros
@@ -57,34 +61,47 @@ var TABELAS = {
   Sessoes: ['hashToken', 'email', 'criadoEm', 'expira', 'dispositivo', 'ativa'],
   Acessos: ['email', 'data', 'dispositivo', 'metodo', 'resultado'],
 };
+// cada pedido abre a planilha uma vez só e lê cada aba uma vez só (antes, um pedido lia a mesma aba inteira 2 a 4 vezes)
+var memo = { ss: null, abas: {}, linhas: {} };
+function novoPedido() { memo = { ss: null, abas: {}, linhas: {} }; abaConferida = {}; }
+function esquecer(nome) { delete memo.linhas[nome]; }
+function cache() { return CacheService.getScriptCache(); }
 function planilha() {
+  if (memo.ss) return memo.ss;
   var props = PropertiesService.getScriptProperties(), id = props.getProperty('PLANILHA_ID'), ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) { ss = SpreadsheetApp.create(CONFIG.NOME + ' · Contas (não apagar)'); props.setProperty('PLANILHA_ID', ss.getId()); }
-  return ss;
+  return (memo.ss = ss);
 }
 function aba(nome) {
+  if (memo.abas[nome]) return memo.abas[nome];
   var ss = planilha(), sh = ss.getSheetByName(nome);
   if (!sh) {
     sh = ss.insertSheet(nome); sh.appendRow(TABELAS[nome]); sh.setFrozenRows(1);
     var padrao = ss.getSheetByName('Página1') || ss.getSheetByName('Sheet1');
     if (padrao && ss.getSheets().length > 1) ss.deleteSheet(padrao);
-  } else if (!abaConferida[nome]) {
+  } else if (!abaConferida[nome] && !cache().get('aba:' + nome + ':' + TABELAS[nome].length)) {
     var n = TABELAS[nome].length;
     if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns());
     if (sh.getRange(1, n).getValue() === '') sh.getRange(1, n).setValue(TABELAS[nome][n - 1]); // a tabela ganhou coluna nova
+    cache().put('aba:' + nome + ':' + n, '1', 21600); // conferida: não precisa conferir de novo nas próximas 6 horas
   }
   abaConferida[nome] = true;
-  return sh;
+  return (memo.abas[nome] = sh);
 }
 var abaConferida = {};
+// lê só as colunas da tabela (a aba pode ter colunas a mais) e guarda o resultado até o fim do pedido
 function linhas(nome) {
-  var sh = aba(nome), v = sh.getDataRange().getValues(), cab = TABELAS[nome], out = [];
-  for (var i = 1; i < v.length; i++) { var o = { _linha: i + 1 }; for (var j = 0; j < cab.length; j++) o[cab[j]] = v[i][j]; out.push(o); }
-  return out;
+  if (memo.linhas[nome]) return memo.linhas[nome].slice();
+  var sh = aba(nome), cab = TABELAS[nome], n = sh.getLastRow(), out = [];
+  var v = n > 1 ? sh.getRange(2, 1, n - 1, cab.length).getValues() : [];
+  for (var i = 0; i < v.length; i++) { var o = { _linha: i + 2 }; for (var j = 0; j < cab.length; j++) o[cab[j]] = v[i][j]; out.push(o); }
+  memo.linhas[nome] = out;
+  return out.slice();
 }
 function achar(nome, campo, valor) { var l = linhas(nome); for (var i = 0; i < l.length; i++) if (String(l[i][campo]) === String(valor)) return l[i]; return null; }
-function inserir(nome, obj) { aba(nome).appendRow(TABELAS[nome].map(function (c) { return obj[c] === undefined ? '' : obj[c]; })); }
+function inserir(nome, obj) { aba(nome).appendRow(TABELAS[nome].map(function (c) { return obj[c] === undefined ? '' : obj[c]; })); esquecer(nome); }
+function apagarLinha(nome, linhaObj) { aba(nome).deleteRow(linhaObj._linha); esquecer(nome); }
 function atualizar(nome, linhaObj, mudancas) {
   var sh = aba(nome), cab = TABELAS[nome];
   Object.keys(mudancas).forEach(function (c) { var j = cab.indexOf(c); if (j >= 0) { sh.getRange(linhaObj._linha, j + 1).setValue(mudancas[c]); linhaObj[c] = mudancas[c]; } });
@@ -143,12 +160,26 @@ function criarSessao(conta, disp, metodo) {
   avisarAcesso(conta, disp, metodo);
   return { token: token, usuario: publico(conta) };
 }
+// sessões conferidas ficam 10 min na memória rápida do Google: assim a aba Sessoes (que só cresce) não é lida a cada pedido
+var SESSAO_CACHE_S = 600;
 function contaDoToken(token) {
   if (!token) throw erro('Entre na sua conta para fazer isso.', { sessao: false });
-  var s = achar('Sessoes', 'hashToken', sha256(String(token || '')));
-  if (!s || !(s.ativa === true || String(s.ativa) === 'TRUE') || Date.now() > Number(s.expira)) throw erro('Sua sessão terminou. Entre de novo.', { sessao: false });
+  var h = sha256(String(token || '')), guardada = null, s;
+  try { guardada = JSON.parse(cache().get('s:' + h) || 'null'); } catch (e) { guardada = null; }
+  if (guardada && Date.now() < Number(guardada.expira)) s = { hashToken: h, email: guardada.email, expira: guardada.expira, ativa: true, _cache: true };
+  else {
+    s = achar('Sessoes', 'hashToken', h);
+    if (!s || !(s.ativa === true || String(s.ativa) === 'TRUE') || Date.now() > Number(s.expira)) throw erro('Sua sessão terminou. Entre de novo.', { sessao: false });
+    cache().put('s:' + h, JSON.stringify({ email: s.email, expira: Number(s.expira) }), SESSAO_CACHE_S);
+  }
   var c = achar('Contas', 'email', s.email); if (!c) throw erro('Conta não encontrada.', { sessao: false });
   return { conta: c, sessao: s };
+}
+// encerra uma sessão na planilha e na memória rápida
+function encerrarSessao(s) {
+  cache().remove('s:' + s.hashToken);
+  if (s._cache) s = achar('Sessoes', 'hashToken', s.hashToken);
+  if (s) atualizar('Sessoes', s, { ativa: false });
 }
 function publico(c) { return { id: String(c.id), nome: c.nome, email: c.email, doisFatores: c.doisFatores === true || String(c.doisFatores) === 'TRUE', criadoEm: Number(c.criadoEm), foto: String(c.foto || ''), selo: seloDe(c), seloOrigem: origemSelo(c), limites: limitesTexto(c) }; }
 /* ---------------------------- selos ----------------------------
@@ -264,7 +295,7 @@ var ACOES = {
     return { usuario: publico(x.conta) };
   },
   alterarNome: function (r) { var x = contaDoToken(r.token); atualizar('Contas', x.conta, { nome: limparNome(r.nome) }); return { usuario: publico(x.conta) }; },
-  sair: function (r) { try { var x = contaDoToken(r.token); atualizar('Sessoes', x.sessao, { ativa: false }); } catch (e) {} return {}; },
+  sair: function (r) { try { var x = contaDoToken(r.token); encerrarSessao(x.sessao); } catch (e) {} return {}; },
   sairTodos: function (r) { var x = contaDoToken(r.token); var n = encerrarSessoes(x.conta.email, null); return { encerradas: n }; },
 };
 /* ---------------------------- conteúdo da comunidade e nuvem ----------------------------
@@ -330,6 +361,16 @@ function metaConteudo(c, curtidos, selos) {
 }
 function curtidosPor(conta) { var m = {}; if (conta) linhas('Curtidas').forEach(function (x) { if (x.email === conta.email) m[x.id] = true; }); return m; }
 function conteudoAtivo(id) { var c = achar('Conteudos', 'id', String(id || '')); if (!c || !sim(c.ativo)) throw erro('Esse conteúdo não existe mais.'); return c; }
+// roda fn na fila (para pedidos que ficam fora da fila mas precisam escrever um pouco)
+function comFila(ms, fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(ms)) throw erro('O servidor está ocupado agora. Tente de novo em alguns segundos.');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+// +1 jogada; se a fila estiver cheia, deixa de contar essa (melhor que travar quem quer jogar)
+function contarJogada(c) {
+  try { comFila(3000, function () { var cel = aba('Conteudos').getRange(c._linha, TABELAS.Conteudos.indexOf('jogadas') + 1); c.jogadas = Number(cel.getValue() || 0) + 1; cel.setValue(c.jogadas); }); } catch (e) {}
+}
 function chaveNuvem(ch) { ch = String(ch || ''); if (!/^[\w.:-]{1,80}$/.test(ch)) throw erro('Nome de dado inválido.'); return ch; }
 
 var ACOES_CONTEUDO = {
@@ -366,10 +407,12 @@ var ACOES_CONTEUDO = {
     var selos = mapaSelos();
     return { conteudos: l.map(function (c) { return metaConteudo(c, curt, selos); }) };
   },
+  // roda fora da fila: se pegar o jogo no meio de uma atualização (texto quebrado), lê de novo esperando a vez
   baixarConteudo: function (r) {
     var c = conteudoAtivo(r.id), dados = lerBlob('c:' + c.id);
     if (dados == null) throw erro('Esse conteúdo não existe mais.');
-    if (r.contar) atualizar('Conteudos', c, { jogadas: Number(c.jogadas || 0) + 1 });
+    try { JSON.parse(dados); } catch (e) { dados = comFila(10000, function () { return lerBlob('c:' + c.id); }); if (dados == null) throw erro('Esse conteúdo não existe mais.'); }
+    if (r.contar) contarJogada(c);
     return { conteudo: metaConteudo(c, curtidosPor(contaOpcional(r.token)), mapaSelos()), dados: dados };
   },
   apagarConteudo: function (r) {
@@ -381,7 +424,7 @@ var ACOES_CONTEUDO = {
   curtir: function (r) {
     var conta = contaDoToken(r.token).conta, c = conteudoAtivo(r.id);
     var ja = linhas('Curtidas').filter(function (x) { return x.id === String(c.id) && x.email === conta.email; })[0];
-    if (ja) aba('Curtidas').deleteRow(ja._linha); else inserir('Curtidas', { id: String(c.id), email: conta.email, data: Date.now() });
+    if (ja) apagarLinha('Curtidas', ja); else inserir('Curtidas', { id: String(c.id), email: conta.email, data: Date.now() });
     var n = Math.max(0, Number(c.curtidas || 0) + (ja ? -1 : 1)); atualizar('Conteudos', c, { curtidas: n });
     // um jogo que chega a 1.000 curtidas dá o selo de verificado ao autor (e ele fica, mesmo se as curtidas caírem depois)
     if (!ja && n >= CONFIG.SELO_CURTIDAS) { var autor = achar('Contas', 'email', c.autorEmail); if (autor && !seloDe(autor)) { atualizar('Contas', autor, { selo: 'verificado:curtidas:' + Date.now() }); try { enviarParabensSelo(autor, 'curtidas', c); } catch (e) { console.error(e); } } }
@@ -417,7 +460,7 @@ var ACOES_CONTEUDO = {
   apagarNuvem: function (r) {
     var conta = contaDoToken(r.token).conta, ch = chaveNuvem(r.chave);
     var ex = linhas('Nuvem').filter(function (x) { return x.email === conta.email && x.chave === ch; })[0];
-    if (ex) { aba('Nuvem').deleteRow(ex._linha); apagarBlob('n:' + conta.id + ':' + ch); }
+    if (ex) { apagarLinha('Nuvem', ex); apagarBlob('n:' + conta.id + ':' + ch); }
     return {};
   },
 };
@@ -432,7 +475,7 @@ TABELAS.Presenca = ['id', 'quando', 'jogo'];
 var MAX_AMIGOS = 200, MAX_PEDIDOS = 50, ONLINE_MS = 3 * 60000;
 function cid(id) { return 'c' + String(id); }
 function codigoAmigo(id) { return String(id).slice(0, 8).toUpperCase(); }
-function mapaPresenca() { var m = {}; linhas('Presenca').forEach(function (p) { m[String(p.id)] = p; }); return m; }
+function mapaPresenca() { var m = {}; linhas('Presenca').forEach(function (p) { var k = String(p.id); if (!m[k] || Number(p.quando) > Number(m[k].quando)) m[k] = p; }); return m; }
 function cartaoConta(c, pres) {
   var p = pres[cid(c.id)], on = !!(p && Date.now() - Number(p.quando) < ONLINE_MS);
   return { id: String(c.id), nome: c.nome, foto: String(c.foto || ''), selo: seloDe(c), codigo: codigoAmigo(c.id), desde: Number(c.criadoEm), online: on, vistoEm: p ? Number(p.quando) : 0, jogo: on ? String(p.jogo || '') : '' };
@@ -480,13 +523,13 @@ var ACOES_AMIGOS = {
   responderAmizade: function (r) {
     var eu = String(contaDoToken(r.token).conta.id), ex = amizadeEntre(eu, String(r.id || ''));
     if (!ex || ex.estado !== 'pendente' || ex.para !== cid(eu)) throw erro('Esse pedido não existe mais.');
-    if (r.aceitar) atualizar('Amizades', ex, { estado: 'aceita', atualizadoEm: Date.now() }); else aba('Amizades').deleteRow(ex._linha);
+    if (r.aceitar) atualizar('Amizades', ex, { estado: 'aceita', atualizadoEm: Date.now() }); else apagarLinha('Amizades', ex);
     return { estado: r.aceitar ? 'aceita' : '' };
   },
   // desfaz a amizade ou cancela um pedido enviado
   removerAmizade: function (r) {
     var eu = String(contaDoToken(r.token).conta.id), ex = amizadeEntre(eu, String(r.id || ''));
-    if (ex) aba('Amizades').deleteRow(ex._linha);
+    if (ex) apagarLinha('Amizades', ex);
     return {};
   },
   // todos os perfis (contas verificadas), quem está on-line primeiro; de 30 em 30
@@ -520,13 +563,18 @@ var ACOES_AMIGOS = {
     return { meuCodigo: codigoAmigo(conta.id), amigos: amigos, recebidos: recebidos, enviados: enviados };
   },
   // "estou on-line" (e em qual jogo); devolve quantos pedidos de amizade estão esperando
+  // fica fora da fila: cada pessoa só mexe na própria linha da aba Presenca (e nada apaga linhas dela)
   presenca: function (r) {
-    var conta = contaDoToken(r.token).conta, id = cid(conta.id), p = achar('Presenca', 'id', id), jogo = limparTexto(r.jogo, 60);
+    var conta = contaDoToken(r.token).conta, id = cid(conta.id), p = mapaPresenca()[id], jogo = limparTexto(r.jogo, 60);
     if (p) atualizar('Presenca', p, { quando: Date.now(), jogo: jogo }); else inserir('Presenca', { id: id, quando: Date.now(), jogo: jogo });
     return { pedidos: linhas('Amizades').filter(function (x) { return x.para === id && x.estado === 'pendente'; }).length };
   },
 };
 for (var acaoAmigo in ACOES_AMIGOS) ACOES[acaoAmigo] = ACOES_AMIGOS[acaoAmigo];
+
+// pedidos que só leem (ou só mexem na própria presença): não entram na fila e não esperam quem está salvando.
+// Quem muda a planilha (publicar, salvar na nuvem, curtir, amizades, contas) continua na fila, um de cada vez.
+var SEM_FILA = { listarConteudo: 1, baixarConteudo: 1, meusConteudos: 1, perfil: 1, listarNuvem: 1, listarPerfis: 1, listarAmizades: 1, buscarAmigos: 1, eu: 1, presenca: 1, verPerfil: 1, midiaPerfil: 1 };
 
 /* ---------------------------- só para o criador ---------------------------- */
 // o criador pode tirar uma foto imprópria (a conta volta a mostrar a inicial do nome)
@@ -550,7 +598,7 @@ ACOES.darSelo = function (r) {
 };
 
 function encerrarSessoes(email, exceto) {
-  var n = 0; linhas('Sessoes').forEach(function (s) { if (s.email === email && s.hashToken !== exceto && (s.ativa === true || String(s.ativa) === 'TRUE')) { atualizar('Sessoes', s, { ativa: false }); n++; } });
+  var n = 0; linhas('Sessoes').forEach(function (s) { if (s.email === email && s.hashToken !== exceto && (s.ativa === true || String(s.ativa) === 'TRUE')) { encerrarSessao(s); n++; } });
   return n;
 }
 
@@ -849,17 +897,31 @@ function avisarEmpresaNovaConta(c, d) {
 
 /* ---------------------------- manutenção ---------------------------- */
 // Rode uma vez pelo editor para criar a planilha e autorizar o envio de e-mails.
+// Também liga a limpeza diária (sessões e códigos vencidos), para as abas não crescerem para sempre.
 function configurar() {
   Object.keys(TABELAS).forEach(aba); pimenta();
+  var temLimpeza = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'limparVencidos'; });
+  if (!temLimpeza) ScriptApp.newTrigger('limparVencidos').timeBased().everyDays(1).atHour(4).create();
+  limparVencidos();
   Logger.log('Pronto! Planilha: ' + planilha().getUrl());
   Logger.log('E-mails que ainda dá para mandar hoje: ' + MailApp.getRemainingDailyQuota());
 }
 // Opcional: agende (Acionadores → por dia) para apagar códigos e sessões vencidos.
+// Reescreve a aba de uma vez só (apagar linha por linha demorava minutos com muitas sessões).
 function limparVencidos() {
-  ['Codigos', 'Sessoes'].forEach(function (nome) {
-    var sh = aba(nome), l = linhas(nome);
-    for (var i = l.length - 1; i >= 0; i--) if (Date.now() > Number(l[i].expira) + 86400000) sh.deleteRow(l[i]._linha);
-  });
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(60000)) return;
+  try {
+    novoPedido();
+    ['Codigos', 'Sessoes'].forEach(function (nome) {
+      var sh = aba(nome), cab = TABELAS[nome], n = sh.getLastRow(); if (n < 2) return;
+      var v = sh.getRange(2, 1, n - 1, cab.length).getValues(), ie = cab.indexOf('expira');
+      var fica = v.filter(function (x) { return !(Date.now() > Number(x[ie]) + 86400000); });
+      if (fica.length === v.length) return;
+      sh.getRange(2, 1, n - 1, cab.length).clearContent();
+      if (fica.length) sh.getRange(2, 1, fica.length, cab.length).setValues(fica);
+      esquecer(nome);
+    });
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------------------------- perfis personalizáveis ----------------------------

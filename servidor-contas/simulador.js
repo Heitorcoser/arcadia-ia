@@ -34,10 +34,13 @@ const fakeSheet = nome => {
 };
 const ss = { getId: () => 'simulada', getUrl: () => 'memória', getSheetByName: n => abas[n] ? fakeSheet(n) : null, insertSheet: n => { abas[n] = []; return fakeSheet(n); }, getSheets: () => Object.keys(abas), deleteSheet() {} };
 let enviados = 0;
+const memoria = new Map(); // CacheService simulado
 const ctx = {
   console, JSON, Date, Math, Object, String, Number, parseInt, Error,
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ texto: t }) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
+  CacheService: { getScriptCache: () => ({ get: k => memoria.has(k) && memoria.get(k).ate > Date.now() ? memoria.get(k).v : null, put: (k, v, s = 600) => { memoria.set(k, { v: String(v), ate: Date.now() + s * 1000 }); }, remove: k => { memoria.delete(k); } }) },
+  ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }) }) }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { openById: () => ss, create: () => ss },
   Utilities: {

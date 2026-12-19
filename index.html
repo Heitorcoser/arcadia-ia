@@ -354,7 +354,7 @@
 /* Versão e cache: o app (Android/Windows) e o navegador guardam arquivos antigos por um tempo.
    Aqui o site pergunta ao servidor (sem cache) qual é a versão atual, recarrega se esta página
    estiver velha e carrega jogos.js/conta.js com ?v=versão, para nunca usar um arquivo antigo. */
-const VERSAO_HTML = "1.44.4";
+const VERSAO_HTML = "1.45.0";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
@@ -734,7 +734,9 @@ window.ARCADIA_INICIAR = () => {
   // jogos publicados por quem tem conta: ficam no servidor e aparecem para todo mundo
   async function carregarOnline() {
     const C = Conta(); if (!C || !C.servidorLigado()) return;
-    try { online = (await C.api("listarConteudo", { tipo: "jogo" })).conteudos || []; renderGradeP(); } catch (e) {}
+    // mostra na hora a última lista guardada no aparelho e troca pela nova quando o servidor responder
+    const usar = j => { online = j.conteudos || []; renderGradeP(); };
+    try { if (C.apiRapida) await C.apiRapida("listarConteudo", { tipo: "jogo" }, usar); else usar(await C.api("listarConteudo", { tipo: "jogo" })); } catch (e) {}
   }
   addEventListener("arcadia-publicacoes", carregarOnline);
   const achaP = chave => jogosP().find(j => j.chave === chave);
@@ -797,7 +799,8 @@ window.ARCADIA_INICIAR = () => {
     const C = Conta(); const g = $("#grade-m"); if (!g) return;
     if (!C || !C.servidorLigado()) { g.innerHTML = '<div class="empty">O Marketplace liga junto com o sistema de contas.</div>'; return; }
     g.innerHTML = '<div class="empty">Carregando…</div>';
-    try { mercado = (await C.api("listarConteudo", { tipo: mTipo })).conteudos || []; renderMercado(); } catch (e) { g.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    const tipo = mTipo, usar = j => { if (tipo !== mTipo) return; mercado = j.conteudos || []; renderMercado(); };
+    try { if (C.apiRapida) await C.apiRapida("listarConteudo", { tipo }, usar); else usar(await C.api("listarConteudo", { tipo })); } catch (e) { if (tipo === mTipo) g.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   }
   function renderMercado() {
     const g = $("#grade-m"), q = busca.trim().toLowerCase(), [ic, verbo] = MK[mTipo];
@@ -849,7 +852,8 @@ window.ARCADIA_INICIAR = () => {
     try {
       const r = await C.api("lerNuvem", { chave: "plataforma" });
       if (r.valor) { juntar(JSON.parse(r.valor)); gravar(LS_AV, avaliacoes, true); gravar(LS_ST, stats, true); renderTudo(); }
-      await C.api("salvarNuvem", { chave: "plataforma", valor: JSON.stringify({ avaliacoes, stats }) });
+      // só manda de volta se este aparelho tinha algo que a nuvem não tinha (salvar ocupa a fila do servidor)
+      const novo = JSON.stringify({ avaliacoes, stats }); if (novo !== r.valor) await C.api("salvarNuvem", { chave: "plataforma", valor: novo });
     } catch (e) {} finally { sincronizando = false; }
   }
   function agendarNuvem() { const C = Conta(); if (!C || !C.logado()) return; clearTimeout(timerNuvem); timerNuvem = setTimeout(() => C.api("salvarNuvem", { chave: "plataforma", valor: JSON.stringify({ avaliacoes, stats }) }).catch(() => {}), 4000); }
@@ -899,6 +903,6 @@ window.ARCADIA_INICIAR = () => {
 })();
 </script>
 <script src="moderacao.js" defer></script>
-<script src="perfil.js?v=1.44.4" defer></script>
+<script src="perfil.js?v=1.45.0" defer></script>
 </body>
 </html>

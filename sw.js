@@ -5,6 +5,7 @@
    - Imagens, fontes e bibliotecas (three.js, PeerJS, CodeMirror): usa a cópia
      na hora e atualiza por trás.
    - O servidor de contas (Google) e as salas online nunca passam por aqui.
+     (A cópia das listas do online, "arcadia-dados-v1", é do conta.js: não é apagada aqui.)
    ========================================================================= */
 'use strict';
 const VERSAO = 'arcadia-v1';
@@ -15,7 +16,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => Promise.all(BASE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'arcadia-dados-v1').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // guarda sem o "?v=..." para a cópia offline servir qualquer versão pedida
 const chave = req => { const u = new URL(req.url); u.searchParams.delete('v'); u.searchParams.delete('app'); u.searchParams.delete('x'); return u.href; };
