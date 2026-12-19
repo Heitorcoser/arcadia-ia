@@ -391,7 +391,7 @@
       corpoH = `<input id="d-busca" class="d-busca" placeholder="🔎 Procurar nas suas descobertas…"><div id="d-lista">${lista.length ? lista.map(d => `<div class="reacao" data-nome="${html((d.n + ' ' + d.eq).toLowerCase())}"><b>${html(d.n)}</b><br><code>${html(d.eq)}</code></div>`).join('') : '<p class="muted">Nenhuma ainda. Toda reação nova que acontecer na caixa entra aqui para sempre.</p>'}</div>`;
     }
     abrir(`<h2 class="titulo">🏆 Desafios e descobertas</h2>
-      <div class="painel-t"><div class="titulo-atual">${t[1]}</div><div class="muted" style="font-size:12px">${px2 ? `Faltam ${px2[0] - n} descobertas para ${px2[1]}` : 'Você chegou ao topo!'}</div></div>
+      <div class="painel-t"><div class="titulo-atual">${t[1]}</div><div class="muted" style="font-size:12px">${px2 ? (px2[0] - n === 1 ? `Falta 1 descoberta para ${px2[1]}` : `Faltam ${px2[0] - n} descobertas para ${px2[1]}`) : 'Você chegou ao topo!'}</div></div>
       <div class="grade2" style="margin:8px 0"><div class="cartao"><h4>✨ Descobertas</h4><b style="font-size:20px">${n}</b> <span class="muted">de mais de ${TOTAL_REACOES.toLocaleString('pt-BR')} reações</span>${barra(n, TOTAL_REACOES, 'linear-gradient(90deg,#14b8a6,#60a5fa)')}</div>
       <div class="cartao"><h4>🏆 Desafios</h4><b style="font-size:20px">${nf}</b> <span class="muted">de ${DESAFIOS.length}</span>${barra(nf, DESAFIOS.length, 'linear-gradient(90deg,#f59e0b,#fde68a)')}</div></div>
       <div class="abas-m"><button data-dab="desafios" class="${aba === 'desafios' ? 'on' : ''}">🏆 Desafios</button><button data-dab="desc" class="${aba !== 'desafios' ? 'on' : ''}">✨ Descobertas (${n})</button></div>${corpoH}`);
