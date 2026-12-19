@@ -232,6 +232,150 @@
   const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
   Object.assign(ASN, { BABEL, FENGARI, PYODIDE });
 
+  // Jogos feitos no Claude usam `await claude.use('room')` para o multiplayer automático
+  // ("quem abre a página aparece no mesmo mundo"). Essa função só existe dentro do Claude;
+  // na Arcádia o jogo caía em "Modo solo". Esta versão faz o mesmo com PeerJS: todo mundo
+  // que abre o mesmo jogo cai na mesma sala pública (o primeiro vira anfitrião e repassa
+  // as presenças; se ele sair, outro assume). Roda dentro do iframe do jogo: não usa nada
+  // de fora desta função, porque ela vai para o jogo como texto.
+  function salaDoClaude(chave) {
+    if (window.claude && typeof window.claude.use === 'function') return;
+    var PEERJS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', MAX_SALAS = 12, CAP = 16, SEM_SINAL = 8000;
+    function hash(t) { var a = 0x811c9dc5, b = 0x1234567; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ c, 2246822519) >>> 0; } return a.toString(36) + b.toString(36); }
+    function carregar() {
+      if (window.Peer) return Promise.resolve();
+      return new Promise(function (ok, erro) { var s = document.createElement('script'); s.src = PEERJS; s.onload = function () { ok(); }; s.onerror = function () { erro(new Error('Sem internet para o multiplayer')); }; document.head.appendChild(s); });
+    }
+    function copiar(v) { try { var t = JSON.stringify(v === undefined ? null : v); return t && t.length <= 8000 ? JSON.parse(t) : null; } catch (e) { return null; } }
+    var salas = {};
+    function criarSala(nome) {
+      var prefixo = 'arcadia-claude-v1-' + hash(chave + '|' + nome) + '-';
+      var ouvintes = [], ouvErro = [], peer = null, conn = null, souHost = false, ligado = false, fechado = false;
+      var geracao = 0, timer = null, timerHb = null, sujo = false, ultHost = 0, minha = null;
+      var outros = new Map(); // id → { presence, ult, c }
+      function eu() { return peer && peer.id ? peer.id : 'eu'; }
+      function lista() {
+        var l = [{ peer: eu(), sameTab: true, self: true, presence: minha }];
+        outros.forEach(function (v, k) { l.push({ peer: k, sameTab: false, self: false, presence: v.presence }); });
+        return l;
+      }
+      function avisar() { var ch = { peers: lista() }; ouvintes.slice().forEach(function (f) { try { f(ch); } catch (e) { console.error(e); } }); }
+      function erro(e) { ouvErro.slice().forEach(function (f) { try { f(e); } catch (x) { console.error(x); } }); }
+      function enviar(c, m) { if (c && c.open) try { c.send(m); } catch (e) {} }
+      function pacote() { var l = [[eu(), minha]]; outros.forEach(function (v, k) { l.push([k, v.presence]); }); return { t: 'l', l: l }; }
+      function todos(m) { outros.forEach(function (v) { enviar(v.c, m); }); }
+      function limpar() {
+        clearInterval(timer); clearInterval(timerHb); timer = timerHb = null;
+        var c = conn, p = peer; conn = null; peer = null;
+        try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {}
+        var tinha = outros.size; outros.clear(); souHost = false; ligado = false;
+        if (tinha) avisar();
+      }
+      function procurar(n) {
+        if (fechado) return;
+        var g = ++geracao;
+        if (n > MAX_SALAS) { erro(new Error('Salas cheias')); setTimeout(function () { if (g === geracao) procurar(1); }, 8000); return; }
+        var p, resolvido = false;
+        try { p = new Peer(prefixo + n, { debug: 0 }); } catch (e) { erro(e); return; }
+        p.on('open', function () { if (resolvido || g !== geracao) return; resolvido = true; virarHost(p); });
+        p.on('error', function (e) {
+          if (resolvido) return; resolvido = true; try { p.destroy(); } catch (x) {}
+          if (g !== geracao) return;
+          if (e.type === 'unavailable-id') entrar(n);
+          else { erro(e); setTimeout(function () { if (g === geracao) procurar(1); }, 8000); }
+        });
+      }
+      var reconectando = false;
+      function reconectar() {
+        if (fechado || reconectando) return; reconectando = true; geracao++; limpar();
+        setTimeout(function () { reconectando = false; procurar(1); }, 300 + Math.random() * 1500); // evita que todos tentem virar anfitrião juntos
+      }
+      function virarHost(p) {
+        peer = p; souHost = true; ligado = true; avisar();
+        p.on('connection', function (c) {
+          c.on('data', function (d) {
+            if (!d || typeof d !== 'object') return;
+            var o = outros.get(c.peer);
+            if (d.t === 'oi') {
+              if (!o && outros.size + 1 >= CAP) { enviar(c, { t: 'cheio' }); setTimeout(function () { try { c.close(); } catch (e) {} }, 500); return; }
+              if (!o) { o = { presence: null, ult: Date.now(), c: c }; outros.set(c.peer, o); }
+              o.c = c; o.ult = Date.now(); enviar(c, pacote()); sujo = true; avisar(); return;
+            }
+            if (!o || o.c !== c) return;
+            o.ult = Date.now();
+            if (d.t === 'p') { o.presence = copiar(d.d); sujo = true; avisar(); }
+          });
+          var saiu = function () { var o = outros.get(c.peer); if (o && o.c === c) { outros.delete(c.peer); sujo = true; avisar(); } };
+          c.on('close', saiu); c.on('error', saiu);
+        });
+        p.on('disconnected', function () { try { p.reconnect(); } catch (e) {} }); // perdeu só o servidor de sinalização: as conexões continuam
+        p.on('error', function (e) { if (e && e.type === 'unavailable-id') reconectar(); }); // outro pegou o endereço enquanto estávamos fora
+        timer = setInterval(function () { if (sujo && outros.size) { sujo = false; todos(pacote()); } }, 100);
+        timerHb = setInterval(function () {
+          var agora = Date.now(), mudou = false;
+          outros.forEach(function (o, k) { if (agora - o.ult > SEM_SINAL) { try { o.c.close(); } catch (e) {} outros.delete(k); mudou = true; } });
+          if (mudou) avisar();
+          if (outros.size) todos(pacote());
+        }, 1000);
+      }
+      function entrar(n) {
+        var g = geracao, entrou = false;
+        var p = new Peer({ debug: 0 }); peer = p;
+        var desistir = function (prox) { if (g !== geracao) return; geracao++; try { p.destroy(); } catch (e) {} peer = null; conn = null; procurar(prox); };
+        var limite = setTimeout(function () { if (!entrou) desistir(n + 1); }, 9000); // anfitrião não responde: tenta a próxima sala
+        p.on('open', function () {
+          if (g !== geracao) return;
+          var c = p.connect(prefixo + n, { reliable: true }); conn = c;
+          c.on('open', function () { enviar(c, { t: 'oi' }); if (minha !== null) enviar(c, { t: 'p', d: minha }); });
+          c.on('data', function (d) {
+            if (!d || typeof d !== 'object' || conn !== c) return;
+            ultHost = Date.now();
+            if (d.t === 'cheio') { clearTimeout(limite); desistir(n + 1); return; }
+            if (d.t !== 'l' || !Array.isArray(d.l)) return;
+            if (!entrou) {
+              entrou = true; ligado = true; clearTimeout(limite);
+              timerHb = setInterval(function () { if (conn !== c) return; if (Date.now() - ultHost > SEM_SINAL) reconectar(); else enviar(c, { t: 'hb' }); }, 1000);
+            }
+            var vistos = {};
+            d.l.forEach(function (x) { if (!Array.isArray(x) || typeof x[0] !== 'string' || x[0] === p.id) return; vistos[x[0]] = 1; var o = outros.get(x[0]); if (!o) outros.set(x[0], o = { presence: null, ult: 0, c: null }); o.presence = x[1]; o.ult = Date.now(); });
+            outros.forEach(function (o, k) { if (!vistos[k]) outros.delete(k); });
+            avisar();
+          });
+          c.on('close', function () { if (conn !== c) return; if (entrou) reconectar(); else { clearTimeout(limite); desistir(n); } });
+          c.on('error', function () { if (conn === c && !entrou) { clearTimeout(limite); desistir(n); } });
+        });
+        p.on('error', function (e) {
+          if (peer !== p) return;
+          if (!entrou) { clearTimeout(limite); desistir(e.type === 'peer-unavailable' ? 1 : n); } // anfitrião sumiu: tenta assumir a sala
+          else if (e.type === 'peer-unavailable') reconectar();
+        });
+      }
+      var sala = {
+        onPeers: function (f, fe) {
+          if (typeof f === 'function') { ouvintes.push(f); setTimeout(function () { if (ouvintes.indexOf(f) >= 0) try { f({ peers: lista() }); } catch (e) { console.error(e); } }, 0); }
+          if (typeof fe === 'function') ouvErro.push(fe);
+          return function () { var i = ouvintes.indexOf(f); if (i >= 0) ouvintes.splice(i, 1); i = ouvErro.indexOf(fe); if (i >= 0) ouvErro.splice(i, 1); };
+        },
+        presence: function (v) {
+          minha = copiar(v);
+          if (souHost) sujo = true; else enviar(conn, { t: 'p', d: minha });
+          return Promise.resolve();
+        },
+        peers: function () { return lista(); },
+        connected: function () { return ligado; },
+        leave: function () { fechado = true; geracao++; limpar(); delete salas[nome]; },
+      };
+      addEventListener('pagehide', function () { fechado = true; geracao++; limpar(); });
+      procurar(1);
+      return sala;
+    }
+    window.claude = window.claude || {};
+    window.claude.use = function (nome) {
+      if (nome !== 'room') return Promise.reject(new Error('claude.use("' + nome + '") não existe na Arcádia'));
+      return carregar().then(function () { return salas[nome] || (salas[nome] = criarSala(nome)); });
+    };
+  }
+
   ASN.construirHTML = async function (proj, avisar = () => {}) {
     const arqs = proj.arquivos || {};
     const nomes = Object.keys(arqs);
@@ -303,8 +447,10 @@
   try{Object.defineProperty(window,'localStorage',{value:(function(){var s={};return{getItem:function(k){return k in s?s[k]:null},setItem:function(k,v){s[k]=String(v)},removeItem:function(k){delete s[k]},clear:function(){s={}},key:function(i){return Object.keys(s)[i]||null},get length(){return Object.keys(s).length}}})()})}catch(e){}
 })();<\/script>`;
     const extraFim = (usaLua ? `<script src="${FENGARI}"><\/script>` : '') + (usaPy ? `<script src="${PYODIDE}"><\/script><script>(async function(){try{console.log('🐍 carregando Python (Pyodide)…');var py=await loadPyodide();py.setStdout({batched:function(s){console.log(s)}});py.setStderr({batched:function(s){console.error(s)}});var els=document.querySelectorAll('script[type="text/python"]');for(var i=0;i<els.length;i++){var el=els[i];var code=el.getAttribute('src')?await (await fetch(el.getAttribute('src'))).text():el.textContent;await py.runPythonAsync(code)}}catch(e){console.error(String(e))}})()<\/script>` : '');
-    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + '<meta charset="utf-8">' + shim);
-    else html = shim + html;
+    // multiplayer automático dos jogos feitos no Claude (ver salaDoClaude acima)
+    const sala = /\bclaude\.use\s*\(/.test(html) ? `<script>(${salaDoClaude.toString()})(${JSON.stringify(String(proj.id || proj.nome || 'jogo')).replace(/</g, '\\u003c')});<\/script>` : '';
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + '<meta charset="utf-8">' + shim + sala);
+    else html = shim + sala + html;
     if (extraFim) html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, extraFim + '</body>') : html + extraFim;
     return html;
   };

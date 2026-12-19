@@ -1083,7 +1083,11 @@
         let r; try { r = await pedido(proj.nuvemId || ''); } catch (e) { if (!proj.nuvemId || !/outra pessoa|não existe/.test(e.message)) throw e; r = await pedido(''); } // projeto importado de outra pessoa: vira um novo
         proj.nuvemId = r.conteudo.id; await publicar({ ...meta, capa });
         const link = new URL('jogar.html?nuvem=' + encodeURIComponent(proj.nuvemId), location.href).href;
-        $('#pb-res').innerHTML = `<div style="color:var(--verde);font-weight:600;margin-bottom:8px">✓ No ar para todo mundo! Ele aparece em “Jogos de Players → 🌍 Online” na plataforma, com o seu nome ✓.</div>
+        const mod = r.moderacao || {}, aviso = mod.estado === 'verificando'
+          ? `<div style="color:var(--amarelo,#fbbf24);font-weight:600;margin-bottom:8px">🛡️ Enviado! Ele passa por uma verificação automática de imagens e ${mod.visivel ? 'já aparece para todo mundo' : 'aparece para todo mundo em até ~30 min'} em “Jogos de Players → 🌍 Online”.</div>`
+          : mod.estado === 'oculto' ? `<div style="color:#fca5a5;font-weight:600;margin-bottom:8px">Atualizado, mas o jogo continua fora do ar por denúncias.</div>`
+          : `<div style="color:var(--verde);font-weight:600;margin-bottom:8px">✓ No ar para todo mundo! Ele aparece em “Jogos de Players → 🌍 Online” na plataforma, com o seu nome ✓.</div>`;
+        $('#pb-res').innerHTML = `${aviso}
           <div class="campo"><span>Link para qualquer pessoa jogar</span><div class="caixa-link"><input readonly value="${esc(link)}"><button class="btn" id="pb-copiar">Copiar</button></div></div>
           <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="../index.html#players" target="_blank">Ver na plataforma</a>`;
         $('#pb-copiar').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('🔗 Link copiado'); } catch (e) {} };

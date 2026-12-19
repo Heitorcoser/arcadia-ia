@@ -38,6 +38,42 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Zona Quente** | Tiro em primeira pessoa | FPS tático de domínio de pontos | Partidas de até 15 min |
 | **Labirinto Maluco** | Obby | Corrida em labirinto com poderes | Corridas de 4–7 min |
 | **Funil faminto** | Arcade | Crescer engolindo (você é o tornado) | Partidas de 1–3 min |
+| **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
+| **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
+| **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Losters: Perdido
+RPG em pixel art inspirado em Undertale e Deltarune, feito por Heitorcoser (versão de navegador do repositório heitorcoser/losters).
+
+- ❤️ **Batalhas**: LUTAR, AGIR, ITEM ou POUPAR, e desviar com a ALMA
+- 🛤️ **3 rotas**: Pacifista, Neutra e Genocida
+- 🐉 **Dragão parceiro** que evolui e grupo com Kai e Luna
+- 🗺️ **18 fases** em 2 capítulos
+- 👥 **Co-op online** de 1 a 4 jogadores
+
+**Controles:** setas/`WASD` andam · `Z`/`Enter` confirmam · `X`/`Esc` cancelam · no celular, analógico e botões A e B
+
+### Lanterna do Abismo
+Quebra-cabeça calmo para celular, no fundo do mar: você é um peixinho-lanterna e acorda as criaturas que dormem no escuro.
+
+- 🐚 **Conchas-espelho**: um toque gira a concha e muda o caminho da luz; as de coral rosa estão presas
+- 💎 **Cristais**: deixam a luz passar e também a refletem, e ela vira duas
+- 🪼 **Águas-vivas**: pintam a luz de azul, rosa ou verde; cada criatura só acorda com a cor do anel dela
+- 🌊 **24 níveis** em 3 capítulos: Recife raso, Gruta de cristal e Fossa das cores
+- ⭐ Meta de toques para 3 estrelas, botão de voltar e dica
+
+**Controles:** toque (ou clique) numa concha ou cristal para girar · `Z`/`Backspace` voltam · `R` recomeça · `Esc` abre os níveis
+
+### Raio certeiro
+Arcade rápido para celular: você é o raio e desce a tempestade até o chão.
+
+- ⚡ **Carga que acaba**: faíscas amarelas e nuvens de chuva recarregam; pássaros, balões, aviões e drones tiram
+- 🌿 **Galho**: o raio se divide por um instante e pega faíscas de longe
+- 🎯 **Alvos no chão**: lago ×0,5, campo ×1, pedra ×1,5, árvore ×2, torre ×3, para-raios ×5
+- 🌪️ **8 níveis**, de Chuvisco até a Supercélula, onde o tornado vale ×10
+- ⭐ Até 3 estrelas por nível e recorde salvo no aparelho
+
+**Controles:** arraste o dedo (ou o mouse) para guiar · botão ⚡ ou `Espaço` solta o galho · `A`/`D`/setas guiam · `Esc`/`P` pausa
 
 ### Funil faminto
 Arcade rápido para celular, visto de cima: você é o tornado.
@@ -87,6 +123,9 @@ Corrida de carrinho de rolimã em 3D, sem motor: quem empurra é a gravidade.
 ### Laboratório dos Elementos
 Sandbox de química com a tabela periódica inteira, para estudar e testar.
 
+- 🏆 **Versão 2.0**: 41 **desafios** com dica e cena pronta, **caderno de descobertas** que guarda toda reação vista (títulos de Estagiário a Prêmio Nobel), **gráficos HD** (brilho do fogo e do metal em brasa, líquidos com profundidade, sólidos com relevo, clarão nas explosões), **desfazer** (Ctrl+Z), **4 cenas salvas**, materiais recentes e sons novos
+- 🎨 **Corantes** em 7 cores: tingem água, peróxido e detergente sem mudar a química; pasta de dente de elefante colorida e mistura de cores
+
 - ⚗️ **118 elementos** com ficha completa (dados PubChem/NIH); 95 dá para colocar na caixa, nas abas Gases, Líquidos e Sólidos (que mudam com a temperatura)
 - 🔥 Cada célula tem **temperatura**: derrete, ferve e congela nos pontos reais; densidade e condução de calor também são reais
 - 🧪 **Mais de 1.200 reações** (reatividade dos metais, solubilidade, ácido + base, combustão, termite, eletrólise, ligas…) com equação, ΔH e condições, e um **combinador** para testar qualquer par
@@ -103,7 +142,7 @@ Sandbox de química com a tabela periódica inteira, para estudar e testar.
 - 🔬 **Microscópio**: mostra as moléculas de qualquer ponto (formas pela fórmula, cores CPK) e explica o fenômeno com os números da simulação
 - 🫀 **Simulação no organismo**: beba, coma ou inale a amostra e veja quais órgãos seriam afetados, com fontes (ATSDR/CDC, NIH, MSD). Educativo, não é orientação médica · Disque-Intoxicação 0800 722 6001
 
-**Controles:** arraste na caixa para usar a ferramenta · `Espaço` pausa · `Esc` fecha janelas
+**Controles:** arraste na caixa para usar a ferramenta · `Espaço` pausa · `Ctrl+Z` desfaz · `Esc` fecha janelas
 
 ### Gol de Placa
 Futebol arcade 5 contra 5 visto de cima, com 8 times fictícios.
@@ -196,6 +235,8 @@ Noite no Shopping Estrela, com até 30 pessoas ou bots. Cada um recebe um papel 
 Quem tem conta pode **publicar jogos do Studio para todo mundo** (aba Jogos de Players → 🌍 Online, com o selo ✓ de conta verificada), **curtir** jogos da comunidade e ter **projetos do Studio e notas salvos na nuvem**, abrindo em qualquer aparelho. Tudo fica no mesmo servidor do Apps Script (abas Conteudos, Curtidas, Nuvem e Blobs da planilha).
 
 **Amigos:** em *Minha conta → 👥 Amigos* dá para adicionar outras contas pelo nome ou pelo **código de amigo** (8 letras e números), aceitar ou recusar pedidos e ver quem está **on-line e em qual jogo**. Quando chega um pedido, o botão da conta mostra um número. Tudo fica nas abas Amizades e Presenca da planilha.
+
+**Perfis:** toque na foto ou no nome de alguém (em 👥 Amigos, ou no "por …" de um jogo da comunidade) para abrir o perfil. No seu perfil (*Minha conta → 👤 Ver e personalizar meu perfil*) você muda o banner (cores, imagem ou um vídeo curto sem som), a cor de destaque, o fundo, a moldura da foto, a fonte, um efeito no banner, a frase, o "sobre mim", até 8 jogos favoritos e a ordem das seções. Todo perfil tem link próprio (`index.html#perfil=ID`). Banners de imagem e vídeo passam pelo verificador automático antes de aparecer para os outros, e perfis podem ser denunciados (🚩).
 
 O botão **Entrar** da plataforma cria uma conta com verificação por e-mail e, se a pessoa quiser, verificação em duas etapas. Toda entrada na conta gera um aviso detalhado no e-mail do dono. O servidor roda em Google Apps Script na conta da empresa; veja [servidor-contas/LEIAME.md](servidor-contas/LEIAME.md).
 

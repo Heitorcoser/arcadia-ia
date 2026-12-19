@@ -141,6 +141,7 @@ function dissolverExtra(i, x, y, extra) {
 const B_LIQ = 4;
 function latente(M) { if (M.latEq === undefined) { const Lv = M.Lvap || (M.M ? 88 * (M.pe + 273.15) / M.M : 300); M.latEq = Math.min(700, Lv / Math.max(0.5, M.cpv || 2)); } return M.latEq; }
 function ebulicao(i, M) {
+  if (matPrev[i] !== mt[i]) { bfl[i] &= ~B_LIQ; return; } // material acabou de mudar (ex.: eletrólise): não herda a fervura do anterior
   const s = estadoDe(M, T[i]);
   if (s === 1) { bfl[i] |= B_LIQ; return; }
   if (!(bfl[i] & B_LIQ)) return;
@@ -256,7 +257,7 @@ function microbolhas(i, M, t, G) {
   } else { gv[i] *= 0.99; }
   // na superfície: o gás sai (com detergente, vira espuma)
   if (y > 0 && abertaAoAr(i - W)) {
-    if (gv[i] > 0.35 && tensoativo(x, y)) { const v = gv[i]; gv[i] = 0; const k = i - W; mt[k] = id('Espuma'); T[k] = t; flg[k] = (flg[k] & TK) | PO; vida[k] = 120; if (v > 1.5) empilharEspuma(k, Math.round(v) - 1, mt[k], 120, t); }
+    if (gv[i] > 0.35 && tensoativo(x, y)) { const v = gv[i]; gv[i] = 0; const k = i - W; mt[k] = typeof espumaPerto === 'function' ? espumaPerto(i, id('Espuma')) : id('Espuma'); T[k] = t; flg[k] = (flg[k] & TK) | PO; vida[k] = 120; if (v > 1.5) empilharEspuma(k, Math.round(v) - 1, mt[k], 120, t); }
     else { if (gv[i] > 0.2 && rnd() < 0.3) FIS.estouros.push({ x, y, t: performance.now(), r: 0.5 }); gv[i] *= 0.7; }
   }
   // gás demais para a célula: vira uma bolha grande, que empurra o líquido (e o líquido sai pela boca do frasco)
@@ -347,11 +348,24 @@ function empilharEspuma(i, n, esp, vd, t) {
     }
   }
 }
+// gás que nasce no meio de um líquido com detergente: sobe pela coluna (líquido e espuma) e vira n células de espuma
+// em cima dela. É o que faz a pasta de dente de elefante e o vulcão com detergente crescerem e transbordarem.
+function espumaSobe(i, n, t, tinta) {
+  const W = L.W, esp = tinta && typeof espumaTingida === 'function' ? espumaTingida(id('Espuma'), tinta) : id('Espuma'); let k = i;
+  for (let q = 0; q < L.H && k >= 0 && mt[k] !== 0; q++) {
+    const M = MATS[mt[k]]; if (!M.espuma && estadoDe(M, T[k]) === 0 && !(bfl[k] & 1)) return; // bateu num sólido: a espuma não passa (líquido, vapor e bolhas deixam)
+    k -= W;
+  }
+  if (k < 0 || mt[k] !== 0) return;
+  const tf = Math.min(t, 95); // a espuma sai quente, mas não acima da fervura
+  mt[k] = esp; T[k] = tf; flg[k] = (flg[k] & TK) | PO; vida[k] = 160;
+  if (n > 1) empilharEspuma(k, n - 1, esp, 160, tf);
+}
 function estourar(i, x, y, g, surf, sobEspuma) {
   if (surf > 0 || sobEspuma) {
     // a película de detergente segura a bolha: vira espuma (dura mais com mais detergente)
     const h = MATS[g].simb === 'H';
-    const vol = gv[i], esp = id(h ? 'EspumaH2' : 'Espuma'), vd = Math.min(250, 40 + surf * 12), t = T[i];
+    const vol = gv[i], esp = typeof espumaPerto === 'function' ? espumaPerto(i, id(h ? 'EspumaH2' : 'Espuma')) : id(h ? 'EspumaH2' : 'Espuma'), vd = Math.min(250, 40 + surf * 12), t = T[i];
     limparCelula(i); mt[i] = esp; T[i] = t; flg[i] = (flg[i] & TK) | PO; vida[i] = vd;
     if (vol > 1.5) empilharEspuma(i, Math.round(vol) - 1, esp, vd, t); // cada volume de gás vira uma célula de espuma (a espuma cresce e transborda)
     fenomeno('espuma', 'Espuma: o detergente segura as bolhas', 'bolha + tensoativo → película estável', 'Cada molécula de detergente tem uma ponta que gosta de água e uma cauda que foge dela. As caudas se viram para dentro da bolha e a película de água fica presa entre duas camadas de detergente, que não deixam ela afinar e romper. Sem detergente a bolha estoura na hora.');

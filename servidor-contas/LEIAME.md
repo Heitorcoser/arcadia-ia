@@ -75,3 +75,21 @@ localStorage.setItem('arcadia.contasUrl', 'http://127.0.0.1:8790')
 ```
 
 Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl')`.
+
+## Segurança dos jogos da comunidade
+
+- **Regras de texto ao publicar:** nome, descrição e links passam por uma lista de sites adultos e de gore e de palavras explícitas. Se bater, a publicação é recusada na hora. Termos de abuso infantil também mandam um aviso para o criador.
+- **Limite:** contas sem selo publicam até 5 jogos (`CONFIG.LIMITE_JOGOS`). Verificados e criador: sem limite.
+- **Verificador automático de imagens** (nudez e gore): veja `verificador/LEIAME.md`. Precisa da propriedade `VERIFICADOR_CHAVE`. Enquanto verifica, o jogo novo fica escondido (contas com selo: visível).
+- **Denúncias:** botão 🚩 Denunciar no jogo aberto. Com 3 denúncias de contas diferentes (ou 1 de abuso infantil) o jogo sai do ar sozinho e o criador recebe um e-mail, só com nomes.
+- **Painel 🛡️ Moderação** (só para o criador, no canto do site): liberar, esconder ou apagar. Mostra só nomes e contagens, nunca imagens.
+- Abas novas na planilha: `Moderacao` e `Denuncias`.
+
+## Perfis personalizáveis
+
+- Qualquer pessoa abre o perfil de outra conta (`verPerfil`); só o dono muda o dele (`salvarPerfil`). O banner vem num pedido separado (`midiaPerfil`), para o perfil abrir rápido.
+- **Textos** (frase e "sobre mim") passam pelas mesmas regras dos jogos.
+- **Banner de imagem ou vídeo:** vai para o verificador automático (nudez e gore; no vídeo e no GIF ele olha vários quadros). Enquanto verifica, os visitantes veem o banner antigo. Contas com selo: o novo aparece na hora e sai se for bloqueado. Criador ou sem `VERIFICADOR_CHAVE`: aparece direto.
+- **Tamanhos:** imagem até ~500 KB (o site já reduz), vídeo ou GIF até ~1,4 MB (contas com selo: ~4,5 MB). O site regrava o vídeo em 960 × 320, sem som, com até 10 s.
+- **Denúncias de perfil:** 3 contas diferentes (ou 1 de abuso infantil) escondem a personalização para os visitantes. Aparece no painel 🛡️ Moderação com "Liberar", "Esconder" e "Apagar" (volta ao perfil padrão).
+- Aba nova na planilha: `Perfis`.
