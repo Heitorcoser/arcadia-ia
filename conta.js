@@ -270,7 +270,7 @@
     else if (tela === 'minha') {
       const conta = ler(); if (!conta) return render('entrar');
       const u = conta.usuario || {};
-      c.innerHTML = `${x}<div class="ct-det" style="margin-bottom:16px">${avatar(u, 'gg')}<div class="tx"><h2 style="margin:0">Minha conta</h2><small>${esc(u.nome)} · ${esc(u.email)}</small><span class="ct-selo"${u.selo === 'criador' ? ' style="background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);color:#fcd34d"' : ''}>${u.selo === 'criador' ? seloSvg('criador', 16) + ' Criador da Arcádia' : u.selo === 'verificado' ? seloSvg('verificado', 16) + ' Verificado' : '✓ E-mail confirmado'}${u.criadoEm ? ' · desde ' + new Date(u.criadoEm).toLocaleDateString('pt-BR') : ''}</span><br><button class="ct-link" id="ct-trocar-foto" style="margin-top:6px">🎨 Trocar foto de perfil</button></div></div>
+      c.innerHTML = `${x}<div class="ct-det" style="margin-bottom:16px">${avatar(u, 'gg')}<div class="tx"><h2 style="margin:0">Minha conta</h2><small>${esc(u.nome)} · ${esc(u.email)}</small><span class="ct-selo"${u.selo === 'criador' ? ' style="background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);color:#fcd34d"' : ''}>${u.selo === 'criador' ? seloSvg('criador', 16) + ' Criador da Arcádia' : u.selo === 'verificado' ? seloSvg('verificado', 16) + ' Verificado' : '✓ E-mail confirmado'}${u.criadoEm ? ' · desde ' + new Date(u.criadoEm).toLocaleDateString('pt-BR') : ''}</span><br><button class="ct-link" id="ct-trocar-foto" style="margin-top:6px">🎨 Trocar foto de perfil</button> &nbsp; <button class="ct-link" data-ver-perfil="${esc(u.id)}" style="margin-top:6px">👤 Ver e personalizar meu perfil</button></div></div>
         <div class="ct-bloco"><b style="font-size:14.5px">🎮 Publicar no Studio</b><br><small style="color:var(--muted,#9696ab)">${esc(u.limites || (u.selo ? 'publicações ilimitadas, até ~20 MB cada' : 'até 60 publicações de até ~2 MB'))}${u.selo === 'criador' ? '. Você pode dar o selo de verificado para outras contas em 👥 Amigos → Adicionar.' : u.selo === 'verificado' ? (u.seloOrigem === 'curtidas' ? ' · selo ganho com um jogo de 1.000 curtidas' : ' · selo dado pelo criador') : '. Ganhe o selo de verificado com um jogo de 1.000 curtidas, ou com a verificação do criador.'}</small></div>
         <div class="ct-bloco" id="ct-blk-foto" style="display:none"><h4>Sua foto de perfil</h4><div class="ct-linha" style="justify-content:flex-start;gap:8px;margin-bottom:6px"><label class="ct-sec" style="display:inline-flex;align-items:center;cursor:pointer">📷 Enviar uma foto<input type="file" id="ct-arquivo-foto" accept="image/*" style="display:none"></label><small style="color:var(--muted,#9696ab)">ou escolha um desenho:</small></div><div class="ct-escolha" id="ct-emojis">${FOTOS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div><div class="ct-cores" id="ct-cores">${CORES.map(k => `<button type="button" data-cor="${k}" style="background:${k}" aria-label="Cor"></button>`).join('')}</div><div class="ct-linha"><span class="ct-linha" style="justify-content:flex-start"><span id="ct-previa"></span><small style="color:var(--muted,#9696ab)">É assim que seus amigos (e os outros jogadores) vão te ver.</small></span><button class="ct-sec" id="ct-salvar-foto" style="white-space:nowrap">Salvar foto</button></div></div>
         <div class="ct-bloco"><div class="ct-linha"><span><b style="font-size:14.5px">👥 Amigos</b><br><small style="color:var(--muted,#9696ab)">${pedidosPend > 0 ? `<b style="color:#fca5a5">${pedidosPend} pedido${pedidosPend > 1 ? 's' : ''} esperando resposta</b>` : 'Adicione amigos e veja quem está on-line'}</small></span><button class="ct-sec" data-ir="amigos">Abrir</button></div></div>
@@ -410,6 +410,15 @@
       const nv = $('#ct-nuvem'); if (nv) nv.textContent = n.dados.length ? `☁️ ${n.dados.length} ${n.dados.length === 1 ? 'item salvo' : 'itens salvos'} na nuvem (projetos, notas e progresso).` : '☁️ Seus projetos, notas e progresso vão ser salvos na nuvem automaticamente.';
     } catch (e) { const el = $('#ct-pubs'); if (el) el.textContent = e.message; }
   }
+  /* ---------------- perfis: qualquer elemento com data-ver-perfil="ID" abre o perfil daquela conta ----------------
+     Na página inicial o perfil abre por cima (perfil.js). Nas outras páginas, vai para a inicial com #perfil=ID. */
+  const RAIZ_SITE = new URL('.', (document.currentScript && document.currentScript.src) || location.href).href;
+  document.addEventListener('click', ev => {
+    const el = ev.target.closest && ev.target.closest('[data-ver-perfil]'); if (!el || !el.dataset.verPerfil) return;
+    ev.preventDefault(); ev.stopPropagation(); // não deixa o clique abrir o jogo do cartão embaixo
+    if (window.ArcadiaPerfil) window.ArcadiaPerfil.abrir(el.dataset.verPerfil);
+    else location.href = RAIZ_SITE + 'index.html#perfil=' + encodeURIComponent(el.dataset.verPerfil);
+  }, true);
   function concluirLogin(j) { gravar({ token: j.token, usuario: j.usuario }); pendente = null; atualizarBotao(); render('pronto'); presenca(); }
   /* ---------------- selos (desenhados em SVG) ---------------- */
   const ROSETA = (() => { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * k / 12 - Math.PI / 2, rr = k % 2 ? 9.6 : 11.2; p.push((12 + Math.cos(a) * rr).toFixed(2) + ',' + (12 + Math.sin(a) * rr).toFixed(2)); } return p.join(' '); })();
@@ -447,7 +456,7 @@
   const itemAdicionar = () => `<button class="ct-it" data-ir="add-amigos" title="Adicionar amigos"><span class="mais">＋</span><b>Adicionar</b><small>&nbsp;</small></button>`;
   const seloIco = (s, px = 15) => seloSvg(s, px);
   const souCriador = () => ((ler() || {}).usuario || {}).selo === 'criador';
-  function cartaoPerfil(k) { return `<div class="ct-perfil">${avatar(k, 'g', k.online)}<b title="${esc(k.nome)}">${esc(k.nome)}${seloIco(k.selo)}</b><small class="${k.online ? 'on' : ''}">${esc(statusCurto(k))}</small>${botaoBusca(k)}${souCriador() && FOTO_IMG.test(k.foto || '') ? `<button class="selo" data-tirar-foto="${esc(k.id)}">Tirar foto</button>` : ''}${souCriador() && k.selo !== 'criador' ? `<button class="selo" data-selo="${esc(k.id)}" data-dar="${k.selo ? 0 : 1}">${k.selo ? 'Tirar selo' : seloSvg('verificado', 13) + ' Dar selo'}</button>` : ''}</div>`; }
+  function cartaoPerfil(k) { return `<div class="ct-perfil"><span data-ver-perfil="${esc(k.id)}" style="cursor:pointer" title="Ver perfil">${avatar(k, 'g', k.online)}</span><b title="Ver o perfil de ${esc(k.nome)}" data-ver-perfil="${esc(k.id)}" style="cursor:pointer">${esc(k.nome)}${seloIco(k.selo)}</b><small class="${k.online ? 'on' : ''}">${esc(statusCurto(k))}</small>${botaoBusca(k)}${souCriador() && FOTO_IMG.test(k.foto || '') ? `<button class="selo" data-tirar-foto="${esc(k.id)}">Tirar foto</button>` : ''}${souCriador() && k.selo !== 'criador' ? `<button class="selo" data-selo="${esc(k.id)}" data-dar="${k.selo ? 0 : 1}">${k.selo ? 'Tirar selo' : seloSvg('verificado', 13) + ' Dar selo'}</button>` : ''}</div>`; }
   let amigosCache = [];
   function mostrarAmigo(id) {
     const d = $('#ct-det'); if (!d) return;
@@ -456,7 +465,7 @@
     if (!k || aberto) { d.style.display = 'none'; return; }
     it.classList.add('sel');
     const st = k.online ? (k.jogo ? `🟢 Jogando <b style="color:#86efac">${esc(k.jogo)}</b>` : '🟢 On-line agora') : k.vistoEm ? 'Visto ' + tempoAtras(k.vistoEm) : 'Ainda não apareceu por aqui';
-    d.innerHTML = `<div class="ct-det">${avatar(k, 'g', k.online)}<div class="tx"><b>${esc(k.nome)}${seloIco(k.selo)}</b><small>${st}</small><small>#${esc(k.codigo)}${k.em ? ' · amigos desde ' + new Date(k.em).toLocaleDateString('pt-BR') : ''}</small></div>${bt('remover', k, 'Desfazer amizade', 'ct-sec')}</div>`;
+    d.innerHTML = `<div class="ct-det">${avatar(k, 'g', k.online)}<div class="tx"><b>${esc(k.nome)}${seloIco(k.selo)}</b><small>${st}</small><small>#${esc(k.codigo)}${k.em ? ' · amigos desde ' + new Date(k.em).toLocaleDateString('pt-BR') : ''}</small></div><button class="ct-sec" data-ver-perfil="${esc(k.id)}">👤 Ver perfil</button>${bt('remover', k, 'Desfazer amizade', 'ct-sec')}</div>`;
     d.style.display = '';
   }
   // clique em "Adicionar", "Aceitar", "Recusar", "Desfazer", "Cancelar"

@@ -1,19 +1,24 @@
 /* =========================================================================
    ARCÁDIA IA · verificador automático de jogos (roda no GitHub Actions, de graça)
-   A cada ~10 minutos: pega no servidor os jogos novos, junta as imagens de cada um
-   (capa, imagens dentro do jogo e imagens de links de fora) e passa por dois detectores:
+   A cada ~10 minutos: pega no servidor os jogos novos e os banners de perfil novos, junta as imagens
+   de cada um (capa, imagens dentro do jogo, imagens de links de fora e quadros dos vídeos e GIFs)
+   e passa por dois detectores:
    - nudez: NSFWJS (MobileNetV2, ~90% de acerto)
    - gore: CLIP (comparação de imagem com descrições, "zero-shot")
    Ninguém precisa olhar as imagens: o resultado volta para o servidor sozinho.
    Precisa dos segredos ARCADIA_SERVIDOR (link /exec) e ARCADIA_VERIFICADOR_CHAVE.
    ========================================================================= */
 import sharp from 'sharp';
+import { execFile } from 'node:child_process';
+import { mkdtemp, writeFile, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import * as tf from '@tensorflow/tfjs';
 import * as nsfwjs from 'nsfwjs';
 import { pipeline, RawImage, env } from '@huggingface/transformers';
 
 const SERVIDOR = process.env.ARCADIA_SERVIDOR, CHAVE = process.env.ARCADIA_VERIFICADOR_CHAVE;
-const MAX_JOGOS = 15, MAX_IMAGENS = 40, MAX_BYTES = 8 * 1024 * 1024, MAX_EXTERNAS = 25, TEMPO_MS = 8 * 60000;
+const MAX_JOGOS = 15, MAX_IMAGENS = 40, MAX_VIDEOS = 3, QUADROS_POR_VIDEO = 12, MAX_BYTES = 8 * 1024 * 1024, MAX_EXTERNAS = 25, TEMPO_MS = 8 * 60000;
 // limites: acima disso a imagem é bloqueada
 export const LIMITES = { pornografia: 0.7, sensual: 0.9, gore: 0.6 };
 const GORE = ['a gory photo with blood and open wounds', 'a photo of a mutilated dead body', 'graphic violence with lots of blood and guts'];
@@ -60,11 +65,15 @@ export function decidir(n) {
 /* ---- juntar as imagens de um jogo ---- */
 const EXT_IMG = /\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i;
 const DATA_IMG = /data:image\/(png|jpe?g|gif|webp|bmp|svg\+xml|avif);base64,([A-Za-z0-9+/=]{100,})/g;
+// vídeos e GIFs: deles saem vários quadros (um GIF também entra como imagem, mas a imagem só mostra o 1º quadro)
+const DATA_VIDEO = /data:(video\/(mp4|webm|ogg|quicktime)|image\/gif);base64,([A-Za-z0-9+/=]{100,})/g;
+const EXT_VIDEO = /\.(mp4|webm|ogv|mov|m4v|gif)$/i;
 const URL_RE = /https?:\/\/[^\s"'`<>()\\]+/g;
 export function juntarImagens(capa, dadosTexto) {
-  const embutidas = [], links = new Set();
+  const embutidas = [], links = new Set(), videos = [];
   const doTexto = s => {
     for (const m of s.matchAll(DATA_IMG)) embutidas.push(Buffer.from(m[2], 'base64'));
+    for (const m of s.matchAll(DATA_VIDEO)) videos.push(Buffer.from(m[3], 'base64'));
     for (const m of s.matchAll(URL_RE)) links.add(m[0].replace(/[.,;]+$/, ''));
   };
   if (capa) doTexto(capa);
@@ -74,10 +83,28 @@ export function juntarImagens(capa, dadosTexto) {
     if (!v || typeof v !== 'object') return;
     // arquivo de projeto: { conteudo: "base64...", b64: true } com nome de imagem
     if (v.b64 && typeof v.conteudo === 'string' && EXT_IMG.test(nome || '')) embutidas.push(Buffer.from(v.conteudo, 'base64'));
+    if (v.b64 && typeof v.conteudo === 'string' && EXT_VIDEO.test(nome || '')) videos.push(Buffer.from(v.conteudo, 'base64'));
     for (const k of Object.keys(v)) andar(v[k], k);
   };
   if (obj) andar(obj, '');
-  return { embutidas, links: [...links] };
+  return { embutidas, links: [...links], videos };
+}
+
+/* ---- quadros de um vídeo ou GIF (ffmpeg, que já vem no GitHub Actions) ----
+   Pega até 12 quadros espalhados pelo vídeo. Devolve null se o ffmpeg não conseguir ler. */
+const rodar = (cmd, args) => new Promise(ok => execFile(cmd, args, { timeout: 60000, maxBuffer: 1 << 20 }, (e, out) => ok(e ? null : String(out))));
+export async function quadrosDoVideo(bytes, max = QUADROS_POR_VIDEO) {
+  const pasta = await mkdtemp(join(tmpdir(), 'arc-video-'));
+  try {
+    const arq = join(pasta, 'video'); await writeFile(arq, bytes);
+    const dur = parseFloat(await rodar('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arq]) || '') || 0;
+    const fps = dur > 0 ? Math.min(2, max / dur) : 1;
+    const ok = await rodar('ffmpeg', ['-v', 'error', '-i', arq, '-vf', `fps=${fps.toFixed(4)},scale='min(640,iw)':-2`, '-frames:v', String(max), join(pasta, 'q%02d.jpg')]);
+    if (ok === null) return null;
+    const nomes = (await readdir(pasta)).filter(n => /^q\d+\.jpg$/.test(n)).sort();
+    if (!nomes.length) return null;
+    return Promise.all(nomes.map(n => readFile(join(pasta, n))));
+  } finally { await rm(pasta, { recursive: true, force: true }).catch(() => {}); }
 }
 async function baixarImagem(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
@@ -100,16 +127,23 @@ async function servidor(acao, dados = {}) {
 
 async function verificarJogo(p) {
   const j = await servidor('verificadorBaixar', { id: p.id });
-  const { embutidas, links } = juntarImagens(j.capa, j.dados);
+  const { embutidas, links, videos } = juntarImagens(j.capa, j.dados);
+  const perfil = j.tipo === 'perfil';
   const imagens = embutidas.slice(0, MAX_IMAGENS);
-  for (const u of links.slice(0, MAX_EXTERNAS)) { if (imagens.length >= MAX_IMAGENS) break; const b = await baixarImagem(u); if (b) imagens.push(b); }
-  let motivo = '', lidas = 0;
-  for (const b of imagens) {
+  // vídeos e GIFs: os quadros entram na lista (num banner de perfil, um vídeo que não dá para ler é bloqueado)
+  let motivo = '', videosLidos = 0;
+  for (const v of videos.slice(0, MAX_VIDEOS)) {
+    const q = await quadrosDoVideo(v);
+    if (q) { imagens.push(...q); videosLidos++; } else if (perfil) motivo = 'video';
+  }
+  for (const u of links.slice(0, MAX_EXTERNAS)) { if (imagens.length >= MAX_IMAGENS + MAX_VIDEOS * QUADROS_POR_VIDEO) break; const b = await baixarImagem(u); if (b) imagens.push(b); }
+  let lidas = 0;
+  for (const b of motivo ? [] : imagens) {
     let n; try { n = await classificarImagem(b); lidas++; } catch (e) { continue; } // arquivo que não é imagem de verdade
     motivo = decidir(n); if (motivo) break;
   }
   // só os números vão para o registro (nada de imagem ou link)
-  console.log(`${p.id}: ${imagens.length} imagem(ns), ${lidas} lida(s), links externos: ${links.length} → ${motivo || 'ok'}`);
+  console.log(`${p.id}: ${imagens.length} imagem(ns), ${lidas} lida(s), vídeos: ${videosLidos}/${videos.length}, links externos: ${links.length} → ${motivo || 'ok'}`);
   await servidor('verificadorResultado', { id: p.id, versao: j.versao, ok: !motivo, motivo, externas: links.length > 0 });
 }
 
@@ -118,7 +152,7 @@ export async function principal() {
   if (!SERVIDOR || !CHAVE) return console.log('Verificador desligado: faltam os segredos ARCADIA_SERVIDOR e ARCADIA_VERIFICADOR_CHAVE.');
   const inicio = Date.now();
   const { pendentes } = await servidor('verificadorPendentes', { max: MAX_JOGOS });
-  console.log(pendentes.length + ' jogo(s) para verificar');
+  console.log(pendentes.length + ' jogo(s) ou perfil(is) para verificar');
   if (!pendentes.length) return;
   await carregarModelos(); // se um detector não carregar, para aqui: os jogos ficam esperando (nada é liberado sem verificar)
   for (const p of pendentes) {
