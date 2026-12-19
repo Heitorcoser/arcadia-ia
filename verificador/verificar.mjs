@@ -150,14 +150,19 @@ async function verificarJogo(p) {
 export async function principal() {
   // ainda sem os segredos: não faz nada (e não manda e-mail de erro a cada 10 minutos)
   if (!SERVIDOR || !CHAVE) return console.log('Verificador desligado: faltam os segredos ARCADIA_SERVIDOR e ARCADIA_VERIFICADOR_CHAVE.');
-  const inicio = Date.now();
-  const { pendentes } = await servidor('verificadorPendentes', { max: MAX_JOGOS });
-  console.log(pendentes.length + ' jogo(s) ou perfil(is) para verificar');
-  if (!pendentes.length) return;
-  await carregarModelos(); // se um detector não carregar, para aqui: os jogos ficam esperando (nada é liberado sem verificar)
-  for (const p of pendentes) {
-    if (Date.now() - inicio > TEMPO_MS) break;
-    try { await verificarJogo(p); } catch (e) { console.error(p.id + ': ' + e.message); }
+  const inicio = Date.now(), feitos = new Set();
+  // repete enquanto chega coisa nova (quem publica durante a rodada não espera a próxima), até 5 voltas
+  for (let volta = 0; volta < 5 && Date.now() - inicio < TEMPO_MS; volta++) {
+    const { pendentes } = await servidor('verificadorPendentes', { max: MAX_JOGOS });
+    const novos = pendentes.filter(p => !feitos.has(p.id + '|' + p.versao));
+    console.log(novos.length + ' jogo(s) ou perfil(is) para verificar');
+    if (!novos.length) return;
+    await carregarModelos(); // se um detector não carregar, para aqui: os jogos ficam esperando (nada é liberado sem verificar)
+    for (const p of novos) {
+      if (Date.now() - inicio > TEMPO_MS) return;
+      feitos.add(p.id + '|' + p.versao);
+      try { await verificarJogo(p); } catch (e) { console.error(p.id + ': ' + e.message); }
+    }
   }
 }
 if (import.meta.url === `file://${process.argv[1]}`) principal().catch(e => { console.error(e.message); process.exit(1); });

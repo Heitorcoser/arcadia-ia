@@ -19,6 +19,7 @@ var CONFIG = {
   ACESSOS_GUARDADOS: 15,
   // contas de criador da Arcádia: dão e tiram o selo de verificado; publicam sem limite
   CRIADORES: ['hdcoser@gmail.com'],
+  REPO_GITHUB: 'Heitorcoser/arcadia-ia',  // onde roda o verificador (.github/workflows/verificador.yml)
   SELO_CURTIDAS: 1000,               // um jogo com essa quantidade de curtidas dá o selo de verificado ao autor, sozinho
   LIMITE_PUBLICACOES: 60,            // contas comuns (verificados e criadores: sem limite)
   LIMITE_JOGOS: 5,                   // jogos no ar por conta comum (verificados e criadores: sem limite)
@@ -664,6 +665,36 @@ function avisarCriador(assunto, corpo) { CONFIG.CRIADORES.forEach(function (e) {
 function textoEstado(e, motivo) {
   return { verificando: 'Em verificação automática', bloqueado: 'Bloqueado pela verificação' + (motivo ? ' (' + motivo + ')' : ''), oculto: 'Fora do ar por denúncias', removido: 'Removido' }[e] || '';
 }
+// algo novo espera a verificação: chama o verificador do GitHub na hora (sem esperar o agendamento,
+// que o GitHub atrasa horas) e, se ele estiver parado há muito tempo, avisa o criador
+function pedirVerificacao() {
+  try { chamarVerificador(); } catch (e) { console.error(e); }
+  conferirVerificadorParado();
+}
+// precisa da propriedade GITHUB_TOKEN: token "fine-grained" só deste repositório, com Actions: Read and write.
+// sem o token, nada muda: o verificador roda só no agendamento.
+function chamarVerificador() {
+  var p = PropertiesService.getScriptProperties(), token = p.getProperty('GITHUB_TOKEN');
+  if (!token || !verificadorLigado()) return;
+  var ultimo = Number(p.getProperty('VERIFICADOR_CHAMADO') || 0);
+  if (Date.now() - ultimo < 30000) return; // uma chamada a cada 30 s basta: a rodada pega tudo o que estiver esperando
+  p.setProperty('VERIFICADOR_CHAMADO', String(Date.now()));
+  var resp = UrlFetchApp.fetch('https://api.github.com/repos/' + CONFIG.REPO_GITHUB + '/actions/workflows/verificador.yml/dispatches', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    payload: JSON.stringify({ ref: 'main' })
+  });
+  var cod = resp.getResponseCode();
+  p.setProperty('VERIFICADOR_CHAMADA', cod === 204 ? 'ok' : 'erro ' + cod);
+}
+// rode no editor (Executar) depois de pôr o GITHUB_TOKEN: dá a permissão de "conectar a serviço externo" e testa a chamada
+function testarChamadaVerificador() {
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('GITHUB_TOKEN')) { UrlFetchApp.fetch('https://api.github.com/zen'); return console.log('Permissão dada. Agora ponha o GITHUB_TOKEN nas propriedades do script e rode de novo.'); }
+  p.deleteProperty('VERIFICADOR_CHAMADO');
+  chamarVerificador();
+  console.log(p.getProperty('VERIFICADOR_CHAMADA') === 'ok' ? 'Funcionou: o verificador foi chamado. Veja em Actions no GitHub.' : 'Falhou (' + p.getProperty('VERIFICADOR_CHAMADA') + '). Confira o token: só o repositório arcadia-ia, com Actions: Read and write.');
+}
 // se o verificador parou (ex.: o GitHub pausou o agendamento), avisa o criador no máximo 1 vez a cada 12 h
 function conferirVerificadorParado() {
   var p = PropertiesService.getScriptProperties(), visto = Number(p.getProperty('VERIFICADOR_VISTO') || 0), avisou = Number(p.getProperty('VERIFICADOR_AVISOU') || 0);
@@ -688,7 +719,7 @@ function conferirVerificadorParado() {
     var res = publicar(r), id = res.conteudo.id, x = moderacaoDe(id), versao = String(res.conteudo.atualizadoEm);
     var estado = x && (x.estado === 'oculto') ? 'oculto' : (ehCriador(conta) || !verificadorLigado() ? 'publico' : 'verificando');
     gravarModeracao(id, { estado: estado, motivo: estado === 'oculto' ? x.motivo : '', versao: versao, verificadoEm: ehCriador(conta) ? Date.now() : '' });
-    if (estado === 'verificando') conferirVerificadorParado();
+    if (estado === 'verificando') pedirVerificacao();
     res.moderacao = { estado: estado, texto: textoEstado(estado), visivel: estado === 'publico' || (estado === 'verificando' && !!seloDe(conta)) };
     return res;
   };
@@ -765,7 +796,7 @@ ACOES.filaModeracao = function (r) {
     .map(function (x) { var c = conteudos[String(x.id)]; return { id: String(x.id), nome: c.nome, tipo: c.tipo, autor: c.autorNome, estado: String(x.estado), estadoTexto: textoEstado(String(x.estado), x.motivo) || 'No ar', motivo: String(x.motivo || ''), denuncias: Number(x.denuncias || 0), motivos: porMotivo[String(x.id)] || {}, atualizadoEm: Number(x.atualizadoEm) }; })
     .sort(function (a, b) { var ordem = { oculto: 0, bloqueado: 1, verificando: 2, publico: 3 }; return (ordem[a.estado] || 0) - (ordem[b.estado] || 0) || b.atualizadoEm - a.atualizadoEm; });
   var p = PropertiesService.getScriptProperties();
-  return { fila: fila.slice(0, 200), verificador: { ligado: verificadorLigado(), vistoEm: Number(p.getProperty('VERIFICADOR_VISTO') || 0) } };
+  return { fila: fila.slice(0, 200), verificador: { ligado: verificadorLigado(), vistoEm: Number(p.getProperty('VERIFICADOR_VISTO') || 0), naHora: !!p.getProperty('GITHUB_TOKEN'), chamada: String(p.getProperty('VERIFICADOR_CHAMADA') || '') } };
 };
 ACOES.moderar = function (r) {
   var eu = contaDoToken(r.token).conta; if (!ehCriador(eu)) throw erro('Só o criador da Arcádia pode moderar.');
@@ -1026,7 +1057,7 @@ ACOES.salvarPerfil = function (r) {
         mud.midiaPendente = JSON.stringify(desc); mud.midiaEstado = 'verificando'; pend = desc;
         // conta com selo: o banner novo já aparece (como nos jogos); se o verificador bloquear, ele sai
         if (seloDe(conta)) { if (midia) apagarMidia(id, midia); mud.midia = JSON.stringify(desc); midia = desc; }
-        conferirVerificadorParado();
+        pedirVerificacao();
       }
     }
   }
@@ -1050,7 +1081,7 @@ ACOES.salvarPerfil = function (r) {
   // estado da verificação: "verificando" enquanto banner ou moldura esperam
   if (typeof r.midia === 'string' || typeof r.molduraMidia === 'string') {
     var esperaBanner = typeof r.midia === 'string' ? !!mud.midiaPendente : !!(lp && jsonOu(lp.midiaPendente, null));
-    if (esperaBanner || mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; conferirVerificadorParado(); }
+    if (esperaBanner || mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; pedirVerificacao(); }
     else if (typeof r.midia === 'string' || (lp && String(lp.midiaEstado) === 'verificando')) { mud.midiaEstado = ''; mud.midiaMotivo = ''; }
   }
   if (lp) atualizar('Perfis', lp, mud);
@@ -1247,7 +1278,7 @@ function origemFora(m) { if (!m || !m.origem) return false; var x = moderacaoDe(
     else { mol.p = dm; if (seloDe(conta)) { apagarMoldura(id, mol.a); mol.a = dm; } }
     var p = lp ? limparPerfil(jsonOu(lp.dados, {})) : perfilPadrao(); p.moldura = 'imagem';
     var mud = { dados: JSON.stringify(p), molduraMidia: JSON.stringify(mol), atualizadoEm: Date.now() };
-    if (mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; conferirVerificadorParado(); }
+    if (mol.p) { mud.midiaEstado = 'verificando'; mud.midiaMotivo = ''; pedirVerificacao(); }
     else if (lp && String(lp.midiaEstado) === 'verificando' && !jsonOu(lp.midiaPendente, null)) { mud.midiaEstado = ''; mud.midiaMotivo = ''; }
     if (lp) atualizar('Perfis', lp, mud);
     else { var nova = { id: cid(id), midia: '', midiaPendente: '', midiaEstado: '', midiaMotivo: '', estado: 'publico', motivo: '', denuncias: 0, molduraMidia: '' }; for (var k in mud) nova[k] = mud[k]; inserir('Perfis', nova); }
