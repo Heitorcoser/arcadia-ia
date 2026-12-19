@@ -96,7 +96,7 @@
 .pf-jogo .capa img,.pf-jogo .capa svg{width:100%;height:100%;object-fit:cover;display:block}
 .pf-jogo b{display:block;padding:8px 10px 2px;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-jogo small{display:block;padding:0 10px 9px;color:#a6a2b8;font:12px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pf-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.pf-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .pf-nums div{background:rgba(0,0,0,.3);border-radius:12px;padding:12px;text-align:center}
 .pf-nums b{display:block;font-size:24px;color:var(--pf-cor)} .pf-nums small{color:#a6a2b8;font:12px Inter,sans-serif}
 .pf-vazio{color:#a6a2b8;font:13.5px Inter,sans-serif}
@@ -147,7 +147,7 @@
   .pf-fundo.editando .pf-pag{padding-bottom:64vh}
   .pf-av,.pf-avw{width:96px;height:96px} .pf-av{font-size:38px} .pf-av.emo{font-size:48px}
   .pf-avw{margin-top:-48px} .pf-nome{padding-top:4px;min-width:100%} .pf-pag{--pf-margem:14px}
-  .pf-grade{grid-template-columns:repeat(2,1fr)}
+  .pf-grade{grid-template-columns:repeat(2,1fr)} .pf-nums{grid-template-columns:repeat(2,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.pf-efeito i,.pf-av::before{animation:none!important}}`;
   document.head.appendChild(st);
@@ -283,7 +283,7 @@
       if (!l.length && !d.dono) return '';
       return `<div class="pf-sec"><h3>${SECOES.publicacoes} · ${l.length}</h3>${l.length ? `<div class="pf-grade">${l.map(x => cartaoJogo({ t: 'c', ...x })).join('')}</div>` : '<p class="pf-vazio">Nenhum jogo publicado ainda. Crie um no Arcádia Studio.</p>'}</div>`;
     }
-    if (id === 'estatisticas') return `<div class="pf-sec"><h3>${SECOES.estatisticas}</h3><div class="pf-nums"><div><b>${nf(u.publicacoes)}</b><small>publicações</small></div><div><b>${nf(u.jogadas)}</b><small>partidas nos jogos dele(a)</small></div><div><b>${nf(u.curtidas)}</b><small>curtidas recebidas</small></div><div><b>${nf(u.amigos)}</b><small>amigos</small></div></div></div>`;
+    if (id === 'estatisticas') return `<div class="pf-sec"><h3>${SECOES.estatisticas}</h3><div class="pf-nums"><div><b>${nf(u.publicacoes)}</b><small>publicações</small></div><div><b>${nf(u.jogadas)}</b><small>partidas nos jogos</small></div><div><b>${nf(u.curtidas)}</b><small>curtidas recebidas</small></div><div><b>${nf(u.amigos)}</b><small>amigos</small></div></div></div>`;
     return '';
   }
   // favoritos: jogos oficiais vêm do catálogo (jogos.js); os da comunidade vêm prontos do servidor
