@@ -121,7 +121,10 @@ function reagir(i, x, y, M) {
 }
 L.velReacao = 1;
 function aplicar(r, i, j, x, y) {
-  const pa = r.pa, pb = r.pb;
+  let pa = r.pa, pb = r.pb;
+  // corante: o que sai de um líquido colorido continua colorido (a espuma também)
+  const tinta = (MATS[mt[i]] && MATS[mt[i]].tinta) || (mt[j] && MATS[mt[j]] && MATS[mt[j]].tinta) || null;
+  if (tinta && typeof manterTinta === 'function') { pa = manterTinta(pa, tinta); if (pb !== undefined) pb = manterTinta(pb, tinta); }
   if (!MATS[pa] || (pb !== undefined && !MATS[pb])) return; // produto desconhecido: não reage (nunca deixa a grade com lixo)
   mt[i] = pa; if (pb !== undefined) mt[j] = pb;
   for (const [c, p, extra] of [[i, pa, r.poA], [j, pb, r.poB]]) {
@@ -139,7 +142,7 @@ function aplicar(r, i, j, x, y) {
   if (r.auxA) aux[i] = r.auxA; if (r.auxB) aux[j] = r.auxB;
   if (typeof gasNoLiquido === 'function') { gasNoLiquido(i, x, y); if (pb !== undefined) gasNoLiquido(j, j % L.W, (j / L.W) | 0); }
   if (r.extra >= 0 && r.extra !== undefined) { if (!(typeof dissolverExtra === 'function' && dissolverExtra(i, x, y, r.extra))) espalhar(i, x, y, r.extra, T[i]); }
-  if (r.espuma && typeof espumaSobe === 'function' && tensoativo(x, y)) espumaSobe(i, r.espuma, T[i]);
+  if (r.espuma && typeof espumaSobe === 'function' && tensoativo(x, y)) espumaSobe(i, r.espuma, T[i], tinta);
   if (r.gasB) { const g = id('OsO4'); if (g >= 0) espalhar(i, x, y, g, T[i]); }
   if (r.explosao && (r.explosaoChance == null || rnd() < r.explosaoChance)) explosao(x, y, r);
   if (r.faiscas && rnd() < 0.35) soltarFaisca(x + (rnd() < 0.5 ? -1 : 1), y - 1, (rnd() * 5 | 0) - 2, -2, 6 + rnd() * 14);
