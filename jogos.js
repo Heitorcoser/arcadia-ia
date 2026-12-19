@@ -508,11 +508,160 @@ const CAPA_FUNIL = `
   <text x="28" y="330" font-family="Arial Black,Arial,sans-serif" font-size="46" font-weight="900" fill="#ffd23f" stroke="#1d2433" stroke-width="6" paint-order="stroke">FUNIL FAMINTO</text>
 </svg>`;
 
+const CAPA_RAIO = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="rc-ceu" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0e1130"/><stop offset=".7" stop-color="#2a3360"/><stop offset="1" stop-color="#3c4a78"/></linearGradient>
+    <radialGradient id="rc-luz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e6f2ff" stop-opacity=".85"/><stop offset="1" stop-color="#8ec9ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#rc-ceu)"/>
+  <g fill="#5b6690" opacity=".55">
+    <ellipse cx="120" cy="40" rx="150" ry="46"/><ellipse cx="330" cy="26" rx="170" ry="50"/><ellipse cx="560" cy="44" rx="150" ry="48"/>
+  </g>
+  <g fill="#8b97c4" opacity=".5"><ellipse cx="500" cy="150" rx="62" ry="22"/><ellipse cx="120" cy="190" rx="54" ry="18"/></g>
+  <rect y="300" width="640" height="60" fill="#1f3d2c"/><rect y="300" width="640" height="6" fill="#2f5d3c"/>
+  <g fill="#1e5a34"><circle cx="90" cy="276" r="20"/><circle cx="560" cy="282" r="16"/></g>
+  <g fill="#4a3020"><rect x="87" y="284" width="6" height="18"/><rect x="557" y="288" width="6" height="14"/></g>
+  <g stroke="#a6acb8" stroke-width="3" fill="none"><path d="M470 302 L486 208 L502 302 M476 270 H496 M480 240 H492"/></g>
+  <circle cx="486" cy="206" r="4" fill="#ff3b3b"/>
+  <rect x="300" y="286" width="24" height="16" fill="#c9ced8"/><rect x="310" y="214" width="4" height="74" fill="#e8ebf2"/>
+  <path d="M312 204 L306 216 L318 216 Z" fill="#ffd23f"/>
+  <circle cx="312" cy="208" r="44" fill="url(#rc-luz)"/>
+  <g stroke-linejoin="miter" stroke-linecap="round" fill="none">
+    <path d="M300 0 L282 46 L312 70 L276 116 L306 142 L286 182 L314 208" stroke="#8ec9ff" stroke-width="18" opacity=".25"/>
+    <path d="M300 0 L282 46 L312 70 L276 116 L306 142 L286 182 L314 208" stroke="#cfe6ff" stroke-width="7" opacity=".7"/>
+    <path d="M300 0 L282 46 L312 70 L276 116 L306 142 L286 182 L314 208" stroke="#fff" stroke-width="3"/>
+    <path d="M276 116 L250 132 L238 160" stroke="#cfe6ff" stroke-width="2" opacity=".8"/>
+  </g>
+  <g fill="#ffe066"><path d="M402 96 l-10 18 h8 l-4 16 l12 -20 h-8 l4 -14z"/><path d="M196 74 l-8 14 h6 l-3 12 l10 -16 h-6 l3 -10z"/><path d="M430 168 l-7 12 h5 l-2 10 l8 -13 h-5 l2 -9z"/></g>
+  <g stroke="#151827" stroke-width="4" fill="none" stroke-linecap="round"><path d="M150 120 q8 -8 14 2 q6 -10 14 -2"/><path d="M520 96 q7 -7 12 2 q5 -9 12 -2"/></g>
+  <text x="28" y="340" font-family="Arial Black,Arial,sans-serif" font-size="44" font-weight="900" fill="#ffe066" stroke="#11142a" stroke-width="6" paint-order="stroke">RAIO CERTEIRO</text>
+</svg>`;
+
+const CAPA_LANTERNA = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="la-mar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0a3a63"/><stop offset=".5" stop-color="#041c36"/><stop offset="1" stop-color="#010711"/></linearGradient>
+    <radialGradient id="la-luz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff1b8" stop-opacity=".9"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient>
+    <filter id="la-brilho" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#la-mar)"/>
+  <g fill="#78d2ff" opacity=".08"><path d="M90 0 H130 L260 360 H190 Z"/><path d="M330 0 H360 L470 360 H410 Z"/><path d="M520 0 H545 L640 280 V360 H610 Z"/></g>
+  <path d="M0 330 Q160 312 320 328 T640 322 V360 H0 Z" fill="#0b1622"/>
+  <g stroke-linecap="round" fill="none">
+    <path d="M150 250 H330 V120 H470 V200" stroke="#fff1b8" stroke-width="20" opacity=".18" filter="url(#la-brilho)"/>
+    <path d="M150 250 H330 V120 H400" stroke="#fff1b8" stroke-width="4"/>
+    <path d="M400 120 H470 V200" stroke="#46f0ff" stroke-width="4"/>
+    <path d="M400 120 H470 V200" stroke="#46f0ff" stroke-width="16" opacity=".25" filter="url(#la-brilho)"/>
+  </g>
+  <g transform="translate(330 250)"><circle r="24" fill="#ffffff14" stroke="#dff6ff55" stroke-width="2"/><rect x="-26" y="-5" width="52" height="10" rx="5" fill="#dff6ff" transform="rotate(-45)"/></g>
+  <g transform="translate(330 120)"><circle r="24" fill="#ffffff14" stroke="#dff6ff55" stroke-width="2"/><rect x="-26" y="-5" width="52" height="10" rx="5" fill="#dff6ff" transform="rotate(-45)"/></g>
+  <g transform="translate(470 120)"><circle r="24" fill="#ffffff14" stroke="#dff6ff55" stroke-width="2"/><rect x="-26" y="-5" width="52" height="10" rx="5" fill="#dff6ff" transform="rotate(45)"/></g>
+  <g transform="translate(400 112)"><path d="M-18 0 A18 18 0 0 1 18 0 Q10 6 0 4 Q-10 6 -18 0 Z" fill="#46f0ff"/><g stroke="#46f0ff" stroke-width="2.5" fill="none" opacity=".8"><path d="M-10 4 q-3 10 1 18"/><path d="M0 5 q3 10 -1 19"/><path d="M10 4 q3 10 -1 18"/></g></g>
+  <g transform="translate(470 222)"><circle r="40" fill="url(#la-luz)" opacity=".5"/><ellipse rx="26" ry="19" fill="#46f0ff"/><path d="M20 0 L38 -14 V14 Z" fill="#46f0ff"/><circle cx="-14" cy="-3" r="6" fill="#fff"/><circle cx="-12" cy="-2" r="3" fill="#06131f"/><circle cx="2" cy="-3" r="6" fill="#fff"/><circle cx="4" cy="-2" r="3" fill="#06131f"/><path d="M-10 8 q5 5 10 0" stroke="#06131f" stroke-width="2.5" fill="none"/></g>
+  <g transform="translate(560 150)" opacity=".55"><path d="M0 -26 L7 -8 L26 -8 L11 3 L17 22 L0 11 L-17 22 L-11 3 L-26 -8 L-7 -8 Z" fill="#7a5c86"/><path d="M-9 -2 q3 3 6 0 M3 -2 q3 3 6 0" stroke="#06131f" stroke-width="2" fill="none"/></g>
+  <g transform="translate(118 250)"><ellipse rx="34" ry="27" fill="#1f6f78"/><path d="M-30 0 L-52 -18 V18 Z" fill="#1f6f78"/><circle cx="6" cy="-10" r="8" fill="#fff"/><circle cx="8" cy="-10" r="4" fill="#06131f"/><path d="M12 8 q8 6 16 -2" stroke="#06131f" stroke-width="3" fill="none"/><path d="M0 -24 Q16 -48 32 0" stroke="#2b8a94" stroke-width="3" fill="none"/><circle cx="32" cy="0" r="22" fill="url(#la-luz)"/><circle cx="32" cy="0" r="7" fill="#fff1b8"/></g>
+  <g fill="none" stroke="#9ff4ff" stroke-width="1.5" opacity=".5"><circle cx="210" cy="200" r="5"/><circle cx="220" cy="176" r="3"/><circle cx="560" cy="250" r="4"/><circle cx="420" cy="60" r="3"/></g>
+  <text x="28" y="60" font-family="Arial Black,Arial,sans-serif" font-size="40" font-weight="900" fill="#fff1b8" stroke="#03162b" stroke-width="6" paint-order="stroke">LANTERNA DO ABISMO</text>
+</svg>`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.33.0";
+window.ARCADIA_VERSAO = "1.37.0";
 
 window.JOGOS = [
+  {
+    id: "lanterna-do-abismo",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-18",
+    nome: "Lanterna do Abismo",
+    genero: "Quebra-cabeça",
+    subgenero: "Luz e espelhos no fundo do mar",
+    corGenero: "#46f0ff",
+    tags: ["Quebra-cabeça", "Fundo do mar", "Calmo", "Níveis", "Single-player", "Celular"],
+    criadoEm: "2026-12-18",
+    lancadoEm: "2026-12-18T06:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Níveis de 1–3 min",
+    classificacao: "Livre",
+    finais: 1,
+    caminho: "jogos/lanterna-do-abismo/index.html",
+    capa: CAPA_LANTERNA,
+    sinopse:
+      "No fundo do mar, as criaturas dormem no escuro. Você é um peixinho-lanterna: gire as conchas-espelho, divida a luz com cristais, pinte com águas-vivas e acorde todo mundo com o menor número de toques.",
+    descricao: [
+      "Lanterna do Abismo é um quebra-cabeça calmo para o celular. A luz sai da lanterna do peixinho e anda em linha reta até bater em alguma coisa.",
+      "Cada toque vira uma concha-espelho e muda o caminho da luz. Conchas com coral rosa estão presas. Algumas conchas nem estão no caminho, e pedras bloqueiam a luz.",
+      "São 24 níveis em três capítulos. No Recife raso, só espelhos. Na Gruta de cristal, cristais deixam a luz passar e também a refletem, e ela vira duas. Na Fossa das cores, águas-vivas pintam a luz, e cada criatura só acorda com a cor do anel dela. Acordar o último nível conclui o jogo."
+    ],
+    mecanicas: [
+      "24 níveis em 3 capítulos: Recife raso, Gruta de cristal e Fossa das cores",
+      "Conchas-espelho que giram com um toque e conchas presas no coral",
+      "Cristais que dividem a luz em duas",
+      "Águas-vivas que pintam a luz de azul, rosa ou verde",
+      "Até duas lanternas por nível e criaturas que pedem uma cor",
+      "Meta de toques para 3 estrelas, botão de voltar e dica (com dica, até 2 estrelas)"
+    ],
+    controles: [
+      ["Celular", "Toque numa concha ou cristal para girar"],
+      ["Botão ↶ Voltar", "Desfaz o último toque"],
+      ["Botão 💡 Dica", "Mostra uma peça para girar"],
+      ["Z ou Backspace", "Voltar"],
+      ["R", "Recomeçar"],
+      ["Esc", "Níveis"]
+    ],
+    tecnologia: [
+      "Canvas 2D com níveis gerados por sementes (cada nível é sempre igual)",
+      "Cada nível é montado a partir da solução e checado por um resolvedor, então sempre tem saída",
+      "Sons do mar e notas geradas com Web Audio API",
+      "Um arquivo só, sem bibliotecas externas"
+    ]
+  },
+  {
+    id: "raio-certeiro",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-18",
+    nome: "Raio certeiro",
+    genero: "Arcade",
+    subgenero: "Descer a tempestade (você é o raio)",
+    corGenero: "#8ec9ff",
+    tags: ["Arcade", "Tempestade", "Níveis", "Partidas rápidas", "Single-player", "Celular"],
+    criadoEm: "2026-12-18",
+    lancadoEm: "2026-12-18T03:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Níveis de 15–25 s",
+    classificacao: "Livre",
+    finais: 1,
+    caminho: "jogos/raio-certeiro/index.html",
+    capa: CAPA_RAIO,
+    sinopse:
+      "Você é o raio. Desça a tempestade pegando faíscas, desvie de pássaros, balões, aviões e drones, e acerte o melhor alvo no chão: para-raios vale ×5 e, na Supercélula, o tornado vale ×10.",
+    descricao: [
+      "Raio certeiro é um arcade rápido para o celular. Você guia a ponta de um raio que cai do alto da tempestade até o chão, arrastando o dedo para os lados.",
+      "A carga do raio cai o tempo todo. Faíscas amarelas e nuvens de chuva devolvem carga; pássaros, balões, aviões e drones tiram. Se a carga acabar, o raio apaga no meio do céu.",
+      "No fim, o que você acertar multiplica a carga que sobrou: lago ×0,5, campo ×1, pedra ×1,5, árvore ×2, torre ×3 e para-raios ×5. São 8 níveis, da Chuvisco à Supercélula, onde um tornado passeia lá embaixo valendo ×10. Vencer a Supercélula conclui o jogo."
+    ],
+    mecanicas: [
+      "8 níveis: Chuvisco, Pancada de verão, Rota dos aviões, Ventania, Noite de drones, Revoada, Frente fria e Supercélula",
+      "Carga que cai com o tempo e volta com faíscas (com combo) e nuvens de chuva",
+      "Galho: o raio se divide por um instante e pega faíscas de longe",
+      "Pássaros, balões, aviões, drones que perseguem e faixas de vento",
+      "Alvos no chão com multiplicadores, de lago ×0,5 a para-raios ×5",
+      "Até 3 estrelas por nível e recorde salvo no aparelho"
+    ],
+    controles: [
+      ["Celular", "Arraste o dedo em qualquer lugar da tela para guiar o raio"],
+      ["Botão ⚡ Galho", "Divide o raio e pega faíscas perto"],
+      ["A/D ou setas", "Guiar"],
+      ["Espaço", "Galho"],
+      ["Esc ou P", "Pausar"]
+    ],
+    tecnologia: [
+      "Canvas 2D com níveis gerados por sementes (cada nível é sempre igual)",
+      "Sons e trovões gerados com Web Audio API",
+      "Um arquivo só, sem bibliotecas externas"
+    ]
+  },
   {
     id: "funil-faminto",
     versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)

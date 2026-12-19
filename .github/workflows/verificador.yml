@@ -1,0 +1,46 @@
+# Verificador automático dos jogos da comunidade (nudez e gore). Grátis em repositório público.
+# Roda a cada ~10 minutos (o GitHub às vezes atrasa) e também pelo botão "Run workflow".
+# Precisa de 2 segredos em Settings → Secrets and variables → Actions:
+#   ARCADIA_SERVIDOR            = o link /exec do servidor de contas
+#   ARCADIA_VERIFICADOR_CHAVE   = a mesma chave de VERIFICADOR_CHAVE nas propriedades do script
+name: Verificador de jogos
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: verificador
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: verificador
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Guardar os modelos entre uma rodada e outra
+        uses: actions/cache@v4
+        with:
+          path: |
+            verificador/.modelos
+            verificador/node_modules
+          key: verificador-${{ hashFiles('verificador/package.json') }}
+      - name: Instalar
+        run: npm install --no-audit --no-fund
+      - name: Verificar jogos novos
+        env:
+          ARCADIA_SERVIDOR: ${{ secrets.ARCADIA_SERVIDOR }}
+          ARCADIA_VERIFICADOR_CHAVE: ${{ secrets.ARCADIA_VERIFICADOR_CHAVE }}
+          MODELOS_CACHE: .modelos
+        run: node verificar.mjs
