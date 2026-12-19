@@ -63,7 +63,8 @@
 @keyframes pfPisca{0%,100%{opacity:.1;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
 .pf-cab{display:flex;gap:18px;align-items:flex-start;position:relative;z-index:3;flex-wrap:wrap;padding:0 var(--pf-margem,40px)}
 .pf-avw{position:relative;isolation:isolate;margin-top:-59px;flex-shrink:0;width:118px;height:118px}
-.pf-mold{position:absolute;inset:-14%;width:128%;height:128%;object-fit:contain;pointer-events:none;z-index:2}
+.pf-mold{position:absolute;left:-14%;top:-14%;width:128%;height:128%;object-fit:contain;pointer-events:none;z-index:2}
+.pf-avw.com-mold .pf-av{visibility:hidden}
 .pf-av{width:118px;height:118px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#22d3ee) center/cover no-repeat;background-origin:border-box;color:#fff;font:800 46px Inter,sans-serif;border:5px solid #0b0b12;flex-shrink:0;position:relative;user-select:none}
 .pf-av.emo{font-size:60px}
 .pf-av.m-neon{box-shadow:0 0 0 3px var(--pf-cor),0 0 22px var(--pf-cor)}
@@ -264,7 +265,32 @@
     const id = atual.perfil.id, k = 'm:' + id + ':' + m.versao; let url = m.local || cacheMidia.get(k);
     if (!url) { try { url = (await C().api('midiaPerfil', { id, versao: m.versao, qual: 'moldura' })).midia; cacheMidia.set(k, url); } catch (e) { return; } }
     if (!w.isConnected) return;
-    const im = document.createElement('img'); im.className = 'pf-mold'; im.alt = ''; im.src = url; w.appendChild(im);
+    // foto e moldura desenhadas juntas num canvas só, no mesmo formato do Studio de molduras
+    // (320 px: fundo escuro de raio 125, foto de raio 114, moldura por cima). Assim as duas nunca
+    // ficam desencontradas, em nenhum navegador, zoom ou tela.
+    try {
+      if (/^data:image\/gif/i.test(url)) throw new Error('gif'); // GIF animado continua por cima da foto, para não parar a animação
+      const mold = await abrirUrl(url), f = fotoDe(atual.perfil);
+      let foto = null; const mUrl = /url\((data:[^)]+)\)/.exec(f.estilo || ''); if (mUrl) foto = await abrirUrl(mUrl[1]);
+      if (!w.isConnected) return;
+      const L = 320, k = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1))), cv = document.createElement('canvas');
+      cv.width = cv.height = L * k; const g = cv.getContext('2d'); g.scale(k, k);
+      g.beginPath(); g.arc(160, 160, 125, 0, Math.PI * 2); g.fillStyle = '#0b0b12'; g.fill();
+      g.save(); g.beginPath(); g.arc(160, 160, 114, 0, Math.PI * 2); g.clip();
+      if (foto) { const s = Math.max(228 / foto.width, 228 / foto.height), fw = foto.width * s, fh = foto.height * s; g.drawImage(foto, 160 - fw / 2, 160 - fh / 2, fw, fh); }
+      else {
+        const cor = /background:(#[0-9a-fA-F]{6})/.exec(f.estilo || '');
+        if (cor) g.fillStyle = cor[1]; else { const q = g.createLinearGradient(46, 46, 274, 274); q.addColorStop(0, '#8b5cf6'); q.addColorStop(1, '#22d3ee'); g.fillStyle = q; }
+        g.fillRect(0, 0, L, L);
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = f.cls === 'emo' ? '127px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif' : '800 97px Inter,system-ui,sans-serif';
+        g.fillText(f.txt || '', 160, 166);
+      }
+      g.restore();
+      g.drawImage(mold, 0, 0, L, L);
+      cv.className = 'pf-mold'; cv.setAttribute('aria-hidden', 'true');
+      w.querySelectorAll('.pf-mold').forEach(x => x.remove()); w.appendChild(cv); w.classList.add('com-mold');
+    } catch (e) { const im = document.createElement('img'); im.className = 'pf-mold'; im.alt = ''; im.src = url; w.appendChild(im); }
   }
   const chaveMidia = m => m.local ? 'local:' + m.local.slice(0, 80) + m.local.length : atual.perfil.id + ':' + m.versao;
   function secao(id, d, p) {
@@ -526,6 +552,7 @@
     } catch (e) { statusEd(e.message, 'erro'); }
     finally { const b = $('[data-ed="salvar"]'); if (b) b.disabled = false; }
   }
+  const abrirUrl = src => new Promise((ok, falha) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => falha(new Error('imagem')); im.src = src; });
   function carregarImagem(arq) {
     return new Promise((ok, falha) => { const url = URL.createObjectURL(arq), im = new Image(); im.onload = () => { URL.revokeObjectURL(url); ok(im); }; im.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Não consegui abrir essa imagem.')); }; im.src = url; });
   }
