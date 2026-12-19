@@ -1,5 +1,5 @@
 # Verificador automático dos jogos da comunidade e dos banners de perfil (nudez e gore). Grátis em repositório público.
-# Roda a cada ~10 minutos (o GitHub às vezes atrasa) e também pelo botão "Run workflow".
+# Roda quando o servidor chama (GITHUB_TOKEN nas propriedades do script), a cada ~10 minutos (o GitHub atrasa) e pelo botão "Run workflow".
 # Precisa de 2 segredos em Settings → Secrets and variables → Actions:
 #   ARCADIA_SERVIDOR            = o link /exec do servidor de contas
 #   ARCADIA_VERIFICADOR_CHAVE   = a mesma chave de VERIFICADOR_CHAVE nas propriedades do script
