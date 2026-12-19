@@ -40,6 +40,18 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Funil faminto** | Arcade | Crescer engolindo (você é o tornado) | Partidas de 1–3 min |
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
+| **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Losters: Perdido
+RPG em pixel art inspirado em Undertale e Deltarune, feito por Heitorcoser (versão de navegador do repositório heitorcoser/losters).
+
+- ❤️ **Batalhas**: LUTAR, AGIR, ITEM ou POUPAR, e desviar com a ALMA
+- 🛤️ **3 rotas**: Pacifista, Neutra e Genocida
+- 🐉 **Dragão parceiro** que evolui e grupo com Kai e Luna
+- 🗺️ **18 fases** em 2 capítulos
+- 👥 **Co-op online** de 1 a 4 jogadores
+
+**Controles:** setas/`WASD` andam · `Z`/`Enter` confirmam · `X`/`Esc` cancelam · no celular, analógico e botões A e B
 
 ### Lanterna do Abismo
 Quebra-cabeça calmo para celular, no fundo do mar: você é um peixinho-lanterna e acorda as criaturas que dormem no escuro.
