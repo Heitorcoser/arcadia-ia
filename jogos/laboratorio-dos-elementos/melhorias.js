@@ -18,6 +18,8 @@
   const q = s => document.querySelector(s);
   const html = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const toque = matchMedia('(pointer: coarse)').matches;
+  const mqCel = matchMedia('(max-width: 900px), (orientation: portrait)');
+  const celular = () => mqCel.matches;
 
   /* ================= estado ================= */
   const G = {
@@ -419,7 +421,7 @@
       if (!e.r) e.r = { objetivo: e.d, passos: [], conclusao: '' };
       iniciarExperimento(e);
     }
-    UI.rot = { e: { n: '🏆 ' + d.n, r: { objetivo: d.m, passos: [{ t: d.dica || d.m, ok: () => !!feitos[d.id] }], conclusao: 'Desafio concluído! Abra 🏆 Desafios para escolher o próximo.' } }, feitos: new Set(), fim: false, mini: false, t0: L.tick };
+    UI.rot = { e: { n: '🏆 ' + d.n, r: { objetivo: d.m, passos: [{ t: d.dica || d.m, ok: () => !!feitos[d.id] }], conclusao: 'Desafio concluído! Abra 🏆 Desafios para escolher o próximo.' } }, feitos: new Set(), fim: false, mini: celular(), t0: L.tick };
     renderRoteiro(); if (L.pausado) alternarPausa();
     if (toque) recolherPainel(true);
   }
@@ -545,5 +547,5 @@
     if (quadrosM % 3 === 0) ambiente();
   }
 
-  window.Melhor = { _z: { comprimir, descomprimir }, G, desenhar, escala, alternarHD, guardar, desfazer, registrarDescoberta, som: tocar, lembrar, desenharRecentes, recolherPainel, iniciar, aCadaQuadro, janelaDesafios, janelaCenas, salvarCena, abrirCena, DESAFIOS, estatisticas, checarDesafios, get feitos() { return feitos; }, get descobertas() { return desc; }, zerarProgresso() { desc = {}; feitos = {}; gravar('descobertas', desc); gravar('desafios', feitos); atualizarSelo(); } };
+  window.Melhor = { celular, _z: { comprimir, descomprimir }, G, desenhar, escala, alternarHD, guardar, desfazer, registrarDescoberta, som: tocar, lembrar, desenharRecentes, recolherPainel, iniciar, aCadaQuadro, janelaDesafios, janelaCenas, salvarCena, abrirCena, DESAFIOS, estatisticas, checarDesafios, get feitos() { return feitos; }, get descobertas() { return desc; }, zerarProgresso() { desc = {}; feitos = {}; gravar('descobertas', desc); gravar('desafios', feitos); atualizarSelo(); } };
 })();

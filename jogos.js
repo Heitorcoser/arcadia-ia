@@ -580,7 +580,7 @@ const CAPA_LOSTERS = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.38.0";
+window.ARCADIA_VERSAO = "1.39.0";
 
 window.JOGOS = [
   {
@@ -988,9 +988,9 @@ window.JOGOS = [
   },
   {
     id: "laboratorio-dos-elementos",
-    versao: "2.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "2.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-19",
-    novidades: "Versão 2.0: gráficos HD (o fogo e o metal em brasa iluminam em volta, líquidos com profundidade e superfície, sólidos com relevo, gases e fumaça macios, clarão nas explosões), 40 desafios com dica e cena pronta, caderno de descobertas que guarda toda reação que você já viu, títulos de Estagiário a Prêmio Nobel, desfazer (Ctrl+Z), 4 cenas salvas, materiais recentes, sons novos (fogo estalando, borbulhar, explosão) e tela de celular mais limpa. Corrigido: o gás que nasce de um líquido (como o hidrogênio da eletrólise) não sai mais congelado a −253 °C.",
+    novidades: "Versão 2.1: no celular os avisos ficam pequenos, um de cada vez, embaixo da caixa; o roteiro abre recolhido e a caixa ficou maior. Versão 2.0: gráficos HD (o fogo e o metal em brasa iluminam em volta, líquidos com profundidade e superfície, sólidos com relevo, gases e fumaça macios, clarão nas explosões), 40 desafios com dica e cena pronta, caderno de descobertas que guarda toda reação que você já viu, títulos de Estagiário a Prêmio Nobel, desfazer (Ctrl+Z), 4 cenas salvas, materiais recentes, sons novos (fogo estalando, borbulhar, explosão) e tela de celular mais limpa. Corrigido: o gás que nasce de um líquido (como o hidrogênio da eletrólise) não sai mais congelado a −253 °C.",
     nome: "Laboratório dos Elementos",
     genero: "Simulação",
     subgenero: "Sandbox de química (educativo)",
