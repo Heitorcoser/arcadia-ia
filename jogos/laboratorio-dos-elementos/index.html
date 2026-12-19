@@ -236,6 +236,7 @@
     <button class="b mais" id="b-reac">📓 Caderno <b id="n-reac">0</b></button>
     <button class="b mais" id="b-fontes">📚 Fontes</button>
     <button class="b mais" id="b-hd" title="Gráficos HD: brilho, profundidade e relevo">✨ HD</button>
+    <button class="b mais" id="b-pressao" title="Ver a pressão: vermelho é pressão alta, azul é baixa (vácuo)">🎈 Pressão</button>
     <button class="b mais" id="b-som" title="Som">🔊</button>
     <button class="b perigo mais" id="b-limpar">🧹 Limpar</button>
     <button class="b" id="b-menu" title="Mais opções">☰</button>
@@ -274,12 +275,13 @@
 <script src="pubchem.js?v=1"></script>
 <script src="dados.js?v=8"></script>
 <script src="quimica.js?v=14"></script>
-<script src="motor.js?v=22"></script>
+<script src="motor.js?v=23"></script>
 <script src="fisica.js?v=7"></script>
 <script src="microscopio.js?v=3"></script>
 <script src="alimentos.js?v=2"></script>
 <script src="corantes.js?v=1"></script>
 <script src="melhorias.js?v=4"></script>
+<script src="pressao.js?v=1"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -291,7 +293,7 @@ const avisar = (evento, extra = {}) => { try { parent.postMessage({ fonte: 'arca
 /* ---------- estado da interface ---------- */
 const UI = { aba: 'tabela', sel: id('H2O'), ferr: 'desenhar', busca: '', amostra: { mapa: new Map(), total: 0 }, hover: null, pressionado: false, ultimoXY: null };
 const FERRAMENTAS = [
-  ['desenhar', '✏️', 'Colocar'], ['apagar', '🧽', 'Apagar'], ['aquecer', '♨️', 'Aquecer'], ['resfriar', '❄️', 'Resfriar'], ['temp', '🌡️', 'Definir °C'], ['faisca', '⚡', 'Faísca / corrente'], ['chama', '🔥', 'Chama (fósforo)'],
+  ['desenhar', '✏️', 'Colocar'], ['apagar', '🧽', 'Apagar'], ['aquecer', '♨️', 'Aquecer'], ['resfriar', '❄️', 'Resfriar'], ['temp', '🌡️', 'Definir °C'], ['faisca', '⚡', 'Faísca / corrente'], ['chama', '🔥', 'Chama (fósforo)'], ['pressao', '💨', 'Ar comprimido'], ['vacuo', '🕳️', 'Vácuo'],
   ['ima', '🧲', 'Ímã'], ['martelo', '🔨', 'Martelo'], ['ph', '🧫', 'Fita de pH'], ['inspecionar', '🔍', 'Inspecionar'], ['micro', '🔬', 'Microscópio'], ['sonda', '📈', 'Sonda'], ['mexer', '🥄', 'Mexer / sovar'], ['geiger', '☢️', 'Geiger'], ['coletar', '🥤', 'Coletar amostra'],
 ];
 const ABAS = [['tabela', 'Tabela'], ['gas', 'Gases'], ['liquido', 'Líquidos'], ['solido', 'Sólidos'], ['compostos', 'Compostos'], ['solucoes', 'Soluções'], ['casa', 'Casa'], ['alimentos', 'Alimentos'], ['lab', 'Laboratório']];
@@ -300,7 +302,7 @@ $('#ferr').addEventListener('click', e => { const b = e.target.closest('[data-f]
 function escolherFerr(f) { UI.ferr = f; [...$('#ferr').children].forEach(x => x.classList.toggle('on', x.dataset.f === f)); dicaFerr(); campoTemp(); if (f === 'temp' && document.querySelector('#corpo.recolhido') && window.Melhor) Melhor.recolherPainel(false); }
 function dicaFerr() {
   const d = { desenhar: 'Arraste na caixa para colocar o material escolhido.', apagar: 'Arraste para apagar.', aquecer: 'Segure em cima de algo para esquentar (até 6000 °C).', resfriar: 'Segure para esfriar (até −273 °C).', temp: 'Define a temperatura exata do que estiver no pincel. Digite o valor em "🌡️ Definir para (°C)", no painel do pincel (embaixo da tabela).',
-    faisca: 'Solta faíscas que voam, caem e acendem o que tocam (gases, álcool, pó de metal, espuma de hidrogênio). Em metais, grafite e soluções liga a corrente: eletrólise, e fios finos como a palha de aço esquentam até pegar fogo. Segure para um borrifo contínuo.', chama: 'Uma chama de fósforo (~800 °C) onde você segurar: acende papel, madeira, pavio, álcool, gasolina, gás… Precisa de oxigênio.', sonda: 'Toque para colocar uma sonda (até 3): ela mede a temperatura ali e desenha o gráfico ao longo do tempo no painel de instrumentos.', ima: 'Atrai ferro, cobalto, níquel e magnetita em pó (só abaixo da temperatura de Curie).', martelo: 'Bate: materiais quebradiços viram pó; metais dúcteis só amassam.',
+    faisca: 'Solta faíscas que voam, caem e acendem o que tocam (gases, álcool, pó de metal, espuma de hidrogênio). Em metais, grafite e soluções liga a corrente: eletrólise, e fios finos como a palha de aço esquentam até pegar fogo. Segure para um borrifo contínuo.', pressao: 'Sopra ar comprimido onde você segurar: a pressão sobe e empurra gás, fumaça e pó. Num recipiente fechado, a pressão fica presa até o vidro estourar.', vacuo: 'Suga o ar e o gás onde você segurar (quase 0 atm). Num recipiente fechado o vácuo fica: a água ferve fria e lata fina amassa. Ligue 🎈 Pressão para ver.', chama: 'Uma chama de fósforo (~800 °C) onde você segurar: acende papel, madeira, pavio, álcool, gasolina, gás… Precisa de oxigênio.', sonda: 'Toque para colocar uma sonda (até 3): ela mede a temperatura ali e desenha o gráfico ao longo do tempo no painel de instrumentos.', ima: 'Atrai ferro, cobalto, níquel e magnetita em pó (só abaixo da temperatura de Curie).', martelo: 'Bate: materiais quebradiços viram pó; metais dúcteis só amassam.',
     mexer: 'Arraste sobre ingredientes para misturar, sovar (forma o glúten) ou bater (claras em neve). Óleo e água só se misturam com um emulsificante, como a gema.',
     micro: 'Passe o microscópio (ou toque) em qualquer ponto: mostra as moléculas e explica o que está acontecendo ali, com os números da simulação.',
     ph: 'Toque numa solução para medir o pH.', inspecionar: 'Toque para ver tudo sobre aquela célula.', geiger: 'Conta a radioatividade perto do ponteiro.', coletar: 'Arraste para recolher uma amostra no copo. Depois aperte "🥤 Amostra" para analisar ou simular no organismo.' }[UI.ferr];
@@ -655,13 +657,14 @@ $('#b-fontes').onclick = () => abrir(`<h2 class="titulo">📚 De onde vêm os da
   <p>Os números dos 118 elementos (massa, configuração eletrônica, eletronegatividade, pontos de fusão e ebulição, densidade, estados de oxidação…) foram baixados da <b>PubChem</b>, do NIH (Institutos Nacionais de Saúde dos EUA). Dureza e calor específico vêm das tabelas de referência (Samsonov; CRC Handbook). Os compostos usam valores do CRC Handbook/PubChem.</p>
   <p>A simulação no organismo usa resumos da <b>ATSDR/CDC</b>, do <b>NIH</b> (StatPearls e Office of Dietary Supplements), do <b>Manual MSD</b>, da <b>UK Health Security Agency</b> e de relatos de caso publicados.</p>
   <ul>${FONTES.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>
-  <div class="aviso"><b>Limites do simulador (para estudar com honestidade):</b> a caixa é 2D e cada célula vale 0,05 mL; as soluções têm concentração fixa de ~0,1 mol/L; a pressão não é simulada (por isso o CO₂ sólido sublima e o hélio nunca congela); as reações acontecem mais rápido que na vida real para dar para ver; produtos de sais "gerados" (que não estão na tabela) têm dados térmicos estimados; e as faixas de toxicidade servem para classificar gravidade, NÃO como orientação de dose. Nada aqui substitui um laboratório de verdade ou um médico.</div>`);
+  <div class="aviso"><b>Limites do simulador (para estudar com honestidade):</b> a caixa é 2D e cada célula vale 0,05 mL; as soluções têm concentração fixa de ~0,1 mol/L; a pressão é simplificada (ela muda o ponto de ebulição só da água; o CO₂ sólido sempre sublima e o hélio nunca congela); as reações acontecem mais rápido que na vida real para dar para ver; produtos de sais "gerados" (que não estão na tabela) têm dados térmicos estimados; e as faixas de toxicidade servem para classificar gravidade, NÃO como orientação de dose. Nada aqui substitui um laboratório de verdade ou um médico.</div>`);
 $('#b-limpar').onclick = () => { limparTudo(); toast('Caixa limpa', ''); };
 $('#b-sair').onclick = () => { if (window.parent !== window) avisar('sair'); else location.reload(); };
 function alternarPausa() { L.pausado = !L.pausado; $('#b-play').textContent = L.pausado ? '▶ Continuar' : '⏸ Pausar'; }
 $('#b-play').onclick = alternarPausa;
 $('#b-vel').onchange = e => { L.vel = +e.target.value; };
 $('#amb').oninput = e => { L.AMB = +e.target.value; $('#amb-v').textContent = L.AMB + ' °C'; if (['gas', 'liquido', 'solido'].includes(UI.aba)) renderPaleta(); renderFichaMini(); };
+$('#b-pressao').onclick = () => PRESSAO.alternar();
 $('#atm').onchange = e => { ATMOSFERA = e.target.value; limparCacheRegras(); toast('Atmosfera: ' + e.target.selectedOptions[0].textContent, ATMOSFERA === 'vacuo' || ATMOSFERA === 'N2' ? 'Sem oxigênio: nada queima.' : ''); };
 $('#b-luz').onclick = () => { L.luz = !L.luz; $('#b-luz').classList.toggle('on', L.luz); toast(L.luz ? '💡 Luz acesa' : '🌑 Luz apagada', L.luz ? 'As algas fazem fotossíntese.' : 'Sem luz as algas só respiram.'); };
 $('#b-agit').onclick = () => { L.agitador = !L.agitador; $('#b-agit').classList.toggle('on', L.agitador); toast(L.agitador ? '🌀 Agitador ligado' : 'Agitador desligado', L.agitador ? 'Mistura os líquidos, até os que não se misturam sozinhos (enquanto gira).' : ''); };
@@ -726,6 +729,8 @@ function usarFerramenta(clique) {
   switch (UI.ferr) {
     case 'desenhar': if (MATS[UI.sel].molde) { if (clique) { colocarPalito(x, y); toast('🔥 Palito de fósforo', 'Encoste a cabeça vermelha na lixa (fósforo vermelho) e bata com o 🔨 Martelo, ou use a 🔥 Chama.'); } break; } pincel(x, y, r, UI.sel, { forma: $('#forma').value, substituir: $('#subst').checked, temp, corpo: UI.corpoAtual }); break;
     case 'chama': chama(x, y, Math.max(1, Math.min(3, r))); break;
+    case 'pressao': PRESSAO.soprar(x, y, Math.max(1, r), 2 * L.vel); break;
+    case 'vacuo': PRESSAO.vacuo(x, y, Math.max(1, r)); break;
     case 'sonda': if (clique) adicionarSonda(x, y); break;
     case 'apagar': apagar(x, y, r); break;
     case 'aquecer': aquecer(x, y, r, 12 * L.vel); break;
@@ -747,7 +752,7 @@ function mostrarMartelo() {
 }
 function inspecionar(x, y) {
   const c = celula(x, y); if (!c) return;
-  if (!c.m) { toast('🔍 Ar', `${n1(c.t, 1)} °C · atmosfera: ${$('#atm').selectedOptions[0].textContent}`); return; }
+  if (!c.m) { toast('🔍 Ar', `${n1(c.t, 1)} °C · ${n1(PRESSAO.pAbs(c.i), 2)} atm · atmosfera: ${$('#atm').selectedOptions[0].textContent}`); return; }
   const M = MATS[c.m], s = estadoDe(M, c.t), ph = phDe(M);
   if (UI.ferr === 'ph') { som('clique'); toast(ph === null ? '🧫 pH: não se aplica' : `🧫 pH ${n1(ph, 1)}`, ph === null ? `${esc(M.nome)} não é uma solução aquosa.` : `<span style="display:inline-block;width:100%;height:10px;border-radius:5px;background:${corPH(ph)}"></span> ${esc(nomeNoEstado(M, s))} — ${ph < 3 ? 'ácido forte' : ph < 6.5 ? 'ácido' : ph <= 7.5 ? 'neutro' : ph < 11 ? 'básico' : 'base forte'}`, 6000); return; }
   if (M.nutri && (M.tipo === 'alimento' || M.cozinha) && UI.ferr === 'inspecionar') return abrir(fichaAlimento(M, c.t));
@@ -763,6 +768,7 @@ function statusHover() {
       else { const M = MATS[c.m], s = estadoDe(M, c.t), ph = phDe(M); h += `<span><b>${esc(nomeNoEstado(M, s))}</b> ${M.simb ? '' : '· ' + fmt(M.formula)}</span><span>${NOME_ESTADO[s]}${c.po && s === 0 ? ' (pó)' : ''}</span><span>${n1(c.t, 1)} °C</span>${ph !== null ? `<span>pH ${n1(ph, 1)}</span>` : ''}${c.carga ? '<span>⚡ corrente</span>' : ''}`; }
       if (c.m && (bfl[c.i] & 1)) h += `<span>🫧 bolha de ${esc(GAS_INFO[c.m] ? GAS_INFO[c.m].nome : 'gás')} · ${n1(gv[c.i], 2)} vol${bfl[c.i] & 2 ? ' · grudada' : ''}</span>`;
       else if (dis[c.i] > 0.01 && GAS_INFO[disG[c.i]]) { const G = GAS_INFO[disG[c.i]], S = dis[c.i] / solubilidade(G, MATS[c.m], c.t); h += `<span>💨 ${G.nome} dissolvido ${n1(dis[c.i], 2)} vol · ${S > 1 ? 'supersaturado ' + n1(S, 1) + '×' : 'abaixo do limite'}</span>`; }
+      h += PRESSAO.status(c.i);
       if (corpo[c.i]) { const b = CORPOS.get(corpo[c.i]); if (b && b.info) h += `<span>🧊 objeto · densidade média ${n1(b.info.dens, 2)} g/cm³${b.info.bolhas ? ' · ' + b.info.bolhas + ' bolhas' : ''}</span>`; }
       if (UI.ferr === 'geiger') { const g = geiger(UI.hover[0], UI.hover[1], 20); h += `<span>☢️ ${g ? g * 7 + ' contagens/s' : 'fundo natural'}</span>`; if (g && Math.random() < Math.min(0.9, g / 60)) som('geiger'); }
     }
@@ -844,14 +850,14 @@ function quadro(agora) {
     acc += dt * 60 * L.vel; let n = 0;
     while (acc >= 1 && n < 6) { passo(); acc -= 1; n++; }
     if (n >= 6) acc = 0;
-    if (UI.pressionado && ['aquecer', 'resfriar', 'ima', 'faisca', 'temp', 'chama'].includes(UI.ferr)) usarFerramenta(false);
+    if (UI.pressionado && ['aquecer', 'resfriar', 'ima', 'faisca', 'temp', 'chama', 'pressao', 'vacuo'].includes(UI.ferr)) usarFerramenta(false);
   }
   if (L.explosoes > explosoesVistas) { explosoesVistas = L.explosoes; tremor = 6; som('boom'); anotar('💥 Explosão'); }
   if (L.sondasPedidas && L.sondasPedidas.length) { const ped = L.sondasPedidas; L.sondasPedidas = []; for (const [sx, sy] of ped) adicionarSonda(sx, sy); }
   amostrarSondas(); quadros++;
   if (quadros % 15 === 0) { calcularStats(); checarRoteiro(); }
   if (quadros % 6 === 0) desenharInstrumentos(false);
-  Melhor.desenhar(ctx); Melhor.aCadaQuadro();
+  Melhor.desenhar(ctx); Melhor.aCadaQuadro(); PRESSAO.desenhar(ctx);
   if (tremor > 0) { cv.style.transform = `translate(${(Math.random() - 0.5) * tremor}px,${(Math.random() - 0.5) * tremor}px)`; tremor = Math.max(0, tremor - 0.5); if (!tremor) cv.style.transform = ''; }
   desenharExtras(ctx);
   if (UI.ferr === 'micro') atualizarMicro(); else if (micro.style.display !== 'none') micro.style.display = 'none';
@@ -872,7 +878,7 @@ avisar('iniciado');
 window.__lab = { Melhor, L, MATS, id, regra, passo, pincel, celula, avaliarAmostra, solucao, limparTudo, EXPERIMENTOS, UI, S, calcularStats, checarRoteiro, iniciarExperimento, montarBancada, adicionarSonda, CORPOS, FIS, cenaDe, explicarMicro, get grade() { return { mt, T, flg, dis, disG, gv, bfl, corpo }; } };
 </script>
 <style>#micro{position:fixed;right:12px;bottom:12px;z-index:40;width:324px;max-width:calc(100vw - 24px);background:rgba(14,18,26,.96);border:1px solid #2a3550;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:13px/1.45 Inter,system-ui,sans-serif;color:#e6ebf5}#micro .mc-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}#micro .mc-top .muted{font-size:11px;color:#8a93a8}#micro canvas{width:100%;height:auto;border-radius:9px;display:block;background:#0b0e14}#micro .mc-txt{margin-top:7px;max-height:170px;overflow:auto;font-size:12.5px}@media (max-width:700px){#micro{left:8px;right:8px;bottom:8px;width:auto}#micro canvas{max-height:140px}#micro .mc-txt{max-height:110px}}</style>
-<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.2.0</div>
-<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.2.0";</script>
+<style>@keyframes vj{0%,85%{opacity:1}100%{opacity:0}}</style><div id="versao-jogo" style="position:fixed;left:8px;bottom:6px;z-index:60;font:700 11px system-ui,sans-serif;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;pointer-events:none;animation:vj 12s forwards">v2.3.0</div>
+<script>/* versão deste arquivo: igual a "versao" em jogos.js */ window.VERSAO_JOGO = "2.3.0";</script>
 </body>
 </html>
