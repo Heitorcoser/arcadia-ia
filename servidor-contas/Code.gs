@@ -798,6 +798,10 @@ function testarChamadaVerificador() {
 // se o verificador parou (ex.: o GitHub pausou o agendamento), avisa o criador no máximo 1 vez a cada 12 h
 function conferirVerificadorParado() {
   var p = PropertiesService.getScriptProperties(), visto = Number(p.getProperty('VERIFICADOR_VISTO') || 0), avisou = Number(p.getProperty('VERIFICADOR_AVISOU') || 0);
+  // com a chamada na hora funcionando, o agendamento do GitHub fica horas sem rodar e está tudo bem:
+  // só avisa se a última chamada falhou ou se o verificador não rodou 20 min depois dela
+  var chamado = Number(p.getProperty('VERIFICADOR_CHAMADO') || 0), chamadaOk = p.getProperty('VERIFICADOR_CHAMADA') === 'ok';
+  if (chamadaOk && chamado && (visto >= chamado || Date.now() - chamado < 20 * 60000)) return;
   if (Date.now() - visto < 2 * 3600000 || Date.now() - avisou < 12 * 3600000) return;
   p.setProperty('VERIFICADOR_AVISOU', String(Date.now()));
   avisarCriador('⚠️ O verificador automático parou', '<p>' + (visto ? 'O verificador de imagens não roda desde ' + Utilities.formatDate(new Date(visto), 'America/Sao_Paulo', "dd/MM 'às' HH:mm") + '.' : 'O verificador de imagens ainda não rodou nenhuma vez.') +
