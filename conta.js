@@ -13,7 +13,26 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)) || null; } catch (e) { return null; } };
-  const gravar = v => { try { v ? localStorage.setItem(CHAVE, JSON.stringify(v)) : localStorage.removeItem(CHAVE); } catch (e) {} };
+  /* várias contas no mesmo aparelho (trocar de conta, como no Roblox): cada uma guarda a própria sessão.
+     Sair de uma conta tira ela da lista; "Adicionar outra conta" deixa a atual guardada. */
+  const CHAVE_CONTAS = 'arcadia.contas', MAX_CONTAS = 5;
+  const lerContas = () => { try { const l = JSON.parse(localStorage.getItem(CHAVE_CONTAS)); return Array.isArray(l) ? l.filter(x => x && x.token && x.usuario) : []; } catch (e) { return []; } };
+  const gravarContas = l => { try { localStorage.setItem(CHAVE_CONTAS, JSON.stringify(l.slice(0, MAX_CONTAS))); } catch (e) {} };
+  const gravar = v => {
+    try {
+      const atual = ler();
+      if (v) { localStorage.setItem(CHAVE, JSON.stringify(v)); const l = lerContas().filter(x => x.usuario.id !== v.usuario.id && x.token !== v.token); l.unshift({ token: v.token, usuario: v.usuario, em: Date.now() }); gravarContas(l); }
+      else { localStorage.removeItem(CHAVE); if (atual) gravarContas(lerContas().filter(x => x.token !== atual.token)); }
+    } catch (e) {}
+  };
+  // troca para outra conta salva (sem digitar a senha); a página recarrega para tudo mudar junto
+  function trocarPara(token) {
+    const e = lerContas().find(x => x.token === token); if (!e) return;
+    try { localStorage.setItem(CHAVE, JSON.stringify({ token: e.token, usuario: e.usuario })); localStorage.removeItem('arcadia.visual'); } catch (er) {}
+    esquecerGuardados(); location.reload();
+  }
+  // deixa a conta atual guardada e abre a tela de entrar para outra
+  function adicionarConta() { try { localStorage.removeItem(CHAVE); localStorage.removeItem('arcadia.visual'); } catch (e) {} esquecerGuardados(); atualizarBotao(); render('entrar'); }
 
   /* ---------------- aparelho (vai no aviso de acesso) ---------------- */
   function dispositivo() {
@@ -228,7 +247,8 @@
     const semServidor = !servidor() ? `<div class="ct-bloco" style="border-color:#f59e0b55;color:#fcd34d;font-size:13.5px;line-height:1.5">⚙️ O sistema de contas ainda está sendo ligado. Você já pode jogar normalmente sem conta.</div>` : '';
 
     if (tela === 'entrar') {
-      c.innerHTML = `${x}<h2>Entrar</h2><p class="sub">Use sua conta para levar seu nome para todos os jogos.</p>${semServidor}
+      const salvas = lerContas();
+      c.innerHTML = `${x}<h2>Entrar</h2><p class="sub">Use sua conta para levar seu nome para todos os jogos.</p>${semServidor}${salvas.length ? `<div class="ct-bloco"><h4>🔁 Contas salvas neste aparelho</h4><div class="ct-amg">${salvas.map(k => `<div>${avatar(k.usuario, 'av')}<span class="tx"><b>${esc(k.usuario.nome)}${seloIco(selosDe(k.usuario))}</b><small>${esc(k.usuario.email || '')}</small></span><button class="ct-sec" data-trocar="${esc(k.token)}">Entrar</button></div>`).join('')}</div></div>` : ''}
         <form id="ct-form" autocomplete="on"><label class="ct-campo"><span>E-mail</span><input id="ct-email" type="email" autocomplete="email" required value="${esc(extra && extra.email || '')}"></label>
         ${campoSenha('ct-senha', 'Senha', 'current-password')}<div class="ct-erro" id="ct-erro"></div><button class="ct-pri" id="ct-ir">Entrar</button></form>
         <div class="ct-rodape"><button class="ct-link" data-ir="esqueci">Esqueci minha senha</button><span>Novo aqui? <button class="ct-link" data-ir="criar">Criar conta</button></span></div>`;
@@ -293,6 +313,21 @@
       }); };
       $('#ct-reenviar').onclick = () => ocupado($('#ct-reenviar'), async () => { pendente = await api('reenviarCodigo', { desafio: p.desafio }); render('codigo'); erroTela('Código novo enviado!', true); });
     }
+    else if (tela === 'trocar') {
+      const atual = ler(), l = lerContas();
+      c.innerHTML = `${x}<h2>🔁 Trocar de conta</h2><p class="sub">Contas salvas neste aparelho (até ${MAX_CONTAS}). Troque sem digitar a senha de novo.</p>
+        <div class="ct-amg">${l.map(k => { const eu = atual && atual.token === k.token; return `<div>${avatar(k.usuario, 'av')}<span class="tx"><b>${esc(k.usuario.nome)}${seloIco(selosDe(k.usuario))}</b><small>${esc(k.usuario.email || '')}${eu ? ' · <b style="color:#86efac">usando agora</b>' : ''}</small></span>${eu ? '' : `<button class="ct-sec ok" data-trocar="${esc(k.token)}">Usar</button>`}<button class="ct-sec" data-tirar-conta="${esc(k.token)}" title="Sair desta conta e tirar do aparelho">✕</button></div>`; }).join('') || '<p class="ct-vazio">Nenhuma conta salva.</p>'}</div>
+        <div class="ct-erro" id="ct-erro"></div>
+        ${l.length < MAX_CONTAS ? '<button class="ct-pri" id="ct-add-conta" style="margin-top:12px">＋ Adicionar outra conta</button>' : `<p class="ct-vazio" style="margin-top:12px">Máximo de ${MAX_CONTAS} contas. Tire uma para adicionar outra.</p>`}
+        <p class="ct-vazio" style="margin-top:10px">Use só no seu aparelho: quem usar este aparelho pode trocar para essas contas.</p>`;
+      const add = $('#ct-add-conta'); if (add) add.onclick = adicionarConta;
+      c.querySelectorAll('[data-tirar-conta]').forEach(b => b.onclick = () => {
+        const t = b.dataset.tirarConta, k = l.find(x => x.token === t); if (!k || !confirm(`Sair de ${k.usuario.nome} e tirar deste aparelho?`)) return;
+        api('sair', { token: t }).catch(() => {});
+        if (atual && atual.token === t) { gravar(null); esquecerGuardados(); atualizarBotao(); } else gravarContas(lerContas().filter(x => x.token !== t));
+        render(lerContas().length || ler() ? 'trocar' : 'entrar');
+      });
+    }
     else if (tela === 'minha') {
       const conta = ler(); if (!conta) return render('entrar');
       const u = conta.usuario || {};
@@ -308,7 +343,7 @@
         <div class="ct-bloco"><h4>Seu nome nos jogos</h4><div class="ct-linha"><input id="ct-nome" class="ct-campo" style="margin:0;flex:1;height:40px;border-radius:10px;border:1px solid var(--line2,#33334a);background:var(--bg,#0a0a0f);color:inherit;padding:0 12px;font:15px Inter,sans-serif" maxlength="24" value="${esc(u.nome)}"><button class="ct-sec" id="ct-salvar-nome">Salvar</button></div></div>
         <div class="ct-bloco"><h4>Acessos recentes</h4><div class="ct-acessos" id="ct-acessos"><span style="color:var(--muted,#9696ab);font-size:13px"><span class="ct-girando"></span>Carregando…</span></div></div>
         <div class="ct-erro" id="ct-erro"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ct-sec" id="ct-sair">Sair</button><button class="ct-sec" id="ct-sair-todos">Sair de todos os aparelhos</button></div>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ct-sec" data-ir="trocar">🔁 Trocar de conta</button><button class="ct-sec" id="ct-sair">Sair</button><button class="ct-sec" id="ct-sair-todos">Sair de todos os aparelhos</button></div>`;
       api('eu', { token: conta.token }).then(j => {
         conta.usuario = j.usuario; gravar(conta); atualizarBotao();
         $('#ct-chave') && $('#ct-chave').classList.toggle('on', !!j.usuario.doisFatores);
@@ -586,6 +621,7 @@
     s.onload = () => { if (window.ArcadiaPlanos) { fechar(); window.ArcadiaPlanos.abrir(tela); } };
     document.head.appendChild(s);
   }
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-trocar]'); if (t) { ev.preventDefault(); trocarPara(t.dataset.trocar); } });
   document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-arc-planos]'); if (!b) return; ev.preventDefault(); abrirPlanos(b.dataset.arcPlanos); });
   // planos e selos de quem está jogando (para os jogos darem vantagens). Pro Max conta como Pro; Developer Pro Max conta como Developer Pro.
   const FAMILIA = { pro: ['pro', 'promax'], devpro: ['devpro', 'devpromax'] };
