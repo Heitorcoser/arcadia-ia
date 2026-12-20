@@ -382,14 +382,58 @@
   }
   document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-arc-planos-ad]'); if (!b) return; ev.preventDefault(); const pai = b.closest('.pl-anuncio'); if (pai) pai.remove(); abrir(b.dataset.arcPlanosAd); });
   let ultimoAnuncio = 0;
+  // anúncio ao entrar no jogo: um "vídeo" animado de ~10 s (cenas em CSS), pequeno para caber no celular.
+  // A tabela completa e os gráficos ficam em 📊 Comparar.
+  const VIDEO_CSS = `
+  .pl-video{position:relative;width:100%;aspect-ratio:16/10;max-height:42vh;overflow:hidden;background:#07040f}
+  .pl-video .cena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;opacity:0;animation:plCena 10s infinite}
+  .pl-video .c1{animation-delay:0s}.pl-video .c2{animation-delay:2.5s}.pl-video .c3{animation-delay:5s}.pl-video .c4{animation-delay:7.5s}
+  @keyframes plCena{0%{opacity:0;transform:scale(1.08)}3%{opacity:1;transform:scale(1)}22%{opacity:1;transform:scale(1)}25%{opacity:0;transform:scale(.96)}100%{opacity:0}}
+  .pl-video .brilho{position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.12),transparent 30%);animation:plGira 6s linear infinite}
+  @keyframes plGira{to{transform:rotate(360deg)}}
+  .pl-video .grande{font:900 clamp(22px,7vw,38px)/1.05 "Space Grotesk",Inter,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.5)}
+  .pl-video .medio{font:700 clamp(13px,3.8vw,16px) Inter,sans-serif;color:#f5f3ff;opacity:.95;margin-top:6px}
+  .pl-video .selo-g{width:clamp(54px,16vw,84px);height:clamp(54px,16vw,84px);animation:plPulo 2.5s infinite}
+  .pl-video .selo-g svg,.pl-video .selo-g img{width:100%!important;height:100%!important}
+  @keyframes plPulo{0%{transform:scale(.2) rotate(-30deg)}12%{transform:scale(1.15) rotate(6deg)}20%{transform:scale(1) rotate(0)}100%{transform:scale(1)}}
+  .pl-video .itens{display:grid;gap:5px;margin-top:8px}
+  .pl-video .itens span{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font:600 clamp(11.5px,3.4vw,13.5px) Inter,sans-serif;color:#fff;opacity:0;animation:plItem 10s infinite}
+  @keyframes plItem{0%{opacity:0;transform:translateX(-30px)}2%{opacity:1;transform:none}20%{opacity:1}24%{opacity:0}100%{opacity:0}}
+  .pl-video .barras{display:flex;align-items:flex-end;gap:12px;height:48%;margin-top:6px}
+  .pl-video .barras div{width:clamp(34px,11vw,54px);border-radius:10px 10px 4px 4px;display:flex;align-items:flex-start;justify-content:center;color:#fff;font:800 13px Inter,sans-serif;padding-top:4px;transform-origin:bottom;animation:plBarra 10s infinite}
+  .pl-video .barras small{display:block;font:600 10.5px Inter,sans-serif;color:#e9e3ff;text-align:center;margin-top:4px}
+  @keyframes plBarra{0%,50%{transform:scaleY(0)}56%{transform:scaleY(1)}72%{transform:scaleY(1)}75%,100%{transform:scaleY(0)}}
+  .pl-video .moeda{width:clamp(46px,14vw,70px);height:clamp(46px,14vw,70px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#f59e0b 55%,#b45309);display:grid;place-items:center;font:900 clamp(20px,6vw,30px) Inter,sans-serif;color:#7c2d12;box-shadow:0 0 30px rgba(245,158,11,.6);animation:plMoeda 1.2s linear infinite}
+  @keyframes plMoeda{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+  .pl-video .estrelas i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;animation:plPisca 1.6s infinite}
+  @keyframes plPisca{50%{opacity:.15;transform:scale(.5)}}
+  .pl-video .prog{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#fde68a,#fff);animation:plProg 10s linear infinite}
+  @keyframes plProg{from{width:0}to{width:100%}}
+  .pl-video .ad{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.45);color:#fff;font:700 10.5px Inter,sans-serif;padding:3px 8px;border-radius:99px;z-index:2}
+  .pl-anuncio.compacto .box{width:min(440px,94vw)}
+  .pl-anuncio.compacto .pe{padding:10px 12px;gap:6px}
+  .pl-anuncio.compacto .pe .pl-btn{height:34px;padding:0 12px;font-size:13px;flex:1 1 auto}
+  .pl-anuncio.compacto .txt{padding:10px 14px 0;color:#d6cff0;font-size:13px;line-height:1.4}`;
+  function videoHtml(s) {
+    const e = { pro: [['gratis', 0, 'Grátis'], ['pro', 100, 'Pro']], promax: [['pro', 100, 'Pro'], ['promax', 500, 'Pro Max']], devpromax: [['gratis', 5, 'Grátis'], ['devpro', 15, 'Dev Pro'], ['devpromax', 50, 'Dev Max']] }[s.dest] || [];
+    const max = Math.max(1, ...e.map(x => x[1])), titulo = { pro: 'Selo, visual e zero anúncios', promax: 'O plano mais completo', devpromax: 'Jogos no ar' }[s.dest];
+    const itens = (PLANOS[s.dest] || PLANOS.pro).itens.slice(0, 3);
+    const estrelas = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:${(i % 5) * .3}s"></i>`).join('');
+    return `<div class="pl-video" style="background:${s.cor}"><span class="ad">Anúncio · Arcádia</span><div class="brilho"></div>
+      <div class="cena c1"><div class="estrelas">${estrelas}</div><div class="grande">ARCÁDIA<br>${s.dest === 'devpromax' ? 'DEVELOPER' : 'PLANOS'}</div><div class="medio">${esc(s.titulo.replace(/^\S+\s/, ''))}</div></div>
+      <div class="cena c2"><div class="selo-g">${selo(s.dest, 84)}</div><div class="grande" style="font-size:clamp(20px,6vw,30px)">${(PLANOS[s.dest] || PLANOS.pro).nome}</div><div class="itens">${itens.map((t, i) => `<span style="animation-delay:${2.7 + i * .35}s">✓ ${esc(t)}</span>`).join('')}</div></div>
+      <div class="cena c3"><div class="medio" style="font-size:15px">${titulo}</div><div class="barras">${e.map(([k, v, n]) => `<span style="height:100%;display:flex;flex-direction:column;justify-content:flex-end"><div style="height:${Math.max(12, v / max * 100)}%;background:${CORES[k] || '#8b5cf6'}">${s.dest === 'pro' || s.dest === 'promax' ? (v ? v + '🪙' : '0') : v}</div><small>${n}</small></span>`).join('')}</div></div>
+      <div class="cena c4"><div class="moeda">A</div><div class="grande" style="font-size:clamp(18px,5.5vw,28px);margin-top:8px">Ganhe Arcatix jogando</div><div class="medio">1 jogador por 1 hora no seu jogo = 1 Arcatix</div></div>
+      <div class="prog"></div></div>`;
+  }
   function anuncioAoEntrar(player) {
     if (semAnuncios() || !player || Date.now() - ultimoAnuncio < 3 * 60000) return;
     ultimoAnuncio = Date.now(); montar();
+    if (!document.getElementById('pl-video-css')) { const st = document.createElement('style'); st.id = 'pl-video-css'; st.textContent = VIDEO_CSS; document.head.appendChild(st); }
     const s = SLIDES[Math.floor(Math.random() * SLIDES.length)];
-    const a = document.createElement('div'); a.className = 'pl-anuncio';
-    a.innerHTML = `<div class="box"><div class="faixa" style="background:${s.cor}"><span style="font-size:30px">${selo(s.dest, 34)}</span><div><small style="opacity:.9">${s.eyebrow}</small><h3>${s.titulo}</h3></div><span class="tag">Anúncio da Arcádia</span></div>
-      <div class="meio"><p style="margin:0 0 12px;color:#d6cff0">${s.texto}</p>${tabelaHtml(s.dest)}<div style="margin-top:12px">${graficosHtml(s.graf.concat(s.graf.length < 2 ? ['jogos'] : []))}</div></div>
-      <div class="pe"><span class="pl-aviso" style="margin-right:auto">Pague com Arcatix: ganhe com jogos seus que tenham jogadores. Qualquer plano tira os anúncios.</span><button class="pl-btn sec" data-arc-planos-ad="comparar">📊 Comparar</button><button class="pl-btn ouro" data-arc-planos-ad="loja">Ver planos</button><button class="pl-btn sec" id="pl-ad-fechar" disabled>Fechar (5)</button></div></div>`;
+    const a = document.createElement('div'); a.className = 'pl-anuncio compacto';
+    a.innerHTML = `<div class="box">${videoHtml(s)}<div class="txt">${esc(s.texto)}</div>
+      <div class="pe"><button class="pl-btn ouro" data-arc-planos-ad="loja">Ver planos</button><button class="pl-btn sec" data-arc-planos-ad="comparar">📊 Comparar</button><button class="pl-btn sec" id="pl-ad-fechar" disabled>Fechar (5)</button></div></div>`;
     player.appendChild(a);
     let n = 5; const b = a.querySelector('#pl-ad-fechar');
     const tm = setInterval(() => { n--; if (n > 0) b.textContent = `Fechar (${n})`; else { clearInterval(tm); b.disabled = false; b.textContent = 'Fechar ✕'; } }, 1000);
