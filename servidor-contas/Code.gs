@@ -853,6 +853,46 @@ ACOES.verificadorResultado = function (r) {
   return { estado: 'bloqueado' };
 };
 
+/* ---------------------------- nomes dos jogadores ----------------------------
+   - palavrão ou ofensa leve: o servidor recusa e pede outro nome;
+   - grave (pornografia, gore, racismo e outros ódios, abuso infantil, nazismo): recusa com um aviso;
+     na próxima vez (mesmo e-mail), a conta ganha um nome aleatório ("Jogador 1234").
+   Vale para criar conta e para trocar de nome. Nomes que já existem não mudam. */
+TABELAS.AvisosNome = ['email', 'avisos', 'ultimoNome', 'atualizadoEm'];
+var NOME_GRAVE = /\b(porn\w*|hentai|nsfw|rule ?34|r34|sexo|sexy|sex|nudes?|nudez|putaria|buceta|xoxota|pussy|boobs|penis|vagina|pau ?duro|punheta|gozad\w*|gore|snuff|decapitad\w*|esquartej\w*|estupr\w*|rape|onlyfans|nigg(a|er|uh)s?|crioul[oa]s?|negrinh[oa]|macaco preto|nazis?t?a?s?|hitler|heil|sieg ?heil|white ?power|holocausto|viad[oa]s?|bichas?|traveco|sapatao|retardad[oa]s?|mongoloide|terrorist\w*)\b/;
+var NOME_GRAVE_JUNTO = /(porn|hentai|xvideo|nigger|nigga|hitler|buceta|xoxota|pedofil|lolicon|shotacon|estupr|punheta|siegheil|whitepower|onlyfans)/;
+var NOME_LEVE = /\b(porra|caralh\w*|merda|bosta|fod[ae]\w*|fodid[oa]|put[ao]s?|putinh[ao]|fdp|pqp|vsf|tnc|krl|crl|arrombad[oa]|cuzao|cuzinho|cu|desgracad[oa]|piranha|vagabund[oa]|otari[oa]|babac[ao]|corno|shit|fuck\w*|bitch|asshole|cock|cunt|bastard)\b/;
+function avaliarNome(n) {
+  var bruto = String(n || ''), t = normalizarTexto(bruto) + ' \n ' + normalizarTexto(bruto, true) + ' \n ' + normalizarTexto(bruto, true).replace(/[0-9_]+/g, ' '), junto = normalizarTexto(bruto).replace(/[^a-z]/g, '') + ' ' + normalizarTexto(bruto, true).replace(/[^a-z]/g, '');
+  if (TEXTO_ABUSO.test(t) || NOME_GRAVE.test(t) || NOME_GRAVE_JUNTO.test(junto) || SITES_PROIBIDOS.test(t)) return 'grave';
+  if (NOME_LEVE.test(t)) return 'leve';
+  return 'ok';
+}
+function nomeAleatorio() { return 'Jogador ' + (1000 + Math.floor(Math.random() * 9000)); }
+// devolve o nome que pode ser usado (o mesmo ou um aleatório) e um aviso, ou recusa com erro
+function conferirNome(email, nome) {
+  var nivel = avaliarNome(nome);
+  if (nivel === 'ok') return { nome: nome };
+  if (nivel === 'leve') throw erro('Esse nome tem uma palavra que não é permitida na ' + CONFIG.NOME + '. Escolha outro nome.');
+  email = String(email || '').trim().toLowerCase();
+  var x = email ? achar('AvisosNome', 'email', email) : null, avisos = x ? Number(x.avisos || 0) : 0;
+  var mud = { email: email, avisos: avisos + 1, ultimoNome: limparTexto(nome, 40), atualizadoEm: Date.now() };
+  if (email) { if (x) atualizar('AvisosNome', x, mud); else inserir('AvisosNome', mud); }
+  if (avisos < 1) throw erro('⚠️ Esse nome quebra as regras da ' + CONFIG.NOME + ' (conteúdo adulto, violento ou de ódio). Escolha outro. Aviso: se tentar de novo um nome assim, sua conta ganha um nome aleatório.');
+  return { nome: nomeAleatorio(), aviso: 'Esse nome quebra as regras da ' + CONFIG.NOME + '. Como você já tinha sido avisado, sua conta ganhou um nome aleatório. Você pode trocar por um nome permitido.' };
+}
+(function () {
+  var cadastrar = ACOES.cadastrar, alterarNome = ACOES.alterarNome;
+  ACOES.cadastrar = function (r) {
+    var ok = conferirNome(r.email, limparNome(r.nome)); r.nome = ok.nome;
+    var res = cadastrar(r); if (ok.aviso) res.avisoNome = ok.aviso; return res;
+  };
+  ACOES.alterarNome = function (r) {
+    var conta = contaDoToken(r.token).conta, ok = conferirNome(conta.email, limparNome(r.nome)); r.nome = ok.nome;
+    var res = alterarNome(r); if (ok.aviso) res.aviso = ok.aviso; return res;
+  };
+})();
+
 /* ---------------------------- e-mails ---------------------------- */
 function moldura(titulo, corpo) {
   return '<div style="background:#0d0718;padding:28px 12px;font-family:Segoe UI,Arial,sans-serif">' +

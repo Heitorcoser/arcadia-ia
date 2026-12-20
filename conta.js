@@ -387,7 +387,7 @@
         const j = await api('alterarDoisFatores', { token: conta.token, ativar: querLigar, senhaHash: await derivarSenha(u.email, $('#ct-senha').value) });
         conta.usuario = j.usuario; gravar(conta); render('minha'); erroTela(querLigar ? 'Verificação em duas etapas ligada. Mandamos um aviso para o seu e-mail.' : 'Verificação em duas etapas desligada.', true);
       });
-      $('#ct-salvar-nome').onclick = () => ocupado($('#ct-salvar-nome'), async () => { const j = await api('alterarNome', { token: conta.token, nome: $('#ct-nome').value }); conta.usuario = j.usuario; gravar(conta); atualizarBotao(); erroTela('Nome salvo!', true); });
+      $('#ct-salvar-nome').onclick = () => ocupado($('#ct-salvar-nome'), async () => { const j = await api('alterarNome', { token: conta.token, nome: $('#ct-nome').value }); conta.usuario = j.usuario; gravar(conta); atualizarBotao(); if (j.aviso) { $('#ct-nome').value = j.usuario.nome; erroTela(j.aviso); } else erroTela('Nome salvo!', true); });
       $('#ct-sair').onclick = async () => { api('sair', { token: conta.token }).catch(() => {}); gravar(null); esquecerGuardados(); atualizarBotao(); fechar(); };
       $('#ct-sair-todos').onclick = () => ocupado($('#ct-sair-todos'), async () => { await api('sairTodos', { token: conta.token }); gravar(null); esquecerGuardados(); atualizarBotao(); render('entrar'); erroTela('Pronto: sua conta foi fechada em todos os aparelhos.', true); });
     }
