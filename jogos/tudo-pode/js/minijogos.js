@@ -187,7 +187,7 @@ TP.mg.ritmo = function (o, cb) {
   api.loop(dt => {
     t += dt; const W = api.w, H = api.h, lw = W / 4, alvoY = H - 110, velPx = 380;
     if (!api.ativo()) removeEventListener('keydown', tec);
-    const b = Math.floor(t / beat); if (b !== ultBatida && t > 0) { ultBatida = b; if (b % 2 === 0) TP.som.tom(70, .08, 'sine', .12); else TP.som.tom(2000, .02, 'square', .015); }
+    const b = Math.floor(t / beat); if (b !== ultBatida && t > 0) { ultBatida = b; if (b % 2 === 0) TP.som.bumbo(); else TP.som.caixa(); TP.som.chimbal(); }
     ctx.clearRect(0, 0, W, H);
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#24063f'); gr.addColorStop(1, '#0b0218'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 8; i++) { ctx.fillStyle = `hsla(${(t * 60 + i * 45) % 360},90%,60%,.08)`; ctx.beginPath(); ctx.moveTo(W / 2, -20); ctx.lineTo(i * W / 7 - 40, H); ctx.lineTo(i * W / 7 + 40, H); ctx.fill(); }
@@ -334,7 +334,7 @@ TP.mg.cofre = function (o, cb) {
   api.loop(dt => {
     t += dt; const W = api.w, H = api.h, cx = W / 2, cy = H * .45, R0 = Math.min(W, H) * .3;
     alarme += dt / lim; if (alarme >= 1) { removeEventListener('keydown', tec); return api.fim(false, 'O alarme disparou antes de abrir!', { emoji: '🚨' }); }
-    const v = val(); if (v !== ultimo) { ultimo = v; TP.som.tom(v === nums[idx] ? 1400 : 900, .02, 'square', v === nums[idx] ? .05 : .02); }
+    const v = val(); if (v !== ultimo) { ultimo = v; TP.som.tique(v === nums[idx]); }
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#2b2f3a'; ctx.beginPath(); ctx.arc(cx, cy, R0 * 1.25, 0, 7); ctx.fill(); ctx.strokeStyle = '#555c6e'; ctx.lineWidth = 10; ctx.stroke();
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
@@ -419,7 +419,7 @@ TP.mg.fuga = function (o, cb) {
     <div id="fgGuarda" style="font-size:80px;transition:transform .2s">👮</div><p id="fgMsg" style="font-weight:800;font-size:19px;margin:0">O guarda está distraído…</p>
     <div style="width:min(380px,86vw);height:24px;border-radius:12px;background:rgba(255,255,255,.1);overflow:hidden"><div id="fgBar" style="height:100%;width:0;background:linear-gradient(90deg,#92400e,#d97706)"></div></div>
     <button class="btn ama" id="fgBt" style="min-height:84px;width:min(300px,80vw);font-size:22px">⛏️ CAVAR</button><small class="mutado">Se ele te pegar cavando, a fuga acaba</small></div>`;
-  const cava = () => { if (!api.ativo()) return; if (olhando && aviso <= 0) { TP.som.sirene(); return api.fim(false, (o.textoPego || 'O guarda viu! Agora você paga a fiança e mais um pouco.'), { emoji: '🚨' }); } prog += .028; TP.som.tom(160 + R() * 60, .05, 'square', .04); if (prog >= 1) api.fim(true, o.textoVitoria || 'Você saiu pelo túnel no meio do parque. Livre!', { emoji: '🏃' }); };
+  const cava = () => { if (!api.ativo()) return; if (olhando && aviso <= 0) { TP.som.sirene(); return api.fim(false, (o.textoPego || 'O guarda viu! Agora você paga a fiança e mais um pouco.'), { emoji: '🚨' }); } prog += .028; TP.som.cavar(); if (prog >= 1) api.fim(true, o.textoVitoria || 'Você saiu pelo túnel no meio do parque. Livre!', { emoji: '🏃' }); };
   $('fgBt').addEventListener('pointerdown', e => { e.preventDefault(); cava(); });
   const tec = e => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); cava(); } }; addEventListener('keydown', tec);
   api.loop(dt => {
@@ -464,7 +464,7 @@ TP.mg.trollarLive = function (o, cb) {
     ['🥔', 'Trocar o fundo por uma batata gigante', () => { fundoBatata = true; fala('Por que meu quarto virou uma BATATA?'); }],
     ['✏️', 'Mudar o nome da live para “EU CHORO NO BANHO”', () => { nomeLive = 'EU CHORO NO BANHO 🛁'; fala('QUEM MUDOU O NOME DA LIVE??'); }],
     ['🙃', 'Virar a câmera de cabeça para baixo', () => { cabecaBaixo = true; fala('Gente, tá tudo de cabeça pra baixo aqui?'); }],
-    ['🎶', 'Tocar a música do caminhão do gás no máximo', () => { for (let i = 0; i < 8; i++) TP.som.tom([659, 587, 523, 587, 659, 659, 659, 0][i] || 1, .2, 'square', .06, 0, i * .22); fala('DESLIGA ISSO! MEU OUVIDO!'); }],
+    ['🎶', 'Tocar a música do caminhão do gás no máximo', () => { for (let i = 0; i < 8; i++) setTimeout(() => TP.som.nota([659, 587, 523, 587, 659, 659, 659, 659][i]), i * 220); fala('DESLIGA ISSO! MEU OUVIDO!'); }],
     ['🪙', 'Doar 1 centavo 500 vezes seguidas', () => { for (let i = 0; i < 6; i++) setTimeout(() => chat('💰 anônimo', 'doou $0,01'), i * 150); fala('Para de doar centavo! O alerta não para!'); }],
     ['🧀', 'Colocar filtro de queijo no rosto', () => { fala('EU SOU UM QUEIJO? Isso não tem graça!'); }],
     ['🔇', 'Mutar o microfone dele', () => { fala('…(mexendo a boca sem som)…'); }]

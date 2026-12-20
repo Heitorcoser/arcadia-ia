@@ -61,7 +61,7 @@ TP.atualizarDica = function () {
   if (txt !== ultimaDica) { ultimaDica = txt; $('dica').innerHTML = txt; }
   const b = $('bAcao'); const novo = ic + '|' + curto + '|' + !!(a || (TP.missao && TP.missao.acaoSegurar));
   if (b.dataset.k !== novo) { b.dataset.k = novo; b.innerHTML = `${ic}<small>${esc(curto.slice(0, 22))}</small>`; b.classList.toggle('vazio', !(a || (TP.missao && TP.missao.acaoSegurar && TP.missao.acaoAqui && TP.missao.acaoAqui()))); }
-  const bc = $('bCarro'); const kc = J.carro ? '🚪' : TP.alvoCarro ? '🚗' : '🔑'; if (bc.textContent !== kc) bc.textContent = kc;
+  const bc = $('bCarro'); const kc = J.carro ? '🚪' : TP.alvoCarro ? '🚗' : '🔑'; if (bc.dataset.k !== kc) { bc.dataset.k = kc; bc.textContent = kc; }
 };
 
 /* ---------------- celular ---------------- */
@@ -125,6 +125,7 @@ TP.abrirPet = function () {
 TP.abrirAjustes = function () {
   TP.painel.abrir({ emoji: '⚙️', titulo: 'Ajustes', ops: [
     { ic: TP.som.ligado ? '🔊' : '🔇', t: 'Som: ' + (TP.som.ligado ? 'ligado' : 'desligado'), fn: () => { TP.som.alternar(); TP.abrirAjustes(); } },
+    { ic: '<span class="mi">view_in_ar</span>', t: 'Visão: ' + (TP.modo3D ? '3D' : '2D'), d: TP.modo3D ? 'Toque para voltar à visão de cima' : 'Cidade em 3D com a câmera atrás de você', tag: TP.modo3D ? 'Ligada' : 'Ligar 3D', fn: async () => { TP.painel.fechar(); const ok = await TP.ligar3D(!TP.modo3D); if (ok) TP.msg(TP.modo3D ? '🧊 Visão 3D ligada. Arraste a tela para girar a câmera.' : '🗺️ Visão de cima ligada.', 'bom'); } },
     { ic: '💾', t: 'Salvar agora', fn: () => { TP.salvar(true); TP.msg('💾 Jogo salvo', 'bom'); } },
     { ic: '🎮', t: 'Controles', fn: TP.abrirControles },
     { ic: '🔄', t: 'Nova vida', d: 'Cidade nova, começo aleatório. Perde o progresso atual.', tag: 'Recomeça', tagTipo: 'perigo', fn: () => TP.painel.abrir({ emoji: '🔄', titulo: 'Começar uma nova vida?', sub: 'Dinheiro, carreiras e carros desta vida somem. Conquistas também.', ops: [{ ic: '✅', t: 'Sim, nova vida', fn: () => { TP.apagarSave(); location.reload(); } }, { ic: '↩️', t: 'Não, continuar' }] }) },
@@ -139,7 +140,8 @@ TP.abrirControles = function () {
     <div class="linha"><span>Entrar e sair do carro</span><b>F · 🚗</b></div>
     <div class="linha"><span>Dirigir</span><b>W/S acelera e ré · A/D vira</b></div>
     <div class="linha"><span>Freio de mão · buzina</span><b>Espaço · H</b></div>
-    <div class="linha"><span>Celular</span><b>C / Tab · 📱</b></div>` });
+    <div class="linha"><span>Celular</span><b>C / Tab · 📱</b></div>
+    <div class="linha"><span>Girar a câmera (3D)</span><b>Arrastar a tela · roda do mouse aproxima</b></div>` });
 };
 TP.abrirTrapacas = function () {
   const E = TP.E, t = E.trap;

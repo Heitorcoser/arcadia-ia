@@ -1,0 +1,3 @@
+icones.woff2 é um recorte da fonte Material Symbols Rounded, do Google,
+distribuída sob a Licença Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Só os ícones usados pelo Tudo Pode estão no arquivo.

@@ -7,11 +7,18 @@
 <title>Tudo Pode: o sandbox aleatório</title>
 <meta name="claude:search" content="Sandbox de mundo aberto em que você pode fazer qualquer coisa: cidade aleatória, dezenas de carreiras, hackear lives e jogos fictícios, trabalhar numa fundação de anomalias, dirigir, virar prefeito, ir à Lua e rolar o dado do destino.">
 <style>
+@font-face{font-family:'TPIcones';font-style:normal;font-weight:600;font-display:block;src:url(fonte/icones.woff2) format('woff2')}
+.mi{font-family:'TPIcones';font-weight:600;font-style:normal;font-size:1.15em;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';font-feature-settings:'liga';-webkit-font-smoothing:antialiased;vertical-align:-.2em;user-select:none}
+body:not(.icones-ok) .mi{visibility:hidden}
 :root{--bg:#0c0a18;--ink:#f4f1ff;--mut:#b9b2d6;--rosa:#ff4fa3;--ciano:#4ff3ff;--ama:#ffe066;--verde:#5dff9c;--verm:#ff5a6e;--vidro:rgba(16,12,34,.86);--linha:rgba(255,255,255,.12)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hide{display:none!important}
+.visao{display:inline-flex;align-items:center;gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--linha)}
+.visao span{padding:0 10px 0 8px;color:var(--mut);font-weight:700;font-size:13px}
+.visao button{min-width:58px;height:36px;border-radius:10px;font-weight:800;color:var(--mut)}
+.visao button.on{background:linear-gradient(135deg,var(--ciano),#3b82f6);color:#fff;box-shadow:0 4px 14px rgba(59,130,246,.35)}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;font-weight:800;font-size:15px;background:linear-gradient(135deg,var(--rosa),#a855f7);color:#fff;box-shadow:0 6px 18px rgba(255,79,163,.35),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .08s}
 .btn:active{transform:scale(.96)}
@@ -155,8 +162,9 @@ input.txt{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--l
   <div class="selo-pro">⭐ PRO</div>
   <h1 class="logo">TUDO<br>PODE</h1>
   <p class="slogan">O sandbox aleatório. Uma cidade nova a cada vida, e você pode fazer qualquer coisa.</p>
-  <div class="chips"><span>🛸 Fundação de anomalias</span><span>💻 Hackear lives e jogos</span><span>🚗 Dirigir e fugir da polícia</span><span>🏛️ Virar prefeito</span><span>🚀 Ir à Lua</span><span>🎲 Dado do destino</span><span>+ 30 lugares</span></div>
+  <div class="chips"><span>🧪 Fundação de anomalias</span><span>💻 Hackear lives e jogos</span><span>🚗 Dirigir e fugir da polícia</span><span>🏛️ Virar prefeito</span><span>🚀 Ir à Lua</span><span>🎲 Dado do destino</span><span>+ 30 lugares</span></div>
   <div class="colunas" id="inicioBotoes"></div>
+  <div class="visao" id="inicioVisao"><span>Visão</span><button data-v="2d">2D</button><button data-v="3d">3D</button></div>
   <p class="mutado" id="inicioDica"></p>
 </div>
 
@@ -177,12 +185,15 @@ input.txt{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--l
   </div>
 </div>
 
-<script src="js/nucleo.js?v=1.0.0"></script>
-<script src="js/mundo.js?v=1.0.0"></script>
-<script src="js/telas.js?v=1.0.0"></script>
-<script src="js/minijogos.js?v=1.0.0"></script>
-<script src="js/lugares.js?v=1.0.0"></script>
-<script src="js/destino.js?v=1.0.0"></script>
-<script src="js/principal.js?v=1.0.0"></script>
+<script src="js/nucleo.js?v=1.1.0"></script>
+<script src="js/icones.js?v=1.1.0"></script>
+<script src="js/mundo.js?v=1.1.0"></script>
+<script src="js/telas.js?v=1.1.0"></script>
+<script src="js/minijogos.js?v=1.1.0"></script>
+<script src="js/lugares.js?v=1.1.0"></script>
+<script src="js/imoveis.js?v=1.1.0"></script>
+<script src="js/mundo3d.js?v=1.1.0"></script>
+<script src="js/destino.js?v=1.1.0"></script>
+<script src="js/principal.js?v=1.1.0"></script>
 </body>
 </html>

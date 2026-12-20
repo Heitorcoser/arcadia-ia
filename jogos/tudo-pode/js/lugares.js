@@ -410,7 +410,10 @@ TP.LUGAR_CASA = { id: 'casa', nome: 'Sua casa', emoji: '🏠', desc: 'Lar, doce 
 TP.abrirLugar = function (id) {
   const def = id === 'casa' ? TP.LUGAR_CASA : TP.LUGARES.find(l => l.id === id); if (!def) return;
   const car = { cofre: 'cofre', hacker: 'hacker', stardev: 'dev', livezao: 'streamer', banco: 'banco', delegacia: 'policia', lanchonete: 'chef', pizzaria: 'entregador', hospital: 'medico', bombeiros: 'bombeiro', lab: 'cientista', orbita: 'astronauta', prefeitura: 'politico', palco: 'musico', abrigo: 'veterinario', escola: 'professor', academia: 'atleta', aeroporto: 'piloto', estadio: 'atleta', kart: 'corredor', mansao: 'cacador', cinema: 'ator', tv: 'jornalista', horta: 'fazendeiro', area52: 'alien', vaija: 'motorista' }[id];
-  TP.painel.abrir({ emoji: def.emoji, titulo: def.nome, sub: esc(def.desc), antes: car ? cargoHtml(car) : '', ops: def.ops() });
+  TP.som.porta();
+  const ops = def.ops();
+  if (TP.NEGOCIOS && TP.NEGOCIOS[id]) { const E = TP.E; E.negocios = E.negocios || {}; const preco = TP.NEGOCIOS[id]; if (E.negocios[id]) ops.push({ ic: '🏢', t: 'Você é dono daqui', d: 'Rende ' + dinheiroTxt(Math.round(preco * .03)) + ' por dia' }); else ops.push({ ic: '🏢', t: 'Comprar este lugar', d: 'Vira seu negócio e rende ' + dinheiroTxt(Math.round(preco * .03)) + ' por dia', tag: dinheiroTxt(preco), tagTipo: 'custo', fn: () => { if (!TP.pagar(preco, 'o negócio')) return; E.negocios[id] = E.dia; TP.som.vitoria(); TP.conta1('negocios'); TP.ganhar(0, 20, '🏢 Agora o lugar é seu!'); } }); }
+  TP.painel.abrir({ emoji: def.emoji, titulo: def.nome, sub: esc(def.desc), antes: car ? cargoHtml(car) : '', ops });
   if (TP.live) TP.live.evento('normal');
 };
 TP.abrirPesca = function () {

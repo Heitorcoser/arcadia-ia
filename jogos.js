@@ -613,12 +613,12 @@ const CAPA_TUDOPODE = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.53.0";
+window.ARCADIA_VERSAO = "1.54.0";
 
 window.JOGOS = [
   {
     id: "tudo-pode",
-    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-20",
     nome: "Tudo Pode",
     plano: "pro", // só para quem tem o plano Pro (ou Pro Max). A plataforma e o próprio jogo conferem.
@@ -634,11 +634,11 @@ window.JOGOS = [
     finais: 0,
     caminho: "jogos/tudo-pode/index.html",
     capa: CAPA_TUDOPODE,
-    novidades: "Lançamento: cidade aleatória, 32 lugares, 28 carreiras e o dado do destino.",
+    novidades: "Versão 1.1: modo 3D com câmera atrás do personagem, comprar casa e imóveis, ter negócios, assaltar casas, ícones desenhados no lugar dos emojis e sons novos.",
     sinopse:
       "Uma cidade nova a cada vida, e você pode fazer qualquer coisa: trabalhar numa fundação de anomalias, hackear a live de um streamer, roubar o menu de trapaças da StarDEV, virar prefeito, ir à Lua ou só virar um pato.",
     descricao: [
-      "TUDO PODE é um sandbox de mundo aberto visto de cima. Cada vida nova sorteia a cidade e o seu começo: herdeiro mimado, hacker iniciante, ex-agente da Fundação C.O.F.R.E., influencer falido e mais.",
+      "TUDO PODE é um sandbox de mundo aberto que dá para jogar visto de cima ou em 3D, com a câmera atrás de você. Cada vida nova sorteia a cidade e o seu começo: herdeiro mimado, hacker iniciante, ex-agente da Fundação C.O.F.R.E., influencer falido e mais.",
       "São 32 lugares e 28 carreiras com minijogos próprios: contenção de anomalias, hacks de filme, cofre do banco, cozinha, pescaria, show, pênaltis, caça-fantasmas, voo de avião, missão à Lua e muito mais. Você anda, corre, dirige qualquer carro, foge da polícia, faz lives com chat ao vivo e assina leis malucas como prefeito.",
       "O dado do destino joga você em situações aleatórias a qualquer hora. Todos os nomes são inventados (StarDEV, LiveZão, Banco Cifrão), e todo hack é de mentirinha, igual filme."
     ],
@@ -650,7 +650,10 @@ window.JOGOS = [
       "Lives pela cidade com chat que reage ao que você faz",
       "Prefeito com leis: chuva de pizza, Dia do Pato, noite eterna e mais",
       "Dado do destino com 30 situações e 12 começos de vida",
-      "Poções: gigante, mini, pato, fantasma, turbo e invisível"
+      "Poções: gigante, mini, pato, fantasma, turbo e invisível",
+      "Modo 3D: a mesma cidade com prédios, gente e carros em 3D e câmera que gira",
+      "Comprar casas e prédios, decorar, dar festa, alugar e ser dono de negócios que rendem todo dia",
+      "Assaltar casas: abrir a fechadura, pegar o que der sem fazer barulho e fugir"
     ],
     controles: [
       ["WASD / setas", "Andar (Shift corre) e dirigir"],
@@ -658,12 +661,14 @@ window.JOGOS = [
       ["F", "Entrar e sair do carro"],
       ["C / Tab", "Abrir o celular (dado do destino, mapa, trapaças)"],
       ["Espaço · H", "Freio de mão · buzina"],
+      ["Arrastar a tela", "Girar a câmera no modo 3D (roda do mouse aproxima)"],
       ["Celular", "Analógico à esquerda, botões de ação, carro e celular à direita"]
     ],
     avisos: "Só para o plano Pro (ou Pro Max, que ganha o disco voador). Tem roubos, fugas da polícia e atropelos de desenho animado, sem sangue. Os hacks são minijogos de mentirinha e não ensinam nada de verdade. Todos os nomes de empresas, streamers e marcas são inventados.",
     tecnologia: [
-      "Canvas 2D, sem motor de jogo",
-      "Cidade, pessoas e carros desenhados por código",
+      "Canvas 2D e three.js (WebGL) para o modo 3D",
+      "Cidade, pessoas e carros desenhados por código, sem modelos prontos",
+      "Ícones Material Symbols (licença Apache 2.0) no lugar dos emojis",
       "Sons gerados com Web Audio API",
       "Progresso salvo no aparelho"
     ]
