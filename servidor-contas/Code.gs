@@ -1818,6 +1818,10 @@ function limparVisual(o) {
   v.icones = { pack: umDe(i.pack, VISUAL.ICONES), logo: /^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo) && logo.length <= VISUAL.MAX_LOGO ? logo : '' };
   var p = o.plugins || {}; v.plugins = {}; VISUAL.PLUGINS.forEach(function (k) { v.plugins[k] = !!p[k]; });
   v.particulas = umDe(o.particulas, VISUAL.PARTICULAS);
+  var k = o.cards || {}, n = function (x, a, b, p) { x = Number(x); return isFinite(x) ? Math.max(a, Math.min(b, Math.round(x))) : p; };
+  v.cards = { estilo: umDe(k.estilo, ['padrao', 'vidro', 'neon', 'minimal', 'retro', 'holo', 'poster']), borda: /^#[0-9a-fA-F]{6}$/.test(String(k.borda || '')) ? String(k.borda).toLowerCase() : '',
+    fundo: /^#[0-9a-fA-F]{6}$/.test(String(k.fundo || '')) ? String(k.fundo).toLowerCase() : '', larguraBorda: n(k.larguraBorda, 0, 4, 1), brilho: n(k.brilho, 0, 30, 0), cantos: n(k.cantos, 0, 30, 18),
+    tamanho: n(k.tamanho, 200, 420, 285), titulo: n(k.titulo, 14, 26, 19), capa: umDe(k.capa, ['16/9', '4/3', '1/1', '3/4']), efeito: umDe(k.efeito, ['levantar', 'zoom', 'inclinar', 'brilho', 'nenhum']), descricao: k.descricao !== false };
   return v;
 }
 (function () {

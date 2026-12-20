@@ -49,8 +49,9 @@
     atalhos: ['⌨️ Atalhos', 'R abre um jogo aleatório, T volta ao topo, / busca e Esc fecha.'],
   };
   const PARTICULAS = { estrelas: 'Estrelas', neve: 'Neve', vagalumes: 'Vaga-lumes', bolhas: 'Bolhas', confete: 'Confete' };
-  const padrao = () => ({ v: 1, nome: '', fundo: { tipo: 'padrao', preset: 'aurora', cor: '#0a0a0f', escurecer: 0.35, desfoque: 0, midia: '' }, cores: {}, fonte: 'padrao', cantos: 14, icones: { pack: 'padrao', logo: '' }, plugins: {}, particulas: 'estrelas' });
-  const ler = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE)); return v && v.v ? Object.assign(padrao(), v) : padrao(); } catch (e) { return padrao(); } };
+  const padrao = () => ({ v: 1, nome: '', fundo: { tipo: 'padrao', preset: 'aurora', cor: '#0a0a0f', escurecer: 0.35, desfoque: 0, midia: '' }, cores: {}, fonte: 'padrao', cantos: 14, icones: { pack: 'padrao', logo: '' }, plugins: {}, particulas: 'estrelas', cards: { estilo: 'padrao', borda: '', larguraBorda: 1, brilho: 0, cantos: 18, tamanho: 285, capa: '16/9', efeito: 'levantar', descricao: true, fundo: '', titulo: 19 } });
+  const completar = v => { const p = padrao(), o = Object.assign(p, v || {}); o.cards = Object.assign(padrao().cards, (v && v.cards) || {}); return o; };
+  const ler = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE)); return v && v.v ? completar(v) : padrao(); } catch (e) { return padrao(); } };
   let atual = ler(), rascunho = null;
   function guardar(v, nuvem = true) {
     atual = v; try { localStorage.setItem(CHAVE, JSON.stringify(v)); } catch (e) { toast('O visual é grande demais para guardar neste aparelho.'); }
@@ -143,6 +144,7 @@
     if (FONTE_URL[fonte] && !document.getElementById('av-fonte-' + fonte)) { const l = document.createElement('link'); l.id = 'av-fonte-' + fonte; l.rel = 'stylesheet'; l.href = FONTE_URL[fonte]; document.head.appendChild(l); }
     body.style.fontFamily = fonte === 'padrao' ? '' : FONTES[fonte][1];
     aplicarIcones(max ? v.icones : { pack: 'padrao', logo: '' });
+    aplicarCards(pro ? v.cards : null, max);
     // plugins (Pro Max)
     const P = max ? v.plugins || {} : {};
     body.classList.toggle('av-hd', !!P.hd); root.classList.toggle('av-hd', !!P.hd);
@@ -163,6 +165,58 @@
       const o = h.dataset.avOriginal, base = o.replace(/^[^\p{L}]+/u, ''), e = pack.secoes[base]; h.textContent = e ? e + ' ' + base : o;
     });
   }
+
+  /* ---------------- cards dos jogos ---------------- */
+  // [nome, só Pro Max]
+  const ESTILOS_CARD = { padrao: ['Padrão', false], vidro: ['Vidro', false], neon: ['Neon', false], minimal: ['Minimal', false], retro: ['Retrô', false], holo: ['Holográfico', true], poster: ['Pôster', true] };
+  const EFEITOS_CARD = { levantar: 'Levantar', zoom: 'Zoom na capa', inclinar: 'Inclinar 3D', brilho: 'Brilhar', nenhum: 'Nada' };
+  function cssCards(k, max) {
+    const A = 'var(--accent,#8b5cf6)', S = 'body.av-cards .card:not(.soon)';
+    const e = {
+      padrao: '',
+      vidro: `${S}{background:rgba(255,255,255,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:rgba(255,255,255,.14)}`,
+      neon: `${S}{border-color:${A};box-shadow:0 0 14px color-mix(in srgb,${A} 45%,transparent)}${S}:hover{box-shadow:0 0 28px color-mix(in srgb,${A} 70%,transparent)}`,
+      minimal: `${S}{background:transparent;border-color:transparent;box-shadow:none}${S} .card-cover{border-radius:14px}${S} .card-body{padding:10px 4px 6px}`,
+      retro: `${S}{border:3px solid #000;border-radius:4px;box-shadow:6px 6px 0 ${A}}${S}:hover{box-shadow:9px 9px 0 ${A};transform:translate(-3px,-3px)}${S} h3{text-transform:uppercase;letter-spacing:1px}`,
+      holo: `${S}{border:2px solid transparent;background:linear-gradient(var(--surface,#13131b),var(--surface,#13131b)) padding-box,linear-gradient(135deg,#22d3ee,#a78bfa,#f472b6,#fbbf24) border-box}${S}:hover{filter:saturate(1.15)}`,
+      poster: `${S} .card-cover{aspect-ratio:3/4!important}${S} .card-body{position:relative;margin-top:-90px;background:linear-gradient(transparent,rgba(0,0,0,.92) 40%);padding-top:40px}${S} p{display:none}`,
+    };
+    let t = e[k.estilo === 'holo' || k.estilo === 'poster' ? (max ? k.estilo : 'padrao') : k.estilo] || '';
+    if (max) {
+      if (k.fundo) t += `${S}{background-color:${k.fundo}}`;
+      if (k.borda || k.larguraBorda !== 1) t += `${S}{border-style:solid;border-width:${k.larguraBorda}px;${k.borda ? 'border-color:' + k.borda : ''}}`;
+      if (k.brilho) t += `${S}{box-shadow:0 0 ${k.brilho}px color-mix(in srgb,${k.borda || A} 60%,transparent)}`;
+      if (k.cantos !== 18) t += `${S}{border-radius:${k.cantos}px}`;
+      if (k.tamanho !== 285) t += `body.av-cards .grid{grid-template-columns:repeat(auto-fill,minmax(min(${k.tamanho}px,100%),1fr))}`;
+      if (k.titulo !== 19) t += `${S} h3{font-size:${k.titulo}px}`;
+      if (k.capa !== '16/9') t += `${S} .card-cover{aspect-ratio:${k.capa}}`;
+      if (!k.descricao) t += `${S} .card-body p{display:none}`;
+      if (k.efeito === 'zoom') t += `${S}:hover{transform:none}${S}:hover .card-cover img{transform:scale(1.14)}`;
+      if (k.efeito === 'brilho') t += `${S}:hover{transform:none;box-shadow:0 0 34px color-mix(in srgb,${A} 70%,transparent)}`;
+      if (k.efeito === 'nenhum') t += `${S}:hover{transform:none;box-shadow:none}${S}:hover .card-cover img{transform:none}`;
+      if (k.efeito === 'inclinar') t += `${S}{transform-style:preserve-3d;will-change:transform}${S}:hover{transition:transform .08s}`;
+    }
+    return t;
+  }
+  let inclinar = false;
+  function aplicarCards(k, max) {
+    let st = $('#av-cards');
+    const t = k ? cssCards(k, max) : '';
+    document.body.classList.toggle('av-cards', !!t);
+    if (!t) { if (st) st.remove(); inclinar = false; return; }
+    if (!st) { st = document.createElement('style'); st.id = 'av-cards'; document.head.appendChild(st); }
+    if (st.textContent !== t) st.textContent = t;
+    inclinar = !!(max && k.efeito === 'inclinar');
+  }
+  // efeito "inclinar 3D": o card segue o mouse
+  document.addEventListener('pointermove', ev => {
+    if (!inclinar || ev.pointerType !== 'mouse') return;
+    const c = ev.target.closest && ev.target.closest('.card:not(.soon)');
+    document.querySelectorAll('.card[data-av-incl]').forEach(x => { if (x !== c) { x.style.transform = ''; delete x.dataset.avIncl; } });
+    if (!c) return;
+    const r = c.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
+    c.dataset.avIncl = '1'; c.style.transform = `perspective(700px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateY(-4px)`;
+  });
 
   /* ---------------- plugins ---------------- */
   // partículas no fundo
@@ -286,7 +340,7 @@
   const trava = (t) => `<div class="trava"><b>💎 Só no Pro Max</b><p style="margin:6px 0 10px">${t}</p><button class="bt ouro" data-av-planos>Ver o Pro Max</button></div>`;
   function renderStudio() {
     const v = rascunho, max = temMax();
-    const abas = [['fundo', '🖼️ Fundo'], ['cores', '🎨 Cores'], ['icones', '✨ Ícones'], ['plugins', '🧩 Plugins'], ['marketplace', '🛍️ Marketplace']];
+    const abas = [['fundo', '🖼️ Fundo'], ['cards', '🃏 Cards'], ['cores', '🎨 Cores'], ['icones', '✨ Ícones'], ['plugins', '🧩 Plugins'], ['marketplace', '🛍️ Marketplace']];
     let c = '';
     if (abaS === 'fundo') {
       c = `<h4>Tema pronto</h4><div class="op">${Object.entries(PRESETS).map(([k, [n, bg]]) => `<button data-preset="${k}" class="${v.fundo.tipo === 'preset' && v.fundo.preset === k ? 'sel' : ''}" style="background:${bg}">${n}</button>`).join('')}</div>
@@ -297,6 +351,20 @@
           ${max ? '<label class="bt ouro" style="display:inline-flex;align-items:center;cursor:pointer">🎬 Vídeo (até 10 s)<input type="file" id="av-vid" accept="video/*" hidden></label>' : '<button class="bt sec" data-av-planos title="Pro Max">🎬 Vídeo · Pro Max</button>'}</div>
         ${v.fundo.tipo !== 'padrao' ? `<label class="lin">Escurecer <input type="range" min="0" max="0.9" step="0.05" id="av-esc" value="${v.fundo.escurecer}"></label><label class="lin">Desfocar <input type="range" min="0" max="20" step="1" id="av-desf" value="${v.fundo.desfoque}"></label>` : ''}
         <p style="color:#9f93c0;font-size:12.5px">O fundo só aparece para você, neste aparelho e nos outros em que entrar.</p>`;
+    } else if (abaS === 'cards') {
+      const k = v.cards;
+      c = `<h4>Estilo dos cards dos jogos</h4><div class="op">${Object.entries(ESTILOS_CARD).map(([e, [n, so]]) => `<button data-card-estilo="${e}" class="${k.estilo === e ? 'sel' : ''}" style="background:#231a44" ${so && !max ? 'disabled title="Pro Max"' : ''}>${n}${so && !max ? ' 🔒' : ''}</button>`).join('')}</div>
+        ${max ? `<h4>Ajuste fino (Pro Max)</h4>
+        <label class="lin">Cor da borda<span><input type="color" data-card-cor="borda" value="${esc(k.borda || '#33334a')}"> <button class="bt sec" style="height:28px;padding:0 8px" data-card-limpar="borda">↺</button></span></label>
+        <label class="lin">Fundo do card<span><input type="color" data-card-cor="fundo" value="${esc(k.fundo || '#13131b')}"> <button class="bt sec" style="height:28px;padding:0 8px" data-card-limpar="fundo">↺</button></span></label>
+        <label class="lin">Espessura da borda <input type="range" min="0" max="4" data-card-num="larguraBorda" value="${k.larguraBorda}"></label>
+        <label class="lin">Brilho em volta <input type="range" min="0" max="30" data-card-num="brilho" value="${k.brilho}"></label>
+        <label class="lin">Cantos <input type="range" min="0" max="30" data-card-num="cantos" value="${k.cantos}"></label>
+        <label class="lin">Tamanho dos cards <input type="range" min="200" max="420" step="5" data-card-num="tamanho" value="${k.tamanho}"></label>
+        <label class="lin">Tamanho do título <input type="range" min="14" max="26" data-card-num="titulo" value="${k.titulo}"></label>
+        <h4>Formato da capa</h4><div class="op">${[['16/9', 'Larga'], ['4/3', 'Média'], ['1/1', 'Quadrada'], ['3/4', 'Pôster']].map(([a, n]) => `<button data-card-capa="${a}" class="${k.capa === a ? 'sel' : ''}" style="background:#231a44">${n}</button>`).join('')}</div>
+        <h4>Ao passar o mouse</h4><div class="op">${Object.entries(EFEITOS_CARD).map(([e, n]) => `<button data-card-efeito="${e}" class="${k.efeito === e ? 'sel' : ''}" style="background:#231a44">${n}</button>`).join('')}</div>
+        <div class="plug" style="margin-top:12px"><span><b>Mostrar a descrição</b><small>Desligado, o card fica só com capa, nome e botões.</small></span><button class="chave ${k.descricao ? 'on' : ''}" data-card-desc aria-label="Mostrar a descrição"></button></div>` : trava('Cor e espessura da borda, brilho, cantos, tamanho, formato da capa, efeito ao passar o mouse e mais.')}`;
     } else if (abaS === 'cores') {
       c = max ? `<h4>Cores</h4>${[['accent', 'Destaque', '#8b5cf6'], ['accent2', 'Destaque 2', '#22d3ee'], ['bg', 'Fundo da página', '#0a0a0f'], ['surface', 'Cartões', '#13131b'], ['text', 'Texto', '#ececf3']].map(([k, n, p]) => `<label class="lin">${n}<span><input type="color" data-cor="${k}" value="${esc(v.cores[k] || p)}"> <button class="bt sec" style="height:28px;padding:0 8px" data-cor-limpar="${k}">↺</button></span></label>`).join('')}
         <h4>Fonte</h4><div class="op">${Object.entries(FONTES).map(([k, [n, f]]) => `<button data-fonte="${k}" class="${v.fonte === k ? 'sel' : ''}" style="background:#231a44;font-family:${esc(f)}">${n}</button>`).join('')}</div>
@@ -338,6 +406,13 @@
     qa('[data-fonte]').forEach(b => b.onclick = () => mexer(v => { v.fonte = b.dataset.fonte; }));
     const cantos = q('#av-cantos'); if (cantos) cantos.oninput = () => { rascunho.cantos = +cantos.value; aplicar(rascunho); };
     qa('[data-icones]').forEach(b => b.onclick = () => mexer(v => { v.icones.pack = b.dataset.icones; }));
+    qa('[data-card-estilo]').forEach(b => b.onclick = () => mexer(v => { v.cards.estilo = b.dataset.cardEstilo; }));
+    qa('[data-card-cor]').forEach(i => i.oninput = () => { rascunho.cards[i.dataset.cardCor] = i.value; aplicar(rascunho); });
+    qa('[data-card-limpar]').forEach(b => b.onclick = () => mexer(v => { v.cards[b.dataset.cardLimpar] = ''; }));
+    qa('[data-card-num]').forEach(i => i.oninput = () => { rascunho.cards[i.dataset.cardNum] = +i.value; aplicar(rascunho); });
+    qa('[data-card-capa]').forEach(b => b.onclick = () => mexer(v => { v.cards.capa = b.dataset.cardCapa; }));
+    qa('[data-card-efeito]').forEach(b => b.onclick = () => mexer(v => { v.cards.efeito = b.dataset.cardEfeito; }));
+    const cd = q('[data-card-desc]'); if (cd) cd.onclick = () => mexer(v => { v.cards.descricao = !v.cards.descricao; });
     const logo = q('#av-logo'); if (logo) logo.onchange = async () => { const f = logo.files[0]; if (!f) return; try { const d = await reduzirImagem(f, 96, 55000, true); mexer(v => { v.icones.logo = d; }); } catch (e) { msgS(e.message); } };
     const lt = q('[data-logo-tirar]'); if (lt) lt.onclick = () => mexer(v => { v.icones.logo = ''; });
     qa('[data-plug]').forEach(b => b.onclick = () => mexer(v => { v.plugins[b.dataset.plug] = !v.plugins[b.dataset.plug]; }));
@@ -360,7 +435,7 @@
   // usar um visual do Marketplace (Pro Max)
   async function usarDoMarketplace(id, noStudio) {
     if (!temMax()) { toast('💎 O Marketplace de visuais é do Pro Max.'); if (C() && C().planos) C().planos('loja'); return; }
-    const r = await C().api('baixarConteudo', { id, contar: true }), v = Object.assign(padrao(), JSON.parse(r.dados));
+    const r = await C().api('baixarConteudo', { id, contar: true }), v = completar(JSON.parse(r.dados));
     if (noStudio && rascunho) { rascunho = v; aplicar(v); } else { guardar(v); aplicar(v); }
     toast(`🎨 Visual “${r.conteudo.nome}” aplicado${noStudio ? ' (clique em Salvar para manter)' : ''}.`);
   }
@@ -422,7 +497,7 @@
   let nuvemLida = false;
   async function lerNuvem() {
     const c = C(); if (nuvemLida || !c || !c.logado() || !temPro()) return; nuvemLida = true;
-    try { const r = await c.api('lerNuvem', { chave: 'visual' }); if (r.valor) { const v = Object.assign(padrao(), JSON.parse(r.valor)); if (JSON.stringify(v) !== JSON.stringify(atual)) { atual = v; try { localStorage.setItem(CHAVE, JSON.stringify(v)); } catch (e) {} aplicar(); } } } catch (e) {}
+    try { const r = await c.api('lerNuvem', { chave: 'visual' }); if (r.valor) { const v = completar(JSON.parse(r.valor)); if (JSON.stringify(v) !== JSON.stringify(atual)) { atual = v; try { localStorage.setItem(CHAVE, JSON.stringify(v)); } catch (e) {} aplicar(); } } } catch (e) {}
   }
   function atualizar() { aplicar(); botaoTopo(); lerNuvem(); }
   document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href="#criar-visual"]'); if (!a) return; ev.preventDefault(); abrirStudio('marketplace'); });

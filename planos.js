@@ -18,9 +18,9 @@
 
   const PLANOS = {
     pro: { nome: 'Pro', emoji: '⭐', cor: 'linear-gradient(135deg,#60a5fa,#8b5cf6)', frase: 'Seu visual, sem anúncios',
-      itens: ['Selo ⭐ Pro no nome e no perfil', 'Avatares do Marketplace', 'Moldura de imagem no perfil', 'Muda o fundo da Arcádia', 'Sem anúncios', 'Vantagens nos jogos da Arcádia'] },
+      itens: ['Selo ⭐ Pro no nome e no perfil', 'Avatares do Marketplace', 'Moldura de imagem no perfil', 'Muda o fundo e o estilo dos cards dos jogos', 'Sem anúncios', 'Vantagens nos jogos da Arcádia'] },
     promax: { nome: 'Pro Max', emoji: '💎', cor: 'linear-gradient(135deg,#f59e0b,#ec4899)', frase: 'Tudo do Pro e muito mais',
-      itens: ['Tudo do Pro', 'Selo 💎 Pro Max + selo próprio com a sua imagem', 'Suporte direto com o criador do jogo', 'Studio de customização, ícones, vídeo de fundo e plugins', 'Marketplace de visuais', 'Muito mais vantagens nos jogos'] },
+      itens: ['Tudo do Pro', 'Selo 💎 Pro Max + selo próprio com a sua imagem', 'Suporte direto com o criador do jogo', 'Studio de customização: cards, ícones, vídeo de fundo e plugins', 'Marketplace de visuais', 'Muito mais vantagens nos jogos'] },
     devpro: { nome: 'Developer Pro', emoji: '🛠️', cor: 'linear-gradient(135deg,#10b981,#06b6d4)', frase: 'Para quem cria jogos',
       itens: ['Até 15 jogos no ar', '~9 MB por jogo', '10 vídeos por mês (até 20 s, 720p)', 'Selo 🛠️ Developer Pro', 'Sem anúncios', 'Soma com o Pro e o Pro Max'] },
     devpromax: { nome: 'Developer Pro Max', emoji: '🚀', cor: 'linear-gradient(135deg,#f97316,#dc2626)', frase: 'Criação sem freio',
@@ -123,6 +123,7 @@
     ['Avatares do Marketplace', [N, S, S, N, N]],
     ['Moldura de imagem no perfil', [N, S, S, N, N]],
     ['Mudar o fundo da Arcádia', [N, S, S, N, N]],
+    ['Cards dos jogos', [N, '5 estilos', 'tudo', N, N]],
     ['Studio de customização e plugins', [N, N, S, N, N]],
     ['Suporte direto com o criador', [N, N, S, N, N]],
     ['Jogos no ar', ['5', '5', '5', '15', '50']],
