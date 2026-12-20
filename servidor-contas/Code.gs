@@ -1868,3 +1868,20 @@ function limparVisual(o) {
     return publicar(r);
   };
 })();
+
+/* ---- personagem no plano grátis: só rosto e cores (cabeça, corpo, cabelo, chapéu, acessórios e animações são do Pro).
+   A nuvem guarda o personagem já limitado, para não dar para montar skins do Marketplace e levar para outros aparelhos. ---- */
+var AVATAR_LIVRES = ['formato', 'versao', 'nome', 'pele', 'camisa', 'calca', 'sapato', 'rosto', 'emoji', 'corRosto', 'atualizado'];
+(function () {
+  var salvarN = ACOES.salvarNuvem;
+  ACOES.salvarNuvem = function (r) {
+    if (String(r.chave || '') === 'avatar') {
+      var conta = contaDoToken(r.token).conta, a = planosAtivos(conta);
+      if (!(a.pro || a.promax)) {
+        var o = jsonOu(r.valor, null);
+        if (o) { var limpo = {}; AVATAR_LIVRES.forEach(function (k) { if (o[k] !== undefined) limpo[k] = o[k]; }); limpo.formato = 'arcadia-avatar'; r.valor = JSON.stringify(limpo); }
+      }
+    }
+    return salvarN(r);
+  };
+})();

@@ -834,7 +834,7 @@ window.ARCADIA_INICIAR = () => {
     }
     // avatares do Marketplace: benefício do plano Pro (e do Pro Max); os seus você sempre pode vestir
     const it = mercado.find(x => x.id === id), meu = it && C.usuario && C.usuario() && it.autorId === C.usuario().id;
-    if (mTipo === "personagem" && !meu && !(C.temPlano && C.temPlano("pro"))) { toast("⭐ Avatares do Marketplace são do plano Pro."); if (C.planos) C.planos("loja"); return; }
+    if ((mTipo === "personagem" || mTipo === "animacao") && !meu && !(C.temPlano && C.temPlano("pro"))) { toast(mTipo === "animacao" ? "⭐ Animações do Marketplace são do plano Pro." : "⭐ Avatares do Marketplace são do plano Pro."); if (C.planos) C.planos("loja"); return; }
     botao.disabled = true;
     try {
       const j = await C.api("baixarConteudo", { id, contar: true }), d = JSON.parse(j.dados);

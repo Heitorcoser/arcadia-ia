@@ -251,8 +251,18 @@
     };
   }
 
-  function lerAvatarSalvo() { try { const a = JSON.parse(localStorage.getItem('arcadia.avatar')); return a ? normalizarAvatar(a) : null; } catch (e) { return null; } }
+  /* plano grátis: só o rosto e as cores. Cabeça, corpo, cabelo, chapéu, acessórios, animações e
+     personagens/animações do Marketplace são do plano Pro (ou Pro Max). O servidor faz o mesmo na nuvem. */
+  const LIVRES_GRATIS = ['formato', 'versao', 'nome', 'pele', 'camisa', 'calca', 'sapato', 'rosto', 'emoji', 'corRosto', 'atualizado'];
+  const temPro = () => { const C = window.ArcadiaConta; return !!(C && C.temPlano && C.temPlano('pro')); };
+  function limitarGratis(a) {
+    const r = normalizarAvatar(a), p = clone(AVATAR_PADRAO);
+    for (const k of Object.keys(p)) if (!LIVRES_GRATIS.includes(k)) r[k] = clone(p[k]);
+    delete r.marketId; return r;
+  }
+  const paraPlano = a => (temPro() ? normalizarAvatar(a) : limitarGratis(a));
+  function lerAvatarSalvo() { try { const a = JSON.parse(localStorage.getItem('arcadia.avatar')); return a ? paraPlano(a) : null; } catch (e) { return null; } }
   function salvarAvatar(a) { try { a = normalizarAvatar(a); a.atualizado = Date.now(); localStorage.setItem('arcadia.avatar', JSON.stringify(a)); return a; } catch (e) { return a; } }
 
-  ASN.avatar = { OPCOES, JUNTAS, ANIMS, AVATAR_PADRAO, normalizar: normalizarAvatar, validaAnim, animDe, todasAnims, amostrar, misturar, construir, animador, desenharRosto, lerSalvo: lerAvatarSalvo, salvar: salvarAvatar, clone };
+  ASN.avatar = { OPCOES, JUNTAS, ANIMS, AVATAR_PADRAO, normalizar: normalizarAvatar, validaAnim, animDe, todasAnims, amostrar, misturar, construir, animador, desenharRosto, lerSalvo: lerAvatarSalvo, salvar: salvarAvatar, clone, LIVRES_GRATIS, limitarGratis, paraPlano, temPro };
 })();

@@ -115,3 +115,4 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 - **Teste grátis** (`testarPlano`): Pro e Developer Pro por 7 dias, Pro Max e Developer Pro Max por 3 dias. Cada conta testa até 2 planos na vida, um de cada vez, e não repete o mesmo. A coluna `testes` entra sozinha na aba `Carteira`. Comprar durante o teste começa o plano pago na hora.
 - **Cards dos jogos** nos visuais (`cards` em `limparVisual`).
 - **Trocar de conta** é só no site (até 5 contas salvas no aparelho); o servidor não muda.
+- **Personagem no plano grátis (1.49.1):** só rosto e cores. Cabeça, corpo, cabelo, chapéu, acessórios, animações e personagens/animações do Marketplace são do Pro. O `salvarNuvem` da chave `avatar` guarda só os campos livres para quem não tem Pro.
