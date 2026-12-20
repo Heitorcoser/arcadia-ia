@@ -117,3 +117,10 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 - **Trocar de conta** é só no site (até 5 contas salvas no aparelho); o servidor não muda.
 - **Vídeos em jogos 3D (1.51.1):** vídeo enviado do aparelho dentro da cena (data:video, como no VideoFrame) também conta no limite de vídeos dos planos Developer; vídeo por link não conta.
 - **Personagem no plano grátis (1.51.1):** só rosto e cores. Cabeça, corpo, cabelo, chapéu, acessórios, animações e personagens/animações do Marketplace são do Pro. O `salvarNuvem` da chave `avatar` guarda só os campos livres para quem não tem Pro.
+
+## Nomes dos jogadores
+
+Ao criar conta ou trocar de nome, o servidor confere o nome:
+- **Palavrão ou ofensa leve:** recusa e pede outro nome.
+- **Grave** (pornografia, gore, racismo e outros ódios, nazismo, abuso infantil): recusa com um aviso. Se o mesmo e-mail tentar de novo um nome assim, a conta ganha um nome aleatório ("Jogador 1234"). Os avisos ficam na aba `AvisosNome`.
+- Nomes que já existiam antes não mudam.
