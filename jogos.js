@@ -613,12 +613,12 @@ const CAPA_TUDOPODE = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.54.0";
+window.ARCADIA_VERSAO = "1.54.1";
 
 window.JOGOS = [
   {
     id: "tudo-pode",
-    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "1.1.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-20",
     nome: "Tudo Pode",
     plano: "pro", // só para quem tem o plano Pro (ou Pro Max). A plataforma e o próprio jogo conferem.
@@ -634,7 +634,7 @@ window.JOGOS = [
     finais: 0,
     caminho: "jogos/tudo-pode/index.html",
     capa: CAPA_TUDOPODE,
-    novidades: "Versão 1.1: modo 3D com câmera atrás do personagem, comprar casa e imóveis, ter negócios, assaltar casas, ícones desenhados no lugar dos emojis e sons novos.",
+    novidades: "Versão 1.1.1: minijogo da senha mais claro (números mudam de cor) e cores certas no jogo da memória. Versão 1.1: modo 3D com câmera atrás do personagem, comprar casa e imóveis, ter negócios, assaltar casas, ícones desenhados no lugar dos emojis e sons novos.",
     sinopse:
       "Uma cidade nova a cada vida, e você pode fazer qualquer coisa: trabalhar numa fundação de anomalias, hackear a live de um streamer, roubar o menu de trapaças da StarDEV, virar prefeito, ir à Lua ou só virar um pato.",
     descricao: [

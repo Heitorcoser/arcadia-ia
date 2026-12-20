@@ -77,20 +77,32 @@ TP.mg.sequencia = function (o, cb) {
 TP.mg.senha = function (o, cb) {
   const api = abrir({ titulo: o.titulo || 'Quebrar a senha', emoji: o.emoji || '🔐', fundo: temaHack.fundo }, cb);
   const dig = o.digitos || 3, max = o.tentativas || 6; const cod = Array.from({ length: dig }, () => ri(0, 9)); let atual = [], tent = 0;
-  api.corpo.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto;font-family:ui-monospace,monospace">
-    <p style="margin:0;color:#7dff9a;text-align:center">Descubra o código de ${dig} números.<br><small style="color:#3fae63">🟢 número certo no lugar certo · 🟡 número existe em outro lugar · ⚫ não tem</small></p>
-    <div id="snHist" style="display:flex;flex-direction:column;gap:4px;min-height:60px"></div>
-    <div id="snAtual" style="font-size:32px;letter-spacing:10px;color:#7dff9a;min-height:44px">${'_'.repeat(dig)}</div>
+  const COR = { certo: ['#16a34a', '#dcfce7'], quase: ['#d97706', '#fef3c7'], nao: ['#3f3f46', '#a1a1aa'], vazio: ['#0c2415', '#7dff9a'] };
+  const casa = (n, tipo, tam = 44) => `<span style="display:inline-grid;place-items:center;width:${tam}px;height:${tam}px;border-radius:10px;background:${COR[tipo][0]};color:${COR[tipo][1]};font-weight:900;font-size:${Math.round(tam * .5)}px;${tipo === 'vazio' ? 'border:2px solid #1f6b3a' : ''}">${n}</span>`;
+  const linha = (nums, tipos, tam) => `<div style="display:flex;gap:6px;justify-content:center">${nums.map((n, i) => casa(n, tipos[i], tam)).join('')}</div>`;
+  api.corpo.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto">
+    <p style="margin:0;color:#e5e7eb;text-align:center;font-weight:700;max-width:420px">Adivinhe a senha de ${dig} números. Depois de cada tentativa, cada número muda de cor:</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:13px;color:#d4d4d8">
+      <span style="display:flex;align-items:center;gap:6px">${casa(7, 'certo', 26)} certo e no lugar certo</span>
+      <span style="display:flex;align-items:center;gap:6px">${casa(7, 'quase', 26)} existe, mas em outro lugar</span>
+      <span style="display:flex;align-items:center;gap:6px">${casa(7, 'nao', 26)} não está na senha</span>
+    </div>
+    <div id="snHist" style="display:flex;flex-direction:column;gap:6px;min-height:20px"></div>
+    <div id="snAtual"></div>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(340px,90vw)">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-n="${n}" style="height:52px;border-radius:12px;background:#0c2415;border:1px solid #1f6b3a;color:#7dff9a;font-size:22px;font-weight:800">${n}</button>`).join('')}</div>
-    <div style="display:flex;gap:8px"><button class="btn sec" id="snApaga">⌫ Apagar</button><button class="btn verde" id="snOk">Testar</button></div></div>`;
-  const mostra = () => { $('snAtual').textContent = atual.join('') + '_'.repeat(dig - atual.length); api.info(`Tentativas: ${max - tent}`); };
+    <div style="display:flex;gap:8px"><button class="btn sec" id="snApaga">Apagar</button><button class="btn verde" id="snOk">Testar</button></div></div>`;
+  const teclas = {}; api.corpo.querySelectorAll('[data-n]').forEach(b => teclas[b.dataset.n] = b);
+  const mostra = () => { $('snAtual').innerHTML = linha(Array.from({ length: dig }, (_, i) => atual[i] ?? ''), Array(dig).fill('vazio'), 48); api.info(`Tentativas: ${max - tent}`); };
   api.corpo.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { if (atual.length < dig) { atual.push(+b.dataset.n); TP.som.bip(700 + atual.length * 60); mostra(); } });
   $('snApaga').onclick = () => { atual.pop(); mostra(); };
   $('snOk').onclick = () => {
-    if (atual.length < dig) return TP.som.erro(); tent++;
-    const res = atual.map((n, i) => n === cod[i] ? '🟢' : cod.includes(n) ? '🟡' : '⚫');
-    const d = document.createElement('div'); d.style.cssText = 'color:#a7f3d0;font-size:18px'; d.textContent = atual.join(' ') + '   ' + res.join(''); $('snHist').appendChild(d);
-    if (res.every(r => r === '🟢')) return api.fim(true, 'Senha quebrada: ' + cod.join(''), { emoji: '🔓' });
+    if (atual.length < dig) { TP.som.erro(); return TP.msg(`Digite os ${dig} números antes de testar`); } tent++;
+    // conta certo: primeiro os do lugar certo, depois os de outro lugar (sem contar repetido a mais)
+    const res = atual.map((n, i) => n === cod[i] ? 'certo' : null), sobra = cod.filter((n, i) => atual[i] !== n);
+    atual.forEach((n, i) => { if (res[i]) return; const k = sobra.indexOf(n); if (k >= 0) { res[i] = 'quase'; sobra.splice(k, 1); } else res[i] = 'nao'; });
+    const d = document.createElement('div'); d.innerHTML = linha(atual, res, 40); $('snHist').appendChild(d);
+    atual.forEach((n, i) => { const b = teclas[n], r = res[i], ant = b.dataset.r; const peso = { certo: 3, quase: 2, nao: 1 }; if (!ant || peso[r] > peso[ant]) { b.dataset.r = r; b.style.background = COR[r][0]; b.style.color = COR[r][1]; b.style.borderColor = COR[r][0]; } });
+    if (res.every(r => r === 'certo')) return api.fim(true, 'Senha quebrada: ' + cod.join(''), { emoji: '🔓' });
     if (tent >= max) return api.fim(false, 'O código era ' + cod.join(''), { emoji: '🔒' });
     TP.som.bip(300); atual = []; mostra();
   };
