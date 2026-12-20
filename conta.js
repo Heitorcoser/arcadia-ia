@@ -265,7 +265,7 @@
         ${campoSenha('ct-senha', 'Senha (mínimo 8 caracteres)', 'new-password')}<div class="ct-forca" style="margin:-6px 0 12px"><i id="ct-forca"></i></div>
         ${campoSenha('ct-senha2', 'Repita a senha', 'new-password')}
         <label class="ct-check"><input type="checkbox" id="ct-2f" checked><span><b>🛡️ Verificação em duas etapas por e-mail</b><small>Além da senha, pedimos um código enviado para o seu e-mail toda vez que alguém entrar. Recomendado.</small></span></label>
-        <div class="ct-erro" id="ct-erro"></div><button class="ct-pri" id="ct-ir">Criar conta</button></form>
+        <div class="ct-erro" id="ct-erro"></div><button class="ct-pri" id="ct-ir">Criar conta</button><p class="sub" style="font-size:12px;margin-top:10px">Ao criar a conta, você concorda com os <a href="${window.ArcadiaTermos ? ArcadiaTermos.termos : 'termos.html'}" target="_blank" rel="noopener">Termos de uso</a> e a <a href="${window.ArcadiaTermos ? ArcadiaTermos.privacidade : 'privacidade.html'}" target="_blank" rel="noopener">Política de privacidade</a>. Menores de 12 anos: só com o responsável.</p></form>
         <div class="ct-rodape"><span>Já tem conta? <button class="ct-link" data-ir="entrar">Entrar</button></span></div>`;
       const cores = ['#ef4444', '#ef4444', '#f59e0b', '#eab308', '#22c55e', '#22c55e'];
       $('#ct-senha').oninput = e => { const p = forca(e.target.value); const i = $('#ct-forca'); i.style.width = (p / 5 * 100) + '%'; i.style.background = cores[p]; };
@@ -483,7 +483,7 @@
     if (window.ArcadiaPerfil) window.ArcadiaPerfil.abrir(el.dataset.verPerfil);
     else location.href = RAIZ_SITE + 'index.html#perfil=' + encodeURIComponent(el.dataset.verPerfil);
   }, true);
-  function concluirLogin(j) { gravar({ token: j.token, usuario: j.usuario }); pendente = null; atualizarBotao(); render('pronto'); presenca(); }
+  function concluirLogin(j) { gravar({ token: j.token, usuario: j.usuario }); pendente = null; atualizarBotao(); render('pronto'); presenca(); if (window.ArcadiaTermos) window.ArcadiaTermos.sincronizar(); }
   /* ---------------- selos (desenhados em SVG) ---------------- */
   const ROSETA = (() => { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * k / 12 - Math.PI / 2, rr = k % 2 ? 9.6 : 11.2; p.push((12 + Math.cos(a) * rr).toFixed(2) + ',' + (12 + Math.sin(a) * rr).toFixed(2)); } return p.join(' '); })();
   // selos dos planos: cada um com a sua cor e o seu desenho
