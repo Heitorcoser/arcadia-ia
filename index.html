@@ -255,6 +255,7 @@
   <section class="hero" id="hero"></section>
 
   <section class="stats" id="stats"></section>
+  <div data-pl-banner></div>
 
   <section class="apps" id="apps">
     <div class="intro">
@@ -309,6 +310,7 @@
     <p class="players-intro">Jogos feitos por pessoas (e pelas IAs delas) no <a href="studio/index.html">Arcádia Studio</a>. Os <b>🌍 Online</b> foram publicados por quem tem conta e aparecem para todo mundo, com o selo <span class="verif">✓</span> de conta verificada. Os que você publica sem conta ficam só neste navegador.<br><span class="aviso-conta">Crie uma conta para publicar para todo mundo, curtir jogos e salvar suas notas na nuvem.</span></p>
     <div class="grid" id="grade-p"></div>
   </section>
+  <div data-pl-banner></div>
   <section id="marketplace">
     <div class="section-head">
       <h2>🛒 Marketplace</h2>
@@ -317,6 +319,7 @@
         <button class="filter" data-mtipo="animacao">💃 Animações</button>
         <button class="filter" data-mtipo="item">🧩 Itens para o Studio</button>
         <button class="filter" data-mtipo="moldura">🖼️ Molduras de perfil</button>
+        <button class="filter" data-mtipo="visual">🎨 Visuais da Arcádia</button>
       </div>
       <a class="criar" id="criar-m" href="studio/index.html#personagem">🧍 Criar meu personagem</a>
     </div>
@@ -354,12 +357,12 @@
 /* Versão e cache: o app (Android/Windows) e o navegador guardam arquivos antigos por um tempo.
    Aqui o site pergunta ao servidor (sem cache) qual é a versão atual, recarrega se esta página
    estiver velha e carrega jogos.js/conta.js com ?v=versão, para nunca usar um arquivo antigo. */
-const VERSAO_HTML = "1.46.0";
+const VERSAO_HTML = "1.48.0";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
-    const pronto = () => { if (++n === 2) (window.ARCADIA_INICIAR || (() => {}))(); };
-    for (const arq of ["jogos.js", "conta.js"]) { const el = document.createElement("script"); el.src = arq + q; el.async = false; el.onload = el.onerror = pronto; document.body.appendChild(el); }
+    const pronto = () => { if (++n === 4) (window.ARCADIA_INICIAR || (() => {}))(); };
+    for (const arq of ["jogos.js", "conta.js", "planos.js", "visual.js"]) { const el = document.createElement("script"); el.src = arq + q; el.async = false; el.onload = el.onerror = pronto; document.body.appendChild(el); }
   };
   fetch("versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || "");
@@ -598,6 +601,7 @@ window.ARCADIA_INICIAR = () => {
     inicioSessao = performance.now();
     setTimeout(() => $("#frame").focus(), 300);
     if (window.ArcadiaConta && ArcadiaConta.jogando) ArcadiaConta.jogando(j.nome); // amigos veem em qual jogo você está
+    if (window.ArcadiaPlanos) ArcadiaPlanos.entrouNoJogo($("#player"), null); // anúncio dos planos (só para quem não tem plano)
   }
   function sairDoJogo() {
     if (!$("#player").classList.contains("open")) return;
@@ -605,6 +609,7 @@ window.ARCADIA_INICIAR = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     $("#frame").src = "about:blank";
     $("#player").classList.remove("open");
+    if (window.ArcadiaPlanos) ArcadiaPlanos.saiuDoJogo($("#player"));
     if (window.ArcadiaConta && ArcadiaConta.jogando) ArcadiaConta.jogando('');
     document.body.style.overflow = "";
     if (j) {
@@ -700,7 +705,7 @@ window.ARCADIA_INICIAR = () => {
       <article class="card de-player" data-jogar-p="${esc(j.chave)}">
         <div class="card-cover">${j.capaUrl ? `<img src="${esc(j.capaUrl)}" alt="Capa de ${esc(j.nome)}" loading="lazy">` : `<span class="ph">${iconeGen(j.genero)}</span>`}
           <span class="badge g" style="background:#8b5cf6">${esc(j.genero || "Outro")}</span>
-          <span class="badge autor"${j.fonte === "online" && j.autorId ? ` data-ver-perfil="${esc(j.autorId)}" style="cursor:pointer" title="Ver o perfil de ${esc(j.autor || "")}"` : ""}>por ${esc(j.autor || "Anônimo")}${j.autorSelo && window.ArcadiaConta && ArcadiaConta.selo ? ' ' + ArcadiaConta.selo(j.autorSelo, 14) : ''}</span>
+          <span class="badge autor"${j.fonte === "online" && j.autorId ? ` data-ver-perfil="${esc(j.autorId)}" style="cursor:pointer" title="Ver o perfil de ${esc(j.autor || "")}"` : ""}>por ${esc(j.autor || "Anônimo")}${window.ArcadiaConta && ArcadiaConta.selo ? ' ' + (j.autorSelos && j.autorSelos.length && ArcadiaConta.selos ? ArcadiaConta.selos(j.autorSelos, 14) : j.autorSelo ? ArcadiaConta.selo(j.autorSelo, 14) : '') : ''}</span>
           ${j.fonte === "local" ? '<span class="badge local">Neste navegador</span>' : j.fonte === "online" ? '<span class="badge online">🌍 Online</span>' : ""}
           ${novoP(j) ? '<span class="badge new" style="top:auto;bottom:12px;right:12px">Novo</span>' : ""}
         </div>
@@ -749,6 +754,7 @@ window.ARCADIA_INICIAR = () => {
     $("#player").classList.add("open");
     document.body.style.overflow = "hidden";
     setTimeout(() => $("#frame").focus(), 300);
+    if (window.ArcadiaPlanos) ArcadiaPlanos.entrouNoJogo($("#player"), { online: j.fonte === "online", id: j.id, nome: j.nome, autorId: j.autorId });
   }
   async function linkP(chave) {
     const j = achaP(chave); if (!j) return;
@@ -782,8 +788,8 @@ window.ARCADIA_INICIAR = () => {
 
   /* ---------- Marketplace: personagens, animações e itens da comunidade ---------- */
   let mTipo = "personagem", mercado = [];
-  const MK = { personagem: ["🧍", "Vestir"], animacao: ["💃", "Pegar"], item: ["🧩", "Usar no Studio"], moldura: ["🖼️", "Usar no perfil"] };
-  const CRIAR_M = { moldura: ["studio/molduras.html", "🖼️ Criar uma moldura"] };
+  const MK = { personagem: ["🧍", "Vestir"], animacao: ["💃", "Pegar"], item: ["🧩", "Usar no Studio"], moldura: ["🖼️", "Usar no perfil"], visual: ["🎨", "Usar"] };
+  const CRIAR_M = { moldura: ["studio/molduras.html", "🖼️ Criar uma moldura"], visual: ["#criar-visual", "🎨 Criar um visual (Pro Max)"] };
   function marcarFiltroM() {
     document.querySelectorAll("#filtros-m .filter").forEach(b => b.classList.toggle("active", b.dataset.mtipo === mTipo));
     const a = $("#criar-m"), c = CRIAR_M[mTipo] || ["studio/index.html#personagem", "🧍 Criar meu personagem"]; if (a) { a.href = c[0]; a.textContent = c[1]; }
@@ -811,19 +817,24 @@ window.ARCADIA_INICIAR = () => {
           <div class="card-foot"><span class="meta"><span>${i.jogadas} usos</span></span><span class="acoes-p">
             <button class="btn small curtir ${i.curti ? "on" : ""}" data-curtir="${esc(i.id)}">${i.curti ? "❤️" : "🤍"} ${i.curtidas || 0}</button>
             <button class="btn small primary" data-usar-m="${esc(i.id)}">${verbo}</button></span></div></div></article>`).join("")
-      : `<div class="empty">Nada aqui ainda. ${mTipo === "item" ? "No Studio, clique com o botão direito num modelo → Publicar no Marketplace." : mTipo === "moldura" ? 'Crie a primeira no <a href="studio/molduras.html">🖼️ Studio de molduras</a> e publique!' : 'Crie no <a href="studio/index.html#personagem">🧍 criador de personagem</a> e publique!'}</div>`;
+      : `<div class="empty">Nada aqui ainda. ${mTipo === "item" ? "No Studio, clique com o botão direito num modelo → Publicar no Marketplace." : mTipo === "visual" ? 'Publique o primeiro pelo <a href="#criar-visual">🎨 Studio de customização</a> (Pro Max)!' : mTipo === "moldura" ? 'Crie a primeira no <a href="studio/molduras.html">🖼️ Studio de molduras</a> e publique!' : 'Crie no <a href="studio/index.html#personagem">🧍 criador de personagem</a> e publique!'}</div>`;
   }
   function lerAvatar() { try { return JSON.parse(localStorage.getItem("arcadia.avatar")) || {}; } catch { return {}; } }
   function salvarAvatar(av) { av.atualizado = Date.now(); try { localStorage.setItem("arcadia.avatar", JSON.stringify(av)); } catch {} const C = Conta(); if (C && C.logado()) C.api("salvarNuvem", { chave: "avatar", valor: JSON.stringify(av) }).catch(() => {}); }
   async function usarMercado(id, botao) {
     const C = Conta(); if (mTipo === "item") { location.href = "studio/index.html#marketplace=item"; return; }
+    if (mTipo === "visual") { if (!C.logado()) { toast("🎨 Entre numa conta para usar visuais."); C.abrir("entrar"); return; } if (window.ArcadiaVisual) { botao.disabled = true; try { await ArcadiaVisual.usarDoMarketplace(id); } catch (e) { toast(e.message); } botao.disabled = false; } return; }
     if (mTipo === "moldura") {
       if (!C.logado()) { toast("🖼️ Entre numa conta para usar molduras no perfil."); C.abrir("entrar"); return; }
+      if (C.temPlano && !C.temPlano("pro")) { toast("⭐ Molduras no perfil são do plano Pro."); if (C.planos) C.planos("loja"); return; }
       botao.disabled = true;
       try { const r = await C.api("usarMoldura", { id }); toast("🖼️ " + r.texto); const o = mercado.find(x => x.id === id); if (o) o.jogadas++; renderMercado(); }
       catch (e) { toast(e.message); botao.disabled = false; }
       return;
     }
+    // avatares do Marketplace: benefício do plano Pro (e do Pro Max); os seus você sempre pode vestir
+    const it = mercado.find(x => x.id === id), meu = it && C.usuario && C.usuario() && it.autorId === C.usuario().id;
+    if (mTipo === "personagem" && !meu && !(C.temPlano && C.temPlano("pro"))) { toast("⭐ Avatares do Marketplace são do plano Pro."); if (C.planos) C.planos("loja"); return; }
     botao.disabled = true;
     try {
       const j = await C.api("baixarConteudo", { id, contar: true }), d = JSON.parse(j.dados);
@@ -902,7 +913,7 @@ window.ARCADIA_INICIAR = () => {
   $i('instalar-android').onclick = async ev => { if (!pedido) return; ev.preventDefault(); ev.stopPropagation(); pedido.prompt(); try { await pedido.userChoice; } catch (e) {} pedido = null; $i('instalar-android').style.display = 'none'; };
 })();
 </script>
-<script src="moderacao.js?v=1.46.0" defer></script>
-<script src="perfil.js?v=1.46.0" defer></script>
+<script src="moderacao.js?v=1.48.0" defer></script>
+<script src="perfil.js?v=1.48.0" defer></script>
 </body>
 </html>

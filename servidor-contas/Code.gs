@@ -712,9 +712,11 @@ function conferirVerificadorParado() {
     conferirTextos(conta, r.nome, r.descricao, r.dados);
     var antigo = r.id ? achar('Conteudos', 'id', String(r.id)) : null, novo = !(antigo && antigo.autorEmail === conta.email && sim(antigo.ativo));
     // contas sem selo: até 5 jogos no ar (os que já existem continuam; só não dá para publicar outro)
-    if (novo && tipo === 'jogo' && !seloDe(conta)) {
+    // (planos Developer Pro e Developer Pro Max aumentam esse limite: veja limiteJogos, na parte do Arcatix)
+    var limJ = limiteJogos(conta);
+    if (novo && tipo === 'jogo' && limJ) {
       var jogos = linhas('Conteudos').filter(function (x) { return x.autorEmail === conta.email && x.tipo === 'jogo' && sim(x.ativo); }).length;
-      if (jogos >= CONFIG.LIMITE_JOGOS) throw erro('Contas sem selo publicam até ' + CONFIG.LIMITE_JOGOS + ' jogos. Apague um em "Minha conta" para publicar outro.');
+      if (jogos >= limJ) throw erro('Sua conta publica até ' + limJ + ' jogos. Apague um em "Minha conta" para publicar outro' + (limJ < 50 ? ' (os planos Developer Pro e Developer Pro Max deixam publicar mais).' : '.'));
     }
     var res = publicar(r), id = res.conteudo.id, x = moderacaoDe(id), versao = String(res.conteudo.atualizadoEm);
     var estado = x && (x.estado === 'oculto') ? 'oculto' : (ehCriador(conta) || !verificadorLigado() ? 'publico' : 'verificando');
@@ -1299,5 +1301,538 @@ function origemFora(m) { if (!m || !m.origem) return false; var x = moderacaoDe(
       if (a && a.versao === String(r.versao || '') && origemFora(a) && !(eu && String(eu.id) === String(r.id))) throw erro('Banner não encontrado.');
     }
     return midia(r);
+  };
+})();
+
+/* =========================================================================
+   ARCATIX E PLANOS
+   Arcatix é a moeda da Arcádia. Por enquanto ela só vem de dois jeitos:
+   - jogo com jogadores: 1 jogador jogando 1 hora num jogo seu = 1 Arcatix para você;
+   - o dono da Arcádia dá pelo 👑 Painel do dono.
+   (Compra com Pix ou cartão: mais para frente.)
+   Contra trapaça no tempo jogado:
+   - o site só avisa "estou jogando" a cada 5 minutos de jogo de verdade (aba aberta e alguém mexendo);
+   - o servidor conta no máximo 5 minutos a cada 5 minutos, um jogo por vez por jogador;
+   - contas com menos de 3 dias não contam; o autor jogando o próprio jogo não conta;
+   - cada jogador conta no máximo 2 horas por dia em cada jogo.
+   Planos (pagos com Arcatix): Pro, Pro Max, Developer Pro, Developer Pro Max.
+   - Pro: selo, avatares do Marketplace, moldura de perfil, sem anúncios e vantagens nos jogos;
+   - Pro Max: tudo do Pro + selo próprio (imagem pequena, passa pela verificação) e suporte direto
+     com o criador do jogo;
+   - Developer Pro / Pro Max: mais jogos, mais espaço e vídeos nos jogos (10 ou 50 por mês).
+   Nenhum plano pula a verificação de imagens. O dono tem tudo, sem limites.
+   Cada conta mostra até 2 selos no nome e no perfil (escolhe em ⭐ Planos).
+   ========================================================================= */
+TABELAS.Carteira = ['id', 'saldo', 'minutos', 'planos', 'selos', 'seloProprio', 'seloPendente', 'seloEstado', 'videos', 'atualizadoEm'];
+TABELAS.Extrato = ['id', 'quando', 'tipo', 'valor', 'saldo', 'texto', 'por'];
+TABELAS.TempoJogo = ['chave', 'minutos', 'dia'];
+var PLANOS = {
+  pro:       { nome: 'Pro', emoji: '⭐', cor: 'linear-gradient(135deg,#60a5fa,#a78bfa)', precos: { semana: 50, mes: 100, ano: 950, vitalicio: 5000 } },
+  promax:    { nome: 'Pro Max', emoji: '💎', cor: 'linear-gradient(135deg,#fbbf24,#ec4899)', precos: { semana: 200, mes: 500, ano: 3679, vitalicio: 15000 } },
+  devpro:    { nome: 'Developer Pro', emoji: '🛠️', cor: 'linear-gradient(135deg,#34d399,#22d3ee)', precos: { semana: 60, mes: 120, ano: 1140, vitalicio: 6000 } },
+  devpromax: { nome: 'Developer Pro Max', emoji: '🚀', cor: 'linear-gradient(135deg,#fb923c,#ef4444)', precos: { semana: 240, mes: 600, ano: 4415, vitalicio: 18000 } },
+};
+var PERIODOS = { semana: 7, mes: 30, ano: 365, vitalicio: 0 };
+var NOME_PERIODO = { semana: '1 semana', mes: '1 mês', ano: '1 ano', vitalicio: 'para sempre' };
+var ARCATIX = {
+  MIN_POR_ARCATIX: 60,      // minutos de jogadores para ganhar 1 Arcatix
+  PING_MIN: 5,              // o site avisa a cada 5 minutos de jogo
+  LIMITE_DIA_JOGO: 120,     // minutos que cada jogador conta por dia em cada jogo
+  CONTA_DIAS: 3,            // contas mais novas que isso não contam
+  SELO_MAX: 16000,          // selo próprio: imagem pequena (o site já compacta para 64x64)
+  SUPORTE_POR_DIA: 3,       // mensagens de suporte por dia (Pro Max)
+};
+// Developer: mais jogos, mais espaço e vídeos (tamanho em caracteres do arquivo em base64)
+var DEV = {
+  devpro:    { jogos: 15, publicacoes: 150, blocos: 200, videosMes: 10, videoMax: 4200000 },   // ~9 MB por jogo, vídeos de ~3 MB
+  devpromax: { jogos: 50, publicacoes: 0, blocos: 450, videosMes: 50, videoMax: 16000000 },   // ~20 MB por jogo, vídeos de ~12 MB
+};
+var SELOS_PLANO = ['promax', 'pro', 'devpromax', 'devpro'];
+var EXT_VIDEO_JOGO = /\.(mp4|webm|ogv|mov|m4v)$/i;
+
+function escHtml(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function diaBR(t) { return new Date((t || Date.now()) - 3 * 3600000).toISOString().slice(0, 10); }
+function mesBR(t) { return diaBR(t).slice(0, 7); }
+function linhaCarteira(contaId) { return achar('Carteira', 'id', cid(contaId)); }
+function garantirCarteira(conta) {
+  var l = linhaCarteira(conta.id); if (l) return l;
+  inserir('Carteira', { id: cid(conta.id), saldo: 0, minutos: 0, planos: '{}', selos: '', seloProprio: '', seloPendente: '', seloEstado: '', videos: '', atualizadoEm: Date.now() });
+  return linhaCarteira(conta.id);
+}
+function registrarExtrato(conta, tipo, valor, saldo, texto, por) {
+  inserir('Extrato', { id: cid(conta.id), quando: Date.now(), tipo: tipo, valor: valor, saldo: saldo, texto: limparTexto(texto, 120), por: por || '' });
+}
+// planos que estão valendo agora: { pro: { ate: data ou -1 (para sempre), renovar: 'mes'... } }
+function planosAtivos(conta, l) {
+  var out = {}, agora = Date.now();
+  if (ehCriador(conta)) { Object.keys(PLANOS).forEach(function (p) { out[p] = { ate: -1, renovar: '', dono: true }; }); return out; }
+  var linha = l === undefined ? linhaCarteira(conta.id) : l, m = linha ? jsonOu(linha.planos, {}) : {};
+  Object.keys(m).forEach(function (p) { var x = m[p]; if (PLANOS[p] && x && (Number(x.ate) === -1 || Number(x.ate) > agora)) out[p] = { ate: Number(x.ate), renovar: String(x.renovar || ''), dado: !!x.dado }; });
+  return out;
+}
+function temPlanoPago(conta, l) { return ehCriador(conta) || Object.keys(planosAtivos(conta, l)).length > 0; }
+function nivelDev(conta, l) { if (ehCriador(conta)) return 'dono'; var a = planosAtivos(conta, l); return a.devpromax ? 'devpromax' : a.devpro ? 'devpro' : ''; }
+function limiteJogos(c) {
+  if (seloDe(c)) return 0; // verificados e o dono: sem limite
+  var n = nivelDev(c); return n === 'devpromax' ? DEV.devpromax.jogos : n === 'devpro' ? DEV.devpro.jogos : CONFIG.LIMITE_JOGOS;
+}
+// selos: 'criador' ou 'verificado' (o de sempre) + um por plano + o selo próprio do Pro Max ("proprio:ID:VERSAO")
+function selosDisponiveis(conta, l) {
+  var linha = l === undefined ? linhaCarteira(conta.id) : l, d = [], base = seloDe(conta), at = planosAtivos(conta, linha);
+  if (base) d.push(base);
+  SELOS_PLANO.forEach(function (p) { if (at[p]) d.push(p); });
+  var prop = linha ? jsonOu(linha.seloProprio, null) : null;
+  if (prop && prop.versao && at.promax) d.push('proprio:' + conta.id + ':' + prop.versao);
+  return d;
+}
+function selosVisiveis(conta, l) {
+  var linha = l === undefined ? linhaCarteira(conta.id) : l, d = selosDisponiveis(conta, linha), esc = linha ? jsonOu(linha.selos, null) : null, out = [];
+  if (Array.isArray(esc)) esc.forEach(function (s) {
+    s = String(s); var achado = s === 'proprio' ? d.filter(function (x) { return x.indexOf('proprio:') === 0; })[0] : (d.indexOf(s) >= 0 ? s : '');
+    if (achado && out.indexOf(achado) < 0 && out.length < 2) out.push(achado);
+  });
+  return out.length ? out : d.slice(0, 2); // sem escolha: o selo de sempre + o melhor plano
+}
+// selos de todas as contas (por e-mail e por id), guardado 2 min na memória rápida
+function mapaSelosVisiveis() {
+  if (memo.selosVis) return memo.selosVis;
+  var m = null; try { m = JSON.parse(cache().get('selosVis') || 'null'); } catch (e) { m = null; }
+  if (!m) {
+    m = {}; var cart = {};
+    linhas('Carteira').forEach(function (l) { cart[String(l.id)] = l; });
+    linhas('Contas').forEach(function (c) { if (!sim(c.verificado)) return; var s = selosVisiveis(c, cart[cid(c.id)] || null); if (s.length) { m['e:' + c.email] = s; m['i:' + c.id] = s; } });
+    try { cache().put('selosVis', JSON.stringify(m), 120); } catch (e) {}
+  }
+  return (memo.selosVis = m);
+}
+function esquecerSelos() { delete memo.selosVis; try { cache().remove('selosVis'); } catch (e) {} }
+
+/* ---- os selos e planos aparecem em todo lugar onde já aparecia o selo ---- */
+(function () {
+  var publico0 = publico, meta0 = metaConteudo, cartao0 = cartaoConta, limites0 = limitesDe;
+  publico = function (c) {
+    var u = publico0(c), l = linhaCarteira(c.id), at = planosAtivos(c, l);
+    u.planos = Object.keys(at); u.planosInfo = at;
+    u.selos = selosVisiveis(c, l); u.selosDisponiveis = selosDisponiveis(c, l);
+    u.arcatix = l ? Number(l.saldo || 0) : 0; u.semAnuncios = temPlanoPago(c, l); u.dono = ehCriador(c);
+    return u;
+  };
+  metaConteudo = function (c, curtidos, selos) { var m = meta0(c, curtidos, selos); m.autorSelos = mapaSelosVisiveis()['e:' + c.autorEmail] || []; return m; };
+  cartaoConta = function (c, pres) { var k = cartao0(c, pres); k.selos = mapaSelosVisiveis()['i:' + c.id] || []; return k; };
+  limitesDe = function (c) {
+    var l = limites0(c), n = nivelDev(c); if (!n || n === 'dono') return l;
+    var d = DEV[n]; return { publicacoes: l.publicacoes ? d.publicacoes : 0, blocos: Math.max(l.blocos, d.blocos) };
+  };
+  limitesTexto = function (c) {
+    var l = limitesDe(c), j = limiteJogos(c), mb = Math.round(l.blocos * BLOCO / 1e6);
+    return (j ? 'até ' + j + ' jogos' : 'jogos ilimitados') + ', ' + (l.publicacoes ? l.publicacoes + ' publicações' : 'publicações ilimitadas') + ' de até ~' + mb + ' MB cada';
+  };
+  var perfil0 = ACOES.perfil, ver0 = ACOES.verPerfil;
+  ACOES.perfil = function (r) { var res = perfil0(r); res.perfil.selos = mapaSelosVisiveis()['i:' + res.perfil.id] || []; return res; };
+  ACOES.verPerfil = function (r) { var res = ver0(r); res.perfil.selos = mapaSelosVisiveis()['i:' + res.perfil.id] || []; return res; };
+})();
+
+/* ---- e-mails bonitos dos planos ---- */
+function cartaoPlanoHtml(p, info) {
+  var P = PLANOS[p], ate = Number(info.ate) === -1 ? 'Para sempre ♾️' : 'Até ' + Utilities.formatDate(new Date(Number(info.ate)), 'America/Sao_Paulo', 'dd/MM/yyyy');
+  return '<div style="margin:18px 0;border-radius:18px;padding:22px;background:' + P.cor + ';color:#fff;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)">' +
+    '<div style="font-size:46px;line-height:1">' + P.emoji + '</div>' +
+    '<div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;opacity:.85;margin-top:8px">' + CONFIG.NOME + '</div>' +
+    '<div style="font-size:28px;font-weight:900;margin:2px 0 6px">' + P.nome + '</div>' +
+    '<div style="display:inline-block;background:rgba(0,0,0,.25);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:700">' + ate + '</div></div>';
+}
+function beneficiosHtml(p) {
+  var b = {
+    pro: ['Selo ⭐ Pro no nome e no perfil', 'Avatares do Marketplace e moldura no perfil', 'Sem anúncios', 'Vantagens nos jogos da Arcádia'],
+    promax: ['Tudo do Pro', 'Selo 💎 Pro Max e selo próprio com a sua imagem', 'Suporte direto com o criador de cada jogo', 'Muito mais vantagens nos jogos'],
+    devpro: ['Até 15 jogos e ~9 MB por jogo', '10 vídeos por mês nos jogos (até 20 s, 720p)', 'Selo 🛠️ Developer Pro', 'Sem anúncios'],
+    devpromax: ['Até 50 jogos e ~20 MB por jogo', '50 vídeos por mês nos jogos (até 1 min, HD)', 'Selo 🚀 Developer Pro Max', 'Sem anúncios'],
+  }[p] || [];
+  return '<ul style="padding-left:20px;margin:10px 0">' + b.map(function (x) { return '<li style="margin:4px 0">' + x + '</li>'; }).join('') + '</ul>';
+}
+function enviarPlanoEmail(conta, p, info, como, extra) {
+  var P = PLANOS[p], titulo = como === 'presente' ? '🎁 Você ganhou o ' + P.nome + '!' : como === 'renovado' ? '🔁 Seu ' + P.nome + ' foi renovado' : '🎉 Bem-vindo ao ' + P.nome + '!';
+  var corpo = '<p>Oi, <b>' + escHtml(conta.nome) + '</b>!</p>' +
+    (como === 'presente' ? '<p>O dono da ' + CONFIG.NOME + ' te deu um presente:</p>' : como === 'renovado' ? '<p>Seu plano continua valendo. Os Arcatix da renovação saíram do seu saldo.</p>' : '<p>Sua compra deu certo. Aproveite!</p>') +
+    cartaoPlanoHtml(p, info) + (extra ? '<p style="background:#2a1a4a;border-radius:12px;padding:12px 14px;margin:12px 0"><i>"' + escHtml(extra) + '"</i></p>' : '') + '<p><b>O que você ganhou:</b></p>' + beneficiosHtml(p) +
+    '<p style="text-align:center;margin-top:20px"><a href="' + CONFIG.SITE + '" style="display:inline-block;background:#8b5cf6;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:800">Abrir a ' + CONFIG.NOME + '</a></p>';
+  enviar(conta.email, titulo + ' · ' + CONFIG.NOME, moldura(titulo, corpo));
+}
+function enviarArcatixEmail(conta, valor, saldo, motivo) {
+  var titulo = '🪙 Você ganhou ' + valor + ' Arcatix!';
+  var corpo = '<p>Oi, <b>' + escHtml(conta.nome) + '</b>!</p><p>O dono da ' + CONFIG.NOME + ' te deu Arcatix.</p>' +
+    '<div style="margin:18px 0;border-radius:18px;padding:22px;background:linear-gradient(135deg,#f59e0b,#8b5cf6);color:#fff;text-align:center"><div style="font-size:44px">🪙</div><div style="font-size:30px;font-weight:900">+' + valor + ' Arcatix</div><div style="opacity:.9">Saldo agora: ' + saldo + '</div></div>' +
+    (motivo ? '<p style="background:#2a1a4a;border-radius:12px;padding:12px 14px"><i>"' + escHtml(motivo) + '"</i></p>' : '') + '<p>Use em <b>⭐ Planos</b> no site para pegar o Pro, o Pro Max ou os planos Developer.</p>';
+  enviar(conta.email, titulo + ' · ' + CONFIG.NOME, moldura(titulo, corpo));
+}
+function textoParaHtml(t) { return escHtml(t).replace(/\r?\n/g, '<br>'); }
+
+/* ---- carteira, compra e renovação ---- */
+function resumoCarteira(conta) {
+  var l = linhaCarteira(conta.id), at = planosAtivos(conta, l), vids = l ? jsonOu(l.videos, {}) : {}, n = nivelDev(conta, l);
+  var extrato = linhas('Extrato').filter(function (x) { return x.id === cid(conta.id); }).slice(-40).reverse()
+    .map(function (x) { return { quando: Number(x.quando), tipo: x.tipo, valor: Number(x.valor), saldo: Number(x.saldo), texto: x.texto }; });
+  return {
+    saldo: l ? Number(l.saldo || 0) : 0, minutos: l ? Number(l.minutos || 0) : 0, minPorArcatix: ARCATIX.MIN_POR_ARCATIX,
+    planos: at, precos: Object.keys(PLANOS).reduce(function (o, p) { o[p] = PLANOS[p].precos; return o; }, {}),
+    selos: selosVisiveis(conta, l), selosDisponiveis: selosDisponiveis(conta, l), escolhidos: l ? (jsonOu(l.selos, null) || []) : [],
+    seloProprio: l ? jsonOu(l.seloProprio, null) : null, seloPendente: l ? jsonOu(l.seloPendente, null) : null, seloEstado: l ? String(l.seloEstado || '') : '',
+    videos: { usados: vids.mes === mesBR() ? Number(vids.n || 0) : 0, limite: n === 'dono' ? 0 : n ? DEV[n].videosMes : 0, nivel: n },
+    extrato: extrato, dono: ehCriador(conta), semAnuncios: temPlanoPago(conta, l), usuario: publico(conta),
+  };
+}
+ACOES.minhaCarteira = function (r) { return resumoCarteira(contaDoToken(r.token).conta); };
+ACOES.comprarPlano = function (r) {
+  var conta = contaDoToken(r.token).conta, p = String(r.plano || ''), per = String(r.periodo || '');
+  if (!PLANOS[p] || !(per in PERIODOS)) throw erro('Plano inválido.');
+  if (ehCriador(conta)) throw erro('Você é o dono: já tem todos os planos, para sempre.');
+  var P = PLANOS[p], preco = P.precos[per], l = garantirCarteira(conta), saldo = Number(l.saldo || 0), agora = Date.now();
+  if (saldo < preco) throw erro('Faltam ' + (preco - saldo) + ' Arcatix para o ' + P.nome + ' (' + NOME_PERIODO[per] + ').');
+  var planos = jsonOu(l.planos, {}), atual = planos[p];
+  if (atual && Number(atual.ate) === -1) throw erro('Você já tem o ' + P.nome + ' para sempre.');
+  var base = atual && Number(atual.ate) > agora ? Number(atual.ate) : agora;
+  planos[p] = { ate: per === 'vitalicio' ? -1 : base + PERIODOS[per] * 86400000, renovar: per === 'vitalicio' ? '' : per, desde: (atual && atual.desde) || agora };
+  atualizar('Carteira', l, { saldo: saldo - preco, planos: JSON.stringify(planos), atualizadoEm: agora });
+  registrarExtrato(conta, 'compra', -preco, saldo - preco, 'Plano ' + P.nome + ' (' + NOME_PERIODO[per] + ')');
+  esquecerSelos();
+  try { enviarPlanoEmail(conta, p, planos[p], 'compra'); } catch (e) { console.error(e); }
+  var res = resumoCarteira(conta); res.texto = 'Pronto! Você agora tem o ' + P.nome + '.'; return res;
+};
+// liga ou desliga a renovação automática (desconta do saldo de Arcatix quando o plano vence)
+ACOES.renovacaoPlano = function (r) {
+  var conta = contaDoToken(r.token).conta, p = String(r.plano || ''), l = linhaCarteira(conta.id), planos = l ? jsonOu(l.planos, {}) : {};
+  if (!planos[p] || Number(planos[p].ate) === -1) throw erro('Esse plano não tem renovação.');
+  var per = String(r.periodo || ''); if (r.ligar && !(per in PERIODOS && per !== 'vitalicio')) per = planos[p].ultimo || 'mes';
+  if (planos[p].renovar) planos[p].ultimo = planos[p].renovar;
+  planos[p].renovar = r.ligar ? per : ''; planos[p].avisado = '';
+  atualizar('Carteira', l, { planos: JSON.stringify(planos), atualizadoEm: Date.now() });
+  return resumoCarteira(conta);
+};
+// roda de hora em hora (configurar cria o acionador): renova planos que vencem, ou avisa se faltar saldo
+function renovarPlanos() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(60000)) return;
+  try {
+    novoPedido();
+    var agora = Date.now(), contas = {};
+    linhas('Contas').forEach(function (c) { contas[cid(c.id)] = c; });
+    linhas('Carteira').forEach(function (l) {
+      var c = contas[String(l.id)]; if (!c) return;
+      var planos = jsonOu(l.planos, {}), saldo = Number(l.saldo || 0), mudou = false;
+      Object.keys(planos).forEach(function (p) {
+        var x = planos[p], ate = Number(x && x.ate); if (!PLANOS[p] || !x || ate === -1 || ate > agora + 3600000) return;
+        if (!x.renovar || !PERIODOS[x.renovar]) return;
+        if (ate < agora - 86400000) { x.renovar = ''; mudou = true; return; } // venceu faz mais de um dia: para de tentar
+        var preco = PLANOS[p].precos[x.renovar];
+        if (saldo >= preco) {
+          saldo -= preco; x.ate = Math.max(ate, agora) + PERIODOS[x.renovar] * 86400000; x.avisado = ''; mudou = true;
+          registrarExtrato(c, 'renovacao', -preco, saldo, 'Renovação do ' + PLANOS[p].nome + ' (' + NOME_PERIODO[x.renovar] + ')');
+          try { enviarPlanoEmail(c, p, x, 'renovado'); } catch (e) { console.error(e); }
+        } else if (!x.avisado) {
+          x.avisado = agora; mudou = true;
+          try { enviarAviso(c, '⚠️ Seu ' + PLANOS[p].nome + ' vai acabar', '<p>Seu plano <b>' + PLANOS[p].nome + '</b> vence em breve e faltam <b>' + (preco - saldo) + ' Arcatix</b> para renovar.</p><p>Ganhe Arcatix com jogos seus que tenham jogadores: cada jogador jogando 1 hora dá 1 Arcatix.</p>'); } catch (e) { console.error(e); }
+        }
+      });
+      if (mudou) atualizar('Carteira', l, { saldo: saldo, planos: JSON.stringify(planos), atualizadoEm: agora });
+    });
+    esquecerSelos();
+  } finally { lock.releaseLock(); }
+}
+
+/* ---- ganhar Arcatix: tempo de jogadores nos seus jogos ---- */
+ACOES.tempoJogo = function (r) {
+  var conta = contaDoToken(r.token).conta, c = conteudoAtivo(r.id), agora = Date.now();
+  if (c.tipo !== 'jogo') return { contou: false, motivo: 'tipo' };
+  if (c.autorEmail === conta.email) return { contou: false, motivo: 'seu jogo' };
+  if (agora - Number(conta.criadoEm || agora) < ARCATIX.CONTA_DIAS * 86400000) return { contou: false, motivo: 'conta nova' };
+  var chave = 'tj:' + conta.id, ant = null; try { ant = JSON.parse(cache().get(chave) || 'null'); } catch (e) { ant = null; }
+  var minutos = 0;
+  if (ant && ant.id === String(c.id)) {
+    var dt = agora - Number(ant.t);
+    if (dt < (ARCATIX.PING_MIN - 0.5) * 60000) return { contou: false, motivo: 'cedo' }; // aviso antes da hora: ignora (e não reinicia)
+    if (dt <= 60 * 60000) minutos = ARCATIX.PING_MIN;
+  }
+  cache().put(chave, JSON.stringify({ id: String(c.id), t: agora }), 3600); // um jogo por vez: outro jogo reinicia a contagem
+  if (!minutos) return { contou: false, motivo: 'inicio' };
+  return comFila(5000, function () {
+    var dia = diaBR(agora), k = conta.id + ':' + c.id + ':' + dia, t = achar('TempoJogo', 'chave', k), ja = t ? Number(t.minutos || 0) : 0;
+    if (ja >= ARCATIX.LIMITE_DIA_JOGO) return { contou: false, motivo: 'limite do dia' };
+    var conta2 = Math.min(minutos, ARCATIX.LIMITE_DIA_JOGO - ja);
+    if (t) atualizar('TempoJogo', t, { minutos: ja + conta2 }); else inserir('TempoJogo', { chave: k, minutos: conta2, dia: dia });
+    var autor = achar('Contas', 'email', c.autorEmail); if (!autor) return { contou: false, motivo: 'sem autor' };
+    var l = garantirCarteira(autor), total = Number(l.minutos || 0) + conta2, ganhou = Math.floor(total / ARCATIX.MIN_POR_ARCATIX);
+    var mud = { minutos: total % ARCATIX.MIN_POR_ARCATIX, atualizadoEm: agora };
+    if (ganhou) { mud.saldo = Number(l.saldo || 0) + ganhou; registrarExtrato(autor, 'jogo', ganhou, mud.saldo, 'Jogadores em ' + c.nome); }
+    atualizar('Carteira', l, mud);
+    return { contou: true, minutos: conta2 };
+  });
+};
+
+/* ---- selos: escolher até 2 e o selo próprio do Pro Max ---- */
+ACOES.escolherSelos = function (r) {
+  var conta = contaDoToken(r.token).conta, l = garantirCarteira(conta), d = selosDisponiveis(conta, l);
+  var lista = (Array.isArray(r.selos) ? r.selos : []).map(String).filter(function (s, i, a) { return a.indexOf(s) === i; });
+  if (lista.length > 2) throw erro('Escolha no máximo 2 selos.');
+  lista.forEach(function (s) { var ok = s === 'proprio' ? d.some(function (x) { return x.indexOf('proprio:') === 0; }) : d.indexOf(s) >= 0; if (!ok) throw erro('Você não tem esse selo.'); });
+  atualizar('Carteira', l, { selos: JSON.stringify(lista), atualizadoEm: Date.now() });
+  esquecerSelos();
+  return resumoCarteira(conta);
+};
+function chaveSelo(contaId, versao) { return 'selo:' + contaId + ':' + versao; }
+ACOES.enviarSelo = function (r) {
+  var conta = contaDoToken(r.token).conta, l = garantirCarteira(conta), at = planosAtivos(conta, l), img = String(r.imagem || '');
+  if (!at.promax) throw erro('O selo próprio é um benefício do Pro Max.');
+  var prop = jsonOu(l.seloProprio, null), pend = jsonOu(l.seloPendente, null);
+  if (!img) { // tirar o selo próprio
+    if (prop) apagarBlob(chaveSelo(conta.id, prop.versao)); if (pend) apagarBlob(chaveSelo(conta.id, pend.versao));
+    atualizar('Carteira', l, { seloProprio: '', seloPendente: '', seloEstado: '', atualizadoEm: Date.now() }); esquecerSelos();
+    return resumoCarteira(conta);
+  }
+  if (!/^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(img)) throw erro('Use uma imagem PNG ou WebP.');
+  if (img.length > ARCATIX.SELO_MAX) throw erro('Imagem grande demais para um selo.');
+  if (pend) apagarBlob(chaveSelo(conta.id, pend.versao));
+  var d = { versao: String(Date.now()) };
+  gravarBlob(chaveSelo(conta.id, d.versao), img, 1);
+  if (ehCriador(conta) || !verificadorLigado()) {
+    if (prop) apagarBlob(chaveSelo(conta.id, prop.versao));
+    atualizar('Carteira', l, { seloProprio: JSON.stringify(d), seloPendente: '', seloEstado: '', atualizadoEm: Date.now() });
+  } else {
+    atualizar('Carteira', l, { seloPendente: JSON.stringify(d), seloEstado: 'verificando', atualizadoEm: Date.now() });
+    pedirVerificacao();
+  }
+  esquecerSelos();
+  var res = resumoCarteira(conta); res.texto = res.seloEstado === 'verificando' ? 'Seu selo entra assim que passar pela verificação automática.' : 'Pronto! Seu selo próprio já aparece.'; return res;
+};
+// a imagem do selo próprio (o site guarda depois de baixar)
+ACOES.seloImagem = function (r) {
+  var id = String(r.id || ''), v = String(r.versao || ''), l = linhaCarteira(id), prop = l ? jsonOu(l.seloProprio, null) : null;
+  var pend = l ? jsonOu(l.seloPendente, null) : null, eu = contaOpcional(r.token), dono = !!eu && String(eu.id) === id;
+  if (!((prop && prop.versao === v) || (dono && pend && pend.versao === v))) throw erro('Selo não encontrado.');
+  var img = lerBlob(chaveSelo(id, v)); if (!img) throw erro('Selo não encontrado.');
+  return { imagem: img, versao: v };
+};
+// verificador automático: o selo próprio passa pela mesma verificação dos banners de perfil
+(function () {
+  var pendentes = ACOES.verificadorPendentes, baixarV = ACOES.verificadorBaixar, resultado = ACOES.verificadorResultado;
+  function idSelo(r) { var m = /^selo:(.+)$/.exec(String(r.id || '')); return m ? m[1] : ''; }
+  ACOES.verificadorPendentes = function (r) {
+    var res = pendentes(r), max = Math.min(Number(r.max) || 20, 50), novos = [];
+    linhas('Carteira').forEach(function (l) { var p = jsonOu(l.seloPendente, null); if (String(l.seloEstado) === 'verificando' && p) novos.push({ id: 'selo:' + String(l.id).slice(1), versao: p.versao, tipo: 'perfil' }); });
+    res.pendentes = novos.concat(res.pendentes || []).slice(0, max);
+    return res;
+  };
+  ACOES.verificadorBaixar = function (r) {
+    var id = idSelo(r); if (!id) return baixarV(r);
+    exigirVerificador(r);
+    var l = linhaCarteira(id), p = l ? jsonOu(l.seloPendente, null) : null; if (!p) throw erro('Nada para verificar.');
+    return { id: 'selo:' + id, versao: p.versao, tipo: 'perfil', nome: '', descricao: '', capa: '', dados: JSON.stringify({ selo: lerBlob(chaveSelo(id, p.versao)) || '' }) };
+  };
+  ACOES.verificadorResultado = function (r) {
+    var id = idSelo(r); if (!id) return resultado(r);
+    exigirVerificador(r);
+    var l = linhaCarteira(id), p = l ? jsonOu(l.seloPendente, null) : null;
+    if (!p || p.versao !== String(r.versao)) return { ignorado: true };
+    if (r.ok) {
+      var prop = jsonOu(l.seloProprio, null); if (prop) apagarBlob(chaveSelo(id, prop.versao));
+      atualizar('Carteira', l, { seloProprio: JSON.stringify(p), seloPendente: '', seloEstado: '' }); esquecerSelos();
+      return { estado: 'publico' };
+    }
+    apagarBlob(chaveSelo(id, p.versao));
+    atualizar('Carteira', l, { seloPendente: '', seloEstado: 'bloqueado' });
+    var dono = achar('Contas', 'id', id);
+    if (dono) { try { enviarAviso(dono, '🛡️ Seu selo próprio foi bloqueado', '<p>A verificação automática achou algo proibido na imagem do seu selo, e ela não vai aparecer. Escolha outra em <b>⭐ Planos</b>.</p>'); } catch (e) { console.error(e); } }
+    return { estado: 'bloqueado' };
+  };
+})();
+
+/* ---- vídeos nos jogos (Developer Pro: 10 por mês; Developer Pro Max: 50 por mês) ---- */
+function videosDoJogo(dados) {
+  var o = null; try { o = typeof dados === 'string' ? JSON.parse(dados) : dados; } catch (e) { o = null; }
+  var a = o && o.arquivos, out = []; if (!a || typeof a !== 'object') return out;
+  Object.keys(a).forEach(function (n) { var f = a[n]; if (f && f.b64 && EXT_VIDEO_JOGO.test(n)) out.push({ nome: n, tam: String(f.conteudo || '').length }); });
+  return out;
+}
+(function () {
+  var publicar = ACOES.publicarConteudo;
+  ACOES.publicarConteudo = function (r) {
+    var conta = contaDoToken(r.token).conta, vids = videosDoJogo(r.dados), novos = [];
+    if (vids.length) {
+      var antigo = r.id ? achar('Conteudos', 'id', String(r.id)) : null, ja = {};
+      if (antigo && antigo.autorEmail === conta.email && sim(antigo.ativo)) videosDoJogo(lerBlob('c:' + antigo.id)).forEach(function (v) { ja[v.nome + ':' + v.tam] = 1; });
+      novos = vids.filter(function (v) { return !ja[v.nome + ':' + v.tam]; });
+    }
+    var n = novos.length ? nivelDev(conta) : '', l = null, vm = null;
+    if (novos.length && n !== 'dono') {
+      if (!n) throw erro('Vídeos nos jogos são um benefício dos planos Developer Pro e Developer Pro Max (veja ⭐ Planos).');
+      var lim = DEV[n];
+      novos.forEach(function (v) { if (v.tam > lim.videoMax) throw erro('O vídeo "' + v.nome + '" é grande demais para o seu plano. Importe pelo Studio, que ajusta o tamanho.'); });
+      l = garantirCarteira(conta); vm = jsonOu(l.videos, {}); var usados = vm.mes === mesBR() ? Number(vm.n || 0) : 0;
+      if (usados + novos.length > lim.videosMes) throw erro('Seu plano deixa ' + lim.videosMes + ' vídeos por mês e você já usou ' + usados + '. Este jogo tem ' + novos.length + ' vídeo(s) novo(s).');
+      vm = { mes: mesBR(), n: usados + novos.length };
+    }
+    var res = publicar(r);
+    if (l && vm) atualizar('Carteira', l, { videos: JSON.stringify(vm), atualizadoEm: Date.now() });
+    return res;
+  };
+})();
+
+/* ---- benefícios do Pro: moldura de imagem no perfil ---- */
+(function () {
+  var usar = ACOES.usarMoldura, salvar = ACOES.salvarPerfil;
+  function exigirPro(conta) { var a = planosAtivos(conta); if (!(a.pro || a.promax)) throw erro('Molduras de imagem no perfil são um benefício do plano Pro (veja ⭐ Planos).'); }
+  ACOES.usarMoldura = function (r) { exigirPro(contaDoToken(r.token).conta); return usar(r); };
+  ACOES.salvarPerfil = function (r) { if (typeof r.molduraMidia === 'string' && r.molduraMidia) exigirPro(contaDoToken(r.token).conta); return salvar(r); };
+})();
+
+/* ---- Pro Max: suporte direto com o criador do jogo ---- */
+ACOES.suporteCriador = function (r) {
+  var conta = contaDoToken(r.token).conta, a = planosAtivos(conta), c = conteudoAtivo(r.id), texto = limparTexto(r.texto, 1500);
+  if (!a.promax) throw erro('O suporte direto com o criador é um benefício do Pro Max.');
+  if (texto.length < 5) throw erro('Escreva a sua mensagem.');
+  if (c.autorEmail === conta.email) throw erro('Esse jogo é seu 🙂');
+  var k = 'sup:' + conta.id + ':' + diaBR(), n = Number(cache().get(k) || 0);
+  if (n >= ARCATIX.SUPORTE_POR_DIA) throw erro('Você já mandou ' + ARCATIX.SUPORTE_POR_DIA + ' mensagens de suporte hoje. Tente amanhã.');
+  var autor = achar('Contas', 'email', c.autorEmail); if (!autor) throw erro('Não achei o criador desse jogo.');
+  var titulo = '💎 Suporte Pro Max: ' + c.nome;
+  MailApp.sendEmail({ to: autor.email, replyTo: conta.email, name: CONFIG.NOME, subject: titulo + ' · ' + CONFIG.NOME, body: texto,
+    htmlBody: moldura(titulo, '<p>Oi, <b>' + escHtml(autor.nome) + '</b>! Um jogador <b>Pro Max</b> mandou uma mensagem sobre o seu jogo <b>' + escHtml(c.nome) + '</b>:</p>' +
+      '<div style="background:#2a1a4a;border-radius:12px;padding:14px;margin:12px 0">' + textoParaHtml(texto) + '</div><p>De: <b>' + escHtml(conta.nome) + '</b>. Responda este e-mail para falar direto com ele.</p>') });
+  cache().put(k, String(n + 1), 21600);
+  return { texto: 'Mensagem enviada! O criador responde no seu e-mail.' };
+};
+
+/* ---- 👑 Painel do dono ---- */
+function exigirDono(r) { var eu = contaDoToken(r.token).conta; if (!ehCriador(eu)) throw erro('Só o dono da Arcádia pode fazer isso.'); return eu; }
+function contaAlvo(id) { var c = achar('Contas', 'id', String(id || '')); if (!c || !sim(c.verificado)) throw erro('Conta não encontrada.'); return c; }
+function cartaoDono(c, cart) {
+  var l = cart ? cart[cid(c.id)] || null : linhaCarteira(c.id), at = planosAtivos(c, l);
+  return { id: String(c.id), nome: c.nome, email: c.email, foto: String(c.foto || ''), selo: seloDe(c), selos: selosVisiveis(c, l), codigo: codigoAmigo(c.id),
+    criadoEm: Number(c.criadoEm), ultimoAcesso: Number(c.ultimoAcesso || 0), saldo: l ? Number(l.saldo || 0) : 0, planos: at, dono: ehCriador(c) };
+}
+ACOES.donoContas = function (r) {
+  exigirDono(r);
+  var q = normalizarTexto(String(r.q || ''), true).trim(), cart = {};
+  linhas('Carteira').forEach(function (l) { cart[String(l.id)] = l; });
+  var l = linhas('Contas').filter(function (c) { return sim(c.verificado) && (!q || normalizarTexto(c.nome + ' ' + c.email + ' ' + codigoAmigo(c.id), true).indexOf(q) >= 0); });
+  l.sort(function (a, b) { return Number(b.ultimoAcesso || 0) - Number(a.ultimoAcesso || 0); });
+  var total = { contas: 0, arcatix: 0, planos: {} };
+  linhas('Contas').forEach(function (c) { if (!sim(c.verificado) || ehCriador(c)) return; total.contas++; var cl = cart[cid(c.id)] || null; total.arcatix += cl ? Number(cl.saldo || 0) : 0; Object.keys(planosAtivos(c, cl)).forEach(function (p) { total.planos[p] = (total.planos[p] || 0) + 1; }); });
+  var cota = 0; try { cota = MailApp.getRemainingDailyQuota(); } catch (e) {}
+  return { contas: l.slice(0, 40).map(function (c) { return cartaoDono(c, cart); }), total: total, emailsHoje: cota, nomes: Object.keys(PLANOS).reduce(function (o, p) { o[p] = PLANOS[p].nome; return o; }, {}) };
+};
+ACOES.donoExtrato = function (r) {
+  exigirDono(r); var c = contaAlvo(r.id);
+  return { conta: cartaoDono(c), extrato: linhas('Extrato').filter(function (x) { return x.id === cid(c.id); }).slice(-60).reverse()
+    .map(function (x) { return { quando: Number(x.quando), tipo: x.tipo, valor: Number(x.valor), saldo: Number(x.saldo), texto: x.texto }; }) };
+};
+// dar um plano por X dias (ou para sempre); a pessoa recebe um e-mail bonito
+ACOES.donoDarPlano = function (r) {
+  var eu = exigirDono(r), c = contaAlvo(r.id), p = String(r.plano || ''); if (!PLANOS[p]) throw erro('Plano inválido.');
+  if (ehCriador(c)) throw erro('Essa conta já tem tudo.');
+  var dias = Math.floor(Number(r.dias) || 0), sempre = !!r.vitalicio; if (!sempre && (dias < 1 || dias > 36500)) throw erro('Escolha de 1 a 36500 dias, ou "para sempre".');
+  var l = garantirCarteira(c), planos = jsonOu(l.planos, {}), atual = planos[p], agora = Date.now();
+  var base = atual && Number(atual.ate) > agora ? Number(atual.ate) : agora;
+  planos[p] = { ate: sempre ? -1 : (atual && Number(atual.ate) === -1 ? -1 : base + dias * 86400000), renovar: '', dado: true, desde: (atual && atual.desde) || agora };
+  atualizar('Carteira', l, { planos: JSON.stringify(planos), atualizadoEm: agora });
+  registrarExtrato(c, 'presente', 0, Number(l.saldo || 0), PLANOS[p].nome + ' de presente (' + (sempre ? 'para sempre' : dias + ' dias') + ')', eu.email);
+  esquecerSelos();
+  var mail = r.email !== false; if (mail) { try { enviarPlanoEmail(c, p, planos[p], 'presente', limparTexto(r.mensagem, 300)); } catch (e) { console.error(e); mail = false; } }
+  return { conta: cartaoDono(c), email: mail };
+};
+ACOES.donoTirarPlano = function (r) {
+  var eu = exigirDono(r), c = contaAlvo(r.id), p = String(r.plano || ''), l = linhaCarteira(c.id), planos = l ? jsonOu(l.planos, {}) : {};
+  if (!planos[p]) throw erro('Essa conta não tem esse plano.');
+  delete planos[p];
+  atualizar('Carteira', l, { planos: JSON.stringify(planos), atualizadoEm: Date.now() });
+  registrarExtrato(c, 'tirado', 0, Number(l.saldo || 0), PLANOS[p].nome + ' tirado pelo dono', eu.email);
+  esquecerSelos();
+  return { conta: cartaoDono(c) };
+};
+// dar (ou tirar, com valor negativo) Arcatix
+ACOES.donoArcatix = function (r) {
+  var eu = exigirDono(r), c = contaAlvo(r.id), v = Math.trunc(Number(r.valor) || 0);
+  if (!v || Math.abs(v) > 1000000) throw erro('Valor inválido.');
+  var l = garantirCarteira(c), saldo = Math.max(0, Number(l.saldo || 0) + v), motivo = limparTexto(r.motivo, 200);
+  atualizar('Carteira', l, { saldo: saldo, atualizadoEm: Date.now() });
+  registrarExtrato(c, v > 0 ? 'presente' : 'tirado', v, saldo, (v > 0 ? 'Presente do dono' : 'Tirado pelo dono') + (motivo ? ': ' + motivo : ''), eu.email);
+  var mail = v > 0 && r.email !== false; if (mail) { try { enviarArcatixEmail(c, v, saldo, motivo); } catch (e) { console.error(e); mail = false; } }
+  return { conta: cartaoDono(c), email: mail };
+};
+// mandar uma mensagem direto para o e-mail da pessoa
+ACOES.donoMensagem = function (r) {
+  exigirDono(r); var c = contaAlvo(r.id), assunto = limparTexto(r.assunto, 100), texto = String(r.texto || '').trim().slice(0, 4000);
+  if (assunto.length < 2 || texto.length < 2) throw erro('Escreva o assunto e a mensagem.');
+  try { if (MailApp.getRemainingDailyQuota() < 1) throw erro('Acabou a cota de e-mails de hoje do Gmail. Tente amanhã.'); } catch (e) { if (e.publico) throw e; }
+  enviarAviso(c, '📬 ' + escHtml(assunto), '<p>Uma mensagem do dono da ' + CONFIG.NOME + ':</p><div style="background:#2a1a4a;border-radius:12px;padding:14px;margin:12px 0">' + textoParaHtml(texto) + '</div>');
+  return { texto: 'Mensagem enviada para ' + c.nome + '.' };
+};
+
+/* ---- planilha: tabelas novas, acionador de renovação e limpeza ---- */
+for (var semFilaArc in { minhaCarteira: 1, seloImagem: 1, tempoJogo: 1 }) SEM_FILA[semFilaArc] = 1;
+(function () {
+  var conf = configurar, limpar = limparVencidos;
+  configurar = function () {
+    conf();
+    var tem = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'renovarPlanos'; });
+    if (!tem) ScriptApp.newTrigger('renovarPlanos').timeBased().everyHours(1).create();
+  };
+  limparVencidos = function () {
+    limpar();
+    var lock = LockService.getScriptLock(); if (!lock.tryLock(60000)) return;
+    try {
+      novoPedido();
+      var sh = aba('TempoJogo'), cab = TABELAS.TempoJogo, n = sh.getLastRow(); if (n < 2) return;
+      var v = sh.getRange(2, 1, n - 1, cab.length).getValues(), ontem = diaBR(Date.now() - 86400000);
+      var fica = v.filter(function (x) { return String(x[2]) >= ontem; });
+      if (fica.length === v.length) return;
+      sh.getRange(2, 1, n - 1, cab.length).clearContent();
+      if (fica.length) sh.getRange(2, 1, fica.length, cab.length).setValues(fica);
+    } finally { lock.releaseLock(); }
+  };
+})();
+
+/* ---------------------------- visuais da Arcádia (Pro e Pro Max) ----------------------------
+   O visual de cada pessoa (fundo, cores, ícones, plugins) fica no aparelho e na nuvem dela.
+   Pro Max publica e usa visuais do Marketplace (tipo "visual"). Visual publicado passa pela
+   mesma verificação automática dos jogos (imagens e vídeo de fundo). Só entram campos conhecidos:
+   nada de código. */
+TIPOS.push('visual');
+var VISUAL = {
+  FUNDOS: ['padrao', 'preset', 'cor', 'imagem', 'video'], PRESETS: ['aurora', 'galaxia', 'por-do-sol', 'oceano', 'floresta', 'neon', 'lava', 'doce', 'mono', 'arcade'],
+  FONTES: ['padrao', 'grotesk', 'pixel', 'mono', 'serif', 'arredondada'], ICONES: ['padrao', 'neon', 'retro', 'fofo', 'minimal', 'espacial'],
+  PARTICULAS: ['nenhuma', 'estrelas', 'neve', 'vagalumes', 'bolhas', 'confete'], CORES: ['accent', 'accent2', 'bg', 'surface', 'text'],
+  PLUGINS: ['pesquisa', 'hd', 'foco', 'relogio', 'recentes', 'particulas', 'atalhos'],
+  MAX_MIDIA: 2600000, MAX_LOGO: 60000,
+};
+function limparVisual(o) {
+  o = o && typeof o === 'object' ? o : {};
+  var f = o.fundo || {}, v = { v: 1, nome: limparTexto(o.nome, 40), fundo: { tipo: umDe(f.tipo, VISUAL.FUNDOS), preset: umDe(f.preset, VISUAL.PRESETS), cor: cor6(f.cor, '#0a0a0f'),
+    escurecer: Math.max(0, Math.min(0.9, Number(f.escurecer) || 0)), desfoque: Math.max(0, Math.min(20, Math.round(Number(f.desfoque) || 0))), midia: '' } };
+  var m = String(f.midia || '');
+  if ((v.fundo.tipo === 'imagem' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(m)) || (v.fundo.tipo === 'video' && /^data:video\/(mp4|webm);base64,[A-Za-z0-9+\/=]+$/.test(m))) {
+    if (m.length > VISUAL.MAX_MIDIA) throw erro('O fundo está grande demais. Use uma imagem menor ou um vídeo mais curto.');
+    v.fundo.midia = m;
+  } else if (v.fundo.tipo === 'imagem' || v.fundo.tipo === 'video') v.fundo.tipo = 'padrao';
+  v.cores = {}; var c = o.cores || {}; VISUAL.CORES.forEach(function (k) { if (/^#[0-9a-fA-F]{6}$/.test(String(c[k] || ''))) v.cores[k] = String(c[k]).toLowerCase(); });
+  v.fonte = umDe(o.fonte, VISUAL.FONTES); v.cantos = Math.max(0, Math.min(28, Math.round(Number(o.cantos == null ? 14 : o.cantos))));
+  var i = o.icones || {}, logo = String(i.logo || '');
+  v.icones = { pack: umDe(i.pack, VISUAL.ICONES), logo: /^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo) && logo.length <= VISUAL.MAX_LOGO ? logo : '' };
+  var p = o.plugins || {}; v.plugins = {}; VISUAL.PLUGINS.forEach(function (k) { v.plugins[k] = !!p[k]; });
+  v.particulas = umDe(o.particulas, VISUAL.PARTICULAS);
+  return v;
+}
+(function () {
+  var publicar = ACOES.publicarConteudo;
+  ACOES.publicarConteudo = function (r) {
+    if (String(r.tipo || '') !== 'visual') {
+      var antigo = r.id ? achar('Conteudos', 'id', String(r.id)) : null;
+      if (antigo && antigo.tipo === 'visual') r.id = ''; // não troca um visual por um jogo
+      return publicar(r);
+    }
+    var conta = contaDoToken(r.token).conta, a = planosAtivos(conta);
+    if (!a.promax) throw erro('Publicar no Marketplace de visuais é um benefício do Pro Max.');
+    var o = jsonOu(r.dados, null); if (!o) throw erro('Esse visual está corrompido.');
+    var ant = r.id ? achar('Conteudos', 'id', String(r.id)) : null; if (ant && ant.tipo !== 'visual') r.id = '';
+    r.dados = JSON.stringify(limparVisual(o));
+    return publicar(r);
   };
 })();

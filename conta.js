@@ -196,7 +196,7 @@
   function presenca() { const c = ler(); if (!c || !servidor()) return; api('presenca', { token: c.token, jogo: jogoAtual }).then(j => { pedidosPend = j.pedidos || 0; atualizarBotao(); }).catch(() => {}); }
   function atualizarBotao() {
     const b = $('#ct-btn'); if (!b) return; const c = ler();
-    if (c && c.usuario) { b.classList.remove('sem'); const f = foto(c.usuario); b.innerHTML = `<span class="av${f.emoji ? ' emo' : ''}" style="${f.estilo}">${esc(f.txt)}</span><span class="nm">${esc(c.usuario.nome)}${seloIco(c.usuario.selo)}</span>` + (pedidosPend > 0 ? `<span class="ct-badge" title="Pedidos de amizade">${pedidosPend}</span>` : ''); b.title = 'Minha conta (verificada)'; }
+    if (c && c.usuario) { b.classList.remove('sem'); const f = foto(c.usuario); b.innerHTML = `<span class="av${f.emoji ? ' emo' : ''}" style="${f.estilo}">${esc(f.txt)}</span><span class="nm">${esc(c.usuario.nome)}${seloIco(selosDe(c.usuario))}</span>` + (pedidosPend > 0 ? `<span class="ct-badge" title="Pedidos de amizade">${pedidosPend}</span>` : ''); b.title = 'Minha conta (verificada)'; }
     else { b.classList.add('sem'); b.innerHTML = '<span class="av">👤</span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
     // só avisa a página quando a conta muda de verdade (entrou, saiu, trocou nome/foto).
     // Antes avisava a cada "estou on-line" (2 em 2 min), e cada aviso disparava 4 pedidos ao servidor.
@@ -298,6 +298,7 @@
       const u = conta.usuario || {};
       c.innerHTML = `${x}<div class="ct-det" style="margin-bottom:16px">${avatar(u, 'gg')}<div class="tx"><h2 style="margin:0">Minha conta</h2><small>${esc(u.nome)} · ${esc(u.email)}</small><span class="ct-selo"${u.selo === 'criador' ? ' style="background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);color:#fcd34d"' : ''}>${u.selo === 'criador' ? seloSvg('criador', 16) + ' Criador da Arcádia' : u.selo === 'verificado' ? seloSvg('verificado', 16) + ' Verificado' : '✓ E-mail confirmado'}${u.criadoEm ? ' · desde ' + new Date(u.criadoEm).toLocaleDateString('pt-BR') : ''}</span><br><button class="ct-link" id="ct-trocar-foto" style="margin-top:6px">🎨 Trocar foto de perfil</button> &nbsp; <button class="ct-link" data-ver-perfil="${esc(u.id)}" style="margin-top:6px">👤 Ver e personalizar meu perfil</button></div></div>
         <div class="ct-bloco"><b style="font-size:14.5px">🎮 Publicar no Studio</b><br><small style="color:var(--muted,#9696ab)">${esc(u.limites || (u.selo ? 'publicações ilimitadas, até ~20 MB cada' : 'até 60 publicações de até ~2 MB'))}${u.selo === 'criador' ? '. Você pode dar o selo de verificado para outras contas em 👥 Amigos → Adicionar.' : u.selo === 'verificado' ? (u.seloOrigem === 'curtidas' ? ' · selo ganho com um jogo de 1.000 curtidas' : ' · selo dado pelo criador') : '. Ganhe o selo de verificado com um jogo de 1.000 curtidas, ou com a verificação do criador.'}</small></div>
+        <div class="ct-bloco ct-planos-blk"><div class="ct-linha"><span><b style="font-size:14.5px">⭐ Planos e Arcatix</b><br><small style="color:var(--muted,#9696ab)">${u.dono ? 'Você é o dono: tem todos os planos, para sempre' : (u.planos && u.planos.length ? 'Seus planos: ' + u.planos.map(p => NOMES_PLANO[p] || p).join(', ') : 'Sem plano · ganhe Arcatix com jogos seus que tenham jogadores')} · 🪙 ${Number(u.arcatix || 0)} Arcatix</small></span><button class="ct-sec" data-arc-planos="loja">Abrir</button></div>${u.dono ? '<div class="ct-linha" style="margin-top:10px"><span><b style="font-size:14.5px">👑 Painel do dono</b><br><small style="color:var(--muted,#9696ab)">Dar planos e Arcatix, mandar e-mail para qualquer conta</small></span><button class="ct-sec" data-arc-planos="dono">Abrir</button></div>' : ''}</div>
         <div class="ct-bloco" id="ct-blk-foto" style="display:none"><h4>Sua foto de perfil</h4><div class="ct-linha" style="justify-content:flex-start;gap:8px;margin-bottom:6px"><label class="ct-sec" style="display:inline-flex;align-items:center;cursor:pointer">📷 Enviar uma foto<input type="file" id="ct-arquivo-foto" accept="image/*" style="display:none"></label><small style="color:var(--muted,#9696ab)">ou escolha um desenho:</small></div><div class="ct-escolha" id="ct-emojis">${FOTOS.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div><div class="ct-cores" id="ct-cores">${CORES.map(k => `<button type="button" data-cor="${k}" style="background:${k}" aria-label="Cor"></button>`).join('')}</div><div class="ct-linha"><span class="ct-linha" style="justify-content:flex-start"><span id="ct-previa"></span><small style="color:var(--muted,#9696ab)">É assim que seus amigos (e os outros jogadores) vão te ver.</small></span><button class="ct-sec" id="ct-salvar-foto" style="white-space:nowrap">Salvar foto</button></div></div>
         <div class="ct-bloco"><div class="ct-linha"><span><b style="font-size:14.5px">👥 Amigos</b><br><small style="color:var(--muted,#9696ab)">${pedidosPend > 0 ? `<b style="color:#fca5a5">${pedidosPend} pedido${pedidosPend > 1 ? 's' : ''} esperando resposta</b>` : 'Adicione amigos e veja quem está on-line'}</small></span><button class="ct-sec" data-ir="amigos">Abrir</button></div></div>
         <div class="ct-bloco"><h4>🎮 Suas publicações</h4><div class="ct-pubs" id="ct-pubs"><span style="color:var(--muted,#9696ab);font-size:13px"><span class="ct-girando"></span>Carregando…</span></div>
@@ -450,17 +451,59 @@
   function concluirLogin(j) { gravar({ token: j.token, usuario: j.usuario }); pendente = null; atualizarBotao(); render('pronto'); presenca(); }
   /* ---------------- selos (desenhados em SVG) ---------------- */
   const ROSETA = (() => { const p = []; for (let k = 0; k < 24; k++) { const a = Math.PI * k / 12 - Math.PI / 2, rr = k % 2 ? 9.6 : 11.2; p.push((12 + Math.cos(a) * rr).toFixed(2) + ',' + (12 + Math.sin(a) * rr).toFixed(2)); } return p.join(' '); })();
+  // selos dos planos: cada um com a sua cor e o seu desenho
+  const SELOS = {
+    criador: ['arcSeloC', 'Criador da Arcádia'], verificado: ['arcSeloV', 'Verificado'],
+    pro: ['arcSeloPro', 'Pro'], promax: ['arcSeloPM', 'Pro Max'], devpro: ['arcSeloDP', 'Developer Pro'], devpromax: ['arcSeloDM', 'Developer Pro Max'],
+  };
   function corpoSelo(tipo) {
-    const g = tipo === 'criador' ? 'arcSeloC' : 'arcSeloV';
+    const g = (SELOS[tipo] || SELOS.verificado)[0];
     const base = `<polygon points="${ROSETA}" fill="url(#${g})" stroke="url(#${g})" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="8.6" fill="url(#arcSeloBrilho)"/>`;
     if (tipo === 'criador') return base + '<path d="M6.7 15.2 5.9 9.3l3.4 2.3L12 7.4l2.7 4.2 3.4-2.3-.8 5.9z" fill="#fff" stroke="#fff" stroke-width=".7" stroke-linejoin="round"/><rect x="6.8" y="16" width="10.4" height="1.7" rx=".85" fill="#fff"/><circle cx="12" cy="12.4" r=".95" fill="#f59e0b"/>';
+    if (tipo === 'pro') return base + '<path d="M12 6.3l1.75 3.7 4.05.5-3 2.8.8 4L12 15.3l-3.6 2 .8-4-3-2.8 4.05-.5z" fill="#fff"/>';
+    if (tipo === 'promax') return base + '<path d="M8.2 7.4h7.6l2.4 3.2L12 17.6 5.8 10.6z" fill="#fff"/><path d="M5.8 10.6h12.4M10 7.4l-1 3.2 3 7M14 7.4l1 3.2-3 7" fill="none" stroke="#ec4899" stroke-width=".8" stroke-linejoin="round"/>';
+    if (tipo === 'devpro') return base + '<path d="M9.6 8.4 6.3 12l3.3 3.6M14.4 8.4l3.3 3.6-3.3 3.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (tipo === 'devpromax') return base + '<path d="M9.3 8.6 6.2 12l3.1 3.4M14.7 8.6l3.1 3.4-3.1 3.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.9 7.2 11 12.3h2l-1.9 4.5" fill="none" stroke="#fde68a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
     return base + '<path d="M7.6 12.4l2.9 2.9 5.9-6.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
   }
-  function seloSvg(tipo, px = 15) {
-    if (tipo !== 'criador' && tipo !== 'verificado') return '';
-    if (!document.getElementById('arc-selo-defs')) document.body.insertAdjacentHTML('beforeend', '<svg id="arc-selo-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="arcSeloV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ee6ff"/><stop offset=".55" stop-color="#7c5cff"/><stop offset="1" stop-color="#c94dff"/></linearGradient> <linearGradient id="arcSeloC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient> <radialGradient id="arcSeloBrilho" cx=".35" cy=".25" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs></svg>');
-    return `<svg class="ct-s" width="${px}" height="${px}" viewBox="0 0 24 24" role="img" aria-label="${tipo === 'criador' ? 'Criador da Arcádia' : 'Verificado'}"><title>${tipo === 'criador' ? 'Criador da Arcádia' : 'Verificado'}</title>${corpoSelo(tipo)}</svg>`;
+  const grad = (id, a, b, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+  // selo próprio do Pro Max ("proprio:ID:VERSAO"): a imagem vem do servidor uma vez e fica guardada no aparelho
+  const selosImg = {};
+  function imagemSelo(chave) {
+    if (selosImg[chave]) return selosImg[chave];
+    try { const g = localStorage.getItem('arcadia.selo.' + chave); if (g) return (selosImg[chave] = g); } catch (e) {}
+    return '';
   }
+  let buscandoSelos = false;
+  async function completarSelos() {
+    if (buscandoSelos) return; buscandoSelos = true;
+    try {
+      const faltam = [...new Set([...document.querySelectorAll('img[data-selo-img]')].filter(i => !i.getAttribute('src')).map(i => i.dataset.seloImg))];
+      for (const k of faltam) {
+        const [id, versao] = k.split(':'); let img = imagemSelo(k);
+        if (!img) { try { const c = ler(); img = (await api('seloImagem', { id, versao, token: c ? c.token : '' })).imagem; selosImg[k] = img; try { localStorage.setItem('arcadia.selo.' + k, img); } catch (e) {} } catch (e) { img = ''; } }
+        if (img) document.querySelectorAll(`img[data-selo-img="${k}"]`).forEach(i => { i.src = img; });
+      }
+    } finally { buscandoSelos = false; }
+  }
+  function seloSvg(tipo, px = 15) {
+    tipo = String(tipo || '');
+    if (tipo.indexOf('proprio:') === 0) {
+      const k = tipo.slice(8), img = imagemSelo(k);
+      setTimeout(completarSelos, 0);
+      return `<img class="ct-s ct-s-img" data-selo-img="${esc(k)}"${img ? ` src="${img}"` : ''} width="${px}" height="${px}" alt="Selo próprio" title="Selo próprio (Pro Max)" style="width:${px}px;height:${px}px;border-radius:50%;object-fit:cover;vertical-align:-2px;margin-left:3px">`;
+    }
+    if (!SELOS[tipo]) return '';
+    if (!document.getElementById('arc-selo-defs2')) {
+      const v = document.getElementById('arc-selo-defs'); if (v) v.remove();
+      document.body.insertAdjacentHTML('beforeend', '<svg id="arc-selo-defs2" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + grad('arcSeloV', '#3ee6ff', '#7c5cff', '#c94dff') + grad('arcSeloC', '#fff1b8', '#fbbf24', '#d97706') + grad('arcSeloPro', '#93c5fd', '#60a5fa', '#8b5cf6') + grad('arcSeloPM', '#fde68a', '#f59e0b', '#ec4899') + grad('arcSeloDP', '#6ee7b7', '#10b981', '#06b6d4') + grad('arcSeloDM', '#fdba74', '#f97316', '#dc2626') + '<radialGradient id="arcSeloBrilho" cx=".35" cy=".25" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs></svg>');
+    }
+    const t = SELOS[tipo][1];
+    return `<svg class="ct-s" width="${px}" height="${px}" viewBox="0 0 24 24" role="img" aria-label="${t}"><title>${t}</title>${corpoSelo(tipo)}</svg>`;
+  }
+  // até 2 selos (lista) ou o selo de sempre (texto)
+  function selosHtml(s, px = 15) { return Array.isArray(s) ? s.slice(0, 2).map(x => seloSvg(x, px)).join('') : seloSvg(s, px); }
+  const selosDe = k => (k && Array.isArray(k.selos) && k.selos.length ? k.selos : k && k.selo);
   /* ---------------- amigos ---------------- */
   // foto de perfil: um emoji sobre uma cor ("🦊|#8b5cf6"); sem foto, a inicial do nome
   const FOTOS = ['🦊', '🐼', '🐸', '🐯', '🐵', '🐙', '🦄', '🐲', '🦖', '🐱', '🐶', '🐧', '🐨', '🐰', '🦉', '🐝', '🤖', '👾', '👻', '🎃', '🥷', '🧙', '🦸', '👽', '😎', '🤠', '🔥', '⚡', '🌈', '🍕', '⚽', '🎮', '🚀', '👑', '💎', '🌵'];
@@ -477,14 +520,14 @@
   const statusCurto = k => k.online ? (k.jogo ? '🎮 ' + k.jogo : 'On-line') : k.vistoEm ? 'Visto ' + tempoAtras(k.vistoEm) : 'Off-line';
   function linhaAmigo(k, botoes) {
     const st = k.online ? (k.jogo ? `🟢 jogando <b style="color:#86efac;display:inline">${esc(k.jogo)}</b>` : '🟢 on-line agora') : k.vistoEm ? 'visto ' + tempoAtras(k.vistoEm) : 'ainda não apareceu por aqui';
-    return `<div>${avatar(k, 'av', k.online)}<span class="tx"><b>${esc(k.nome)}${seloIco(k.selo)}</b><small>#${esc(k.codigo)} · ${st}</small></span>${botoes}</div>`;
+    return `<div>${avatar(k, 'av', k.online)}<span class="tx"><b>${esc(k.nome)}${seloIco(selosDe(k))}</b><small>#${esc(k.codigo)} · ${st}</small></span>${botoes}</div>`;
   }
   const bt = (ac, k, txt, cls = '') => `<button class="${cls}" data-ac="${ac}" data-id="${esc(k.id)}" data-nome="${esc(k.nome)}">${txt}</button>`;
   function botaoBusca(k) { return k.relacao === 'amigo' ? '<button disabled>Amigos ✓</button>' : k.relacao === 'enviado' ? '<button disabled>Pedido enviado</button>' : k.relacao === 'recebido' ? bt('aceitar', k, 'Aceitar', 'ok') : bt('pedir', k, '＋ Adicionar', 'ok'); }
   const itemAdicionar = () => `<button class="ct-it" data-ir="add-amigos" title="Adicionar amigos"><span class="mais">＋</span><b>Adicionar</b><small>&nbsp;</small></button>`;
-  const seloIco = (s, px = 15) => seloSvg(s, px);
+  const seloIco = (s, px = 15) => selosHtml(s, px);
   const souCriador = () => ((ler() || {}).usuario || {}).selo === 'criador';
-  function cartaoPerfil(k) { return `<div class="ct-perfil"><span data-ver-perfil="${esc(k.id)}" style="cursor:pointer" title="Ver perfil">${avatar(k, 'g', k.online)}</span><b title="Ver o perfil de ${esc(k.nome)}" data-ver-perfil="${esc(k.id)}" style="cursor:pointer">${esc(k.nome)}${seloIco(k.selo)}</b><small class="${k.online ? 'on' : ''}">${esc(statusCurto(k))}</small>${botaoBusca(k)}${souCriador() && FOTO_IMG.test(k.foto || '') ? `<button class="selo" data-tirar-foto="${esc(k.id)}">Tirar foto</button>` : ''}${souCriador() && k.selo !== 'criador' ? `<button class="selo" data-selo="${esc(k.id)}" data-dar="${k.selo ? 0 : 1}">${k.selo ? 'Tirar selo' : seloSvg('verificado', 13) + ' Dar selo'}</button>` : ''}</div>`; }
+  function cartaoPerfil(k) { return `<div class="ct-perfil"><span data-ver-perfil="${esc(k.id)}" style="cursor:pointer" title="Ver perfil">${avatar(k, 'g', k.online)}</span><b title="Ver o perfil de ${esc(k.nome)}" data-ver-perfil="${esc(k.id)}" style="cursor:pointer">${esc(k.nome)}${seloIco(selosDe(k))}</b><small class="${k.online ? 'on' : ''}">${esc(statusCurto(k))}</small>${botaoBusca(k)}${souCriador() && FOTO_IMG.test(k.foto || '') ? `<button class="selo" data-tirar-foto="${esc(k.id)}">Tirar foto</button>` : ''}${souCriador() && k.selo !== 'criador' ? `<button class="selo" data-selo="${esc(k.id)}" data-dar="${k.selo ? 0 : 1}">${k.selo ? 'Tirar selo' : seloSvg('verificado', 13) + ' Dar selo'}</button>` : ''}</div>`; }
   let amigosCache = [];
   function mostrarAmigo(id) {
     const d = $('#ct-det'); if (!d) return;
@@ -493,7 +536,7 @@
     if (!k || aberto) { d.style.display = 'none'; return; }
     it.classList.add('sel');
     const st = k.online ? (k.jogo ? `🟢 Jogando <b style="color:#86efac">${esc(k.jogo)}</b>` : '🟢 On-line agora') : k.vistoEm ? 'Visto ' + tempoAtras(k.vistoEm) : 'Ainda não apareceu por aqui';
-    d.innerHTML = `<div class="ct-det">${avatar(k, 'g', k.online)}<div class="tx"><b>${esc(k.nome)}${seloIco(k.selo)}</b><small>${st}</small><small>#${esc(k.codigo)}${k.em ? ' · amigos desde ' + new Date(k.em).toLocaleDateString('pt-BR') : ''}</small></div><button class="ct-sec" data-ver-perfil="${esc(k.id)}">👤 Ver perfil</button>${bt('remover', k, 'Desfazer amizade', 'ct-sec')}</div>`;
+    d.innerHTML = `<div class="ct-det">${avatar(k, 'g', k.online)}<div class="tx"><b>${esc(k.nome)}${seloIco(selosDe(k))}</b><small>${st}</small><small>#${esc(k.codigo)}${k.em ? ' · amigos desde ' + new Date(k.em).toLocaleDateString('pt-BR') : ''}</small></div><button class="ct-sec" data-ver-perfil="${esc(k.id)}">👤 Ver perfil</button>${bt('remover', k, 'Desfazer amizade', 'ct-sec')}</div>`;
     d.style.display = '';
   }
   // clique em "Adicionar", "Aceitar", "Recusar", "Desfazer", "Cancelar"
@@ -527,7 +570,7 @@
       const on = j.amigos.filter(k => k.online).length;
       $('#ct-tit-amg').textContent = `Amigos (${j.amigos.length})`;
       $('#ct-tit-amg').nextElementSibling.textContent = j.amigos.length ? (on ? `${on} on-line agora. Toque num amigo para ver mais.` : 'Ninguém on-line agora. Toque num amigo para ver mais.') : 'Você ainda não tem amigos aqui. Toque em ＋ para adicionar!';
-      $('#ct-fila').innerHTML = itemAdicionar() + j.amigos.map(k => `<button class="ct-it" data-amigo="${esc(k.id)}" title="${esc(k.nome)}">${avatar(k, 'g', k.online)}<b>${esc(k.nome)}${seloIco(k.selo)}</b><small class="${k.online ? 'on' : ''}">${esc(statusCurto(k))}</small></button>`).join('');
+      $('#ct-fila').innerHTML = itemAdicionar() + j.amigos.map(k => `<button class="ct-it" data-amigo="${esc(k.id)}" title="${esc(k.nome)}">${avatar(k, 'g', k.online)}<b>${esc(k.nome)}${seloIco(selosDe(k))}</b><small class="${k.online ? 'on' : ''}">${esc(statusCurto(k))}</small></button>`).join('');
       $('#ct-fila').querySelectorAll('[data-ir]').forEach(b => b.onclick = () => render(b.dataset.ir));
       $('#ct-det').style.display = 'none';
       pedidosPend = j.recebidos.length; atualizarBotao();
@@ -535,6 +578,26 @@
 
   // usado pela plataforma, Studio e jogos: chama o servidor já com o token da conta (se houver)
   const apiConta = (acao, dados = {}) => { const c = ler(); return api(acao, c ? { token: c.token, ...dados } : dados); };
-  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
+  /* ---------------- planos (a tela fica em planos.js, que carrega quando precisa) ---------------- */
+  const NOMES_PLANO = { pro: 'Pro', promax: 'Pro Max', devpro: 'Developer Pro', devpromax: 'Developer Pro Max' };
+  function abrirPlanos(tela) {
+    if (window.ArcadiaPlanos) { fechar(); return window.ArcadiaPlanos.abrir(tela); }
+    const s = document.createElement('script'); s.src = new URL('planos.js?v=' + (window.ARCADIA_VERSAO || window.VERSAO_STUDIO || ''), RAIZ_SITE).href;
+    s.onload = () => { if (window.ArcadiaPlanos) { fechar(); window.ArcadiaPlanos.abrir(tela); } };
+    document.head.appendChild(s);
+  }
+  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-arc-planos]'); if (!b) return; ev.preventDefault(); abrirPlanos(b.dataset.arcPlanos); });
+  // planos e selos de quem está jogando (para os jogos darem vantagens). Pro Max conta como Pro; Developer Pro Max conta como Developer Pro.
+  const FAMILIA = { pro: ['pro', 'promax'], devpro: ['devpro', 'devpromax'] };
+  const nomePlano = p => String(p || '').toLowerCase().replace(/developer/g, 'dev').replace(/[\s_-]/g, '');
+  function infoJogo() {
+    const u = (ler() || {}).usuario;
+    if (!u) return { logado: false, nome: '', planos: [], selos: [], dono: false };
+    return { logado: true, nome: u.nome, planos: (u.planos || []).slice(), selos: (u.selosDisponiveis || (u.selo ? [u.selo] : [])).map(x => String(x).split(':')[0]), dono: !!u.dono || u.selo === 'criador', hd: (() => { try { return localStorage.getItem('arcadia.plugin.hd') === '1'; } catch (e) { return false; } })() };
+  }
+  function temPlano(p) { const i = infoJogo(); p = nomePlano(p); if (p === 'gratis' || p === 'free' || p === 'nenhum') return !i.dono && !i.planos.length; if (i.dono) return true; return (FAMILIA[p] || [p]).some(x => i.planos.includes(x)); }
+  function temSelo(s) { return infoJogo().selos.includes(String(s || '').toLowerCase().replace(/[\s_-]/g, '')); }
+  function atualizarUsuario(u) { const c = ler(); if (c && u) { c.usuario = u; gravar(c); atualizarBotao(); } }
+  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();

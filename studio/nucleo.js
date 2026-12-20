@@ -376,7 +376,37 @@
     };
   }
 
-  ASN.construirHTML = async function (proj, avisar = () => {}) {
+  /* ------------------------------------------------------------------ */
+  /* Arcadia: os jogos perguntam se quem joga tem um plano ou um selo     */
+  /*   JavaScript / TypeScript:  Arcadia.temPlano("pro"), Arcadia.temSelo("verificado")
+       Lua (cenas):              Arcadia.temPlano("pro")
+       Lua (arquivos, fengari):  js.global.Arcadia:temPlano("pro")
+       Python (Pyodide):         from js import Arcadia; Arcadia.temPlano("pro")
+       CSS:                      .plano-pro, .plano-promax, .plano-devpro, .plano-devpromax,
+                                 .plano-gratis, .selo-verificado, .selo-pro ... (no <html>)
+     Planos: "pro", "promax", "devpro", "devpromax" (Pro Max conta como Pro; Developer Pro Max
+     conta como Developer Pro; o dono tem todos). "gratis" = sem plano nenhum.             */
+  /* ------------------------------------------------------------------ */
+  function fabricaArcadia(info) {
+    info = info || {};
+    var planos = (info.planos || []).map(String), selos = (info.selos || []).map(function (s) { return String(s).split(':')[0]; }), dono = !!info.dono;
+    var FAM = { pro: ['pro', 'promax'], devpro: ['devpro', 'devpromax'] };
+    var nome = function (p) { return String(p || '').toLowerCase().replace(/developer/g, 'dev').replace(/[\s_-]/g, ''); };
+    var api = {
+      logado: !!info.logado, nome: String(info.nome || ''), dono: dono, planos: planos.slice(), selos: selos.slice(),
+      temPlano: function (p) { p = nome(p); if (p === 'gratis' || p === 'free' || p === 'nenhum') return !dono && !planos.length; if (dono) return true; return (FAM[p] || [p]).some(function (x) { return planos.indexOf(x) >= 0; }); },
+      temSelo: function (s) { return selos.indexOf(nome(s)) >= 0; },
+      semPlano: function () { return !dono && !planos.length; },
+    };
+    api.classes = ['plano-' + (dono || planos.length ? 'pago' : 'gratis')].concat(dono ? ['arcadia-dono', 'plano-pro', 'plano-promax', 'plano-devpro', 'plano-devpromax'] : [])
+      .concat(planos.map(function (p) { return 'plano-' + p; })).concat(planos.indexOf('promax') >= 0 ? ['plano-pro'] : []).concat(planos.indexOf('devpromax') >= 0 ? ['plano-devpro'] : [])
+      .concat(selos.map(function (s) { return 'selo-' + s; }));
+    return api;
+  }
+  ASN.arcadiaApi = info => { const a = fabricaArcadia(info); return Object.freeze(a); };
+  // vai no começo do HTML dos projetos de arquivos: cria window.Arcadia, põe as classes no <html> e avisa quando alguém mexe no jogo
+  ASN.arcadiaScript = info => `<script>(function(){var a=(${fabricaArcadia.toString()})(${JSON.stringify(info || {}).replace(/</g, '\\u003c')});try{Object.defineProperty(window,'Arcadia',{value:Object.freeze(a),configurable:false})}catch(e){window.Arcadia=a}try{document.documentElement.classList.add.apply(document.documentElement.classList,a.classes)}catch(e){}var u=0;function at(){var t=Date.now();if(t-u<15000)return;u=t;try{parent.postMessage({fonte:'as-jogo',tipo:'atividade'},'*')}catch(e){}}['pointerdown','keydown','touchstart','wheel'].forEach(function(n){addEventListener(n,at,true)})})();<\/script>`;
+  ASN.construirHTML = async function (proj, avisar = () => {}, opcoes = {}) {
     const arqs = proj.arquivos || {};
     const nomes = Object.keys(arqs);
     let entrada = proj.entrada && arqs[proj.entrada] ? proj.entrada : (nomes.find(n => /(^|\/)index\.html?$/i.test(n)) || nomes.find(n => /\.html?$/i.test(n)));
@@ -449,8 +479,10 @@
     const extraFim = (usaLua ? `<script src="${FENGARI}"><\/script>` : '') + (usaPy ? `<script src="${PYODIDE}"><\/script><script>(async function(){try{console.log('🐍 carregando Python (Pyodide)…');var py=await loadPyodide();py.setStdout({batched:function(s){console.log(s)}});py.setStderr({batched:function(s){console.error(s)}});var els=document.querySelectorAll('script[type="text/python"]');for(var i=0;i<els.length;i++){var el=els[i];var code=el.getAttribute('src')?await (await fetch(el.getAttribute('src'))).text():el.textContent;await py.runPythonAsync(code)}}catch(e){console.error(String(e))}})()<\/script>` : '');
     // multiplayer automático dos jogos feitos no Claude (ver salaDoClaude acima)
     const sala = /\bclaude\.use\s*\(/.test(html) ? `<script>(${salaDoClaude.toString()})(${JSON.stringify(String(proj.id || proj.nome || 'jogo')).replace(/</g, '\\u003c')});<\/script>` : '';
-    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + '<meta charset="utf-8">' + shim + sala);
-    else html = shim + sala + html;
+    const infoArc = opcoes.arcadia || (window.ArcadiaConta && ArcadiaConta.infoJogo ? ArcadiaConta.infoJogo() : {});
+    const arc = ASN.arcadiaScript(infoArc);
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + '<meta charset="utf-8">' + arc + shim + sala);
+    else html = arc + shim + sala + html;
     if (extraFim) html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, extraFim + '</body>') : html + extraFim;
     return html;
   };

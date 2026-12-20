@@ -94,3 +94,18 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 - **Denúncias de perfil:** 3 contas diferentes (ou 1 de abuso infantil) escondem a personalização para os visitantes. Aparece no painel 🛡️ Moderação com "Liberar", "Esconder" e "Apagar" (volta ao perfil padrão).
 - **Moldura própria:** cores (sólida, degradê, girando ou brilho) ou uma imagem PNG/WebP/GIF de até ~250 KB. A imagem passa pelo verificador junto com o banner (os dois numa rodada só).
 - Aba nova na planilha: `Perfis` (a coluna `molduraMidia` entra sozinha).
+
+## Arcatix e planos (1.48.0)
+
+**Para ligar:** cole o `Code.gs` novo no Apps Script, rode `configurar` uma vez (cria as abas e o acionador de hora em hora `renovarPlanos`) e faça **Implantar → Gerenciar implantações → editar → Nova versão**.
+
+- **Arcatix:** a moeda da Arcádia. Por enquanto vem de dois jeitos: jogo com jogadores (1 jogador jogando 1 hora = 1 Arcatix para o autor) e o 👑 Painel do dono. Pix e cartão: em breve.
+- **Contra trapaça no tempo jogado** (`tempoJogo`): o site só avisa a cada 5 min de jogo de verdade (aba aberta e alguém mexendo); o servidor conta 5 min no máximo a cada 5 min, um jogo por vez; contas com menos de 3 dias e o autor jogando o próprio jogo não contam; até 2 h por jogador por dia em cada jogo.
+- **Planos** (pagos com Arcatix, `comprarPlano`): Pro (50/100/950/5000), Pro Max (200/500/3679/15000), Developer Pro (60/120/1140/6000), Developer Pro Max (240/600/4415/18000) por semana/mês/ano/para sempre. Renovação automática desconta do saldo; sem saldo, a pessoa recebe um aviso.
+- **Developer:** Pro = 15 jogos, ~9 MB por jogo, 10 vídeos/mês; Pro Max = 50 jogos, ~20 MB, 50 vídeos/mês. O vídeo novo de um jogo conta na hora de publicar.
+- **Selos:** um por plano; cada conta mostra até 2 (`escolherSelos`). Pro Max pode enviar um selo próprio (64×64), que passa pelo verificador como os banners.
+- **Pro:** moldura de imagem no perfil e avatares do Marketplace. **Pro Max:** suporte direto com o criador do jogo (`suporteCriador`, até 3 por dia, por e-mail).
+- **Visuais da Arcádia:** cada pessoa guarda o próprio visual na nuvem (`salvarNuvem` chave `visual`). Pro Max publica no Marketplace (tipo `visual`); o servidor só guarda campos conhecidos (sem código), e as imagens e vídeos passam pelo verificador.
+- **O dono** (`CONFIG.CRIADORES`) tem tudo, sem limites.
+- **E-mails:** o Gmail de conta comum manda uns 100 por dia; o painel do dono mostra quantos ainda dá para mandar.
+- Abas novas na planilha: `Carteira`, `Extrato` e `TempoJogo` (essa é limpa todo dia).

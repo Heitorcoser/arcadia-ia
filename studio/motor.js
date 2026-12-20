@@ -18,7 +18,7 @@
 
     /* ---------------- Render ---------------- */
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!opcoes.captura });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio * (opcoes.arcadia && opcoes.arcadia.hd ? 1.5 : 1), opcoes.arcadia && opcoes.arcadia.hd ? 3 : 2)); // plugin Visual HD (Pro Max)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
@@ -690,7 +690,10 @@
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
     const esperar = (t = 0.03) => new Promise(ok => { const ini = tempo; agendar(t, () => ok(tempo - ini)); });
     const fmt = a => a.map(x => x === undefined ? 'nil' : x === null ? 'nil' : (x && x.__inst) ? x.__inst.Name : typeof x === 'object' && !(x instanceof Vector3 || x instanceof Color3) ? JSON.stringify(x) : String(x)).join('  ');
+    // Arcadia.temPlano("pro") / Arcadia.temSelo("verificado"): vantagens para quem tem plano (veja nucleo.js)
+    const arcadia = N.arcadiaApi ? N.arcadiaApi(opcoes.arcadia || (window.ArcadiaConta && ArcadiaConta.infoJogo ? ArcadiaConta.infoJogo() : {})) : null;
     const apiComum = {
+      Arcadia: arcadia,
       game: gameApi, workspace: workspace.p, Workspace: workspace.p,
       print: (...a) => log('log', fmt(a)), warn: (...a) => log('warn', fmt(a)),
       wait: esperar, task: { wait: esperar, spawn: (f, ...a) => chamar(f, a, scriptAtual), delay: (t, f, ...a) => agendar(t, () => chamar(f, a)) },
@@ -755,6 +758,7 @@
             throw new Error('operação inválida: ' + o);
           },
           len(a) { return a && a.length; },
+          arcadia,
         };
         const prelude = `
 local js = require "js"
@@ -788,6 +792,10 @@ CFrame = { new = function(x, y, z) return G:cframe(x or 0, y or 0, z or 0) end }
 BrickColor = { new = function(c) return { Color = G:brick(c) } end, Random = function() return { Color = G:rgb(math.random(0,255), math.random(0,255), math.random(0,255)) } end }
 Instance = { new = function(c, pai) return G:novo(c, pai) end }
 TweenInfo = { new = function(t, e, d, r, rv, at) return G:tweenInfo(t or 1, e, d, r or 0, rv or false, at or 0) end }
+Arcadia = { logado = G.arcadia and G.arcadia.logado or false, nome = G.arcadia and G.arcadia.nome or "", dono = G.arcadia and G.arcadia.dono or false,
+  temPlano = function(p) return G.arcadia ~= nil and G.arcadia:temPlano(p) == true end,
+  temSelo = function(s) return G.arcadia ~= nil and G.arcadia:temSelo(s) == true end,
+  semPlano = function() return G.arcadia == nil or G.arcadia:semPlano() == true end }
 local mt = debug.getmetatable(game)
 if mt then
   mt.__add = function(a, b) return G:op("add", a, b) end
