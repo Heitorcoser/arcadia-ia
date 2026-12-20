@@ -156,6 +156,7 @@
       const cena = N.cenaPadrao(modelo === 'vazio' ? 'vazio' : 'baseplate');
       p = N.novoProjeto('cena', nome || 'Meu jogo 3D', cena);
       if (modelo === 'obby') montarObby(p.cena);
+      if (modelo === 'antigo') { p.antigo = true; montarJogoAntigo(p.cena); }
     } else {
       p = N.novoProjeto('arquivos', nome || 'Meu projeto');
       const t = MODELOS_ARQ[modelo] || MODELOS_ARQ.canvas;
@@ -252,7 +253,7 @@
     if (!ehCena()) return toast('Abra um jogo 3D');
     const L = servico('Lighting'); if (!L) return;
     const b = document.querySelector('[data-acao="estiloLuz"]'), r = b ? b.getBoundingClientRect() : { left: 200, bottom: 120 };
-    abrirMenu(r.left, r.bottom + 2, N.ENUMS.Estilo.map(e => ({ i: ICONE_ESTILO[e] || '💡', t: (L.props.Estilo || 'Padrão') === e ? e + ' ✓' : e, k: DESC_ESTILO[e], f: () => { L.props.Estilo = e; aplicarLuzEd(); registrar(); renderProps(); toast(`${ICONE_ESTILO[e]} Estilo de luz: ${e}`); } })));
+    abrirMenu(r.left, r.bottom + 2, N.ENUMS.Estilo.map(e => { const tranca = e === 'Jogo antigo' && !proj.antigo; return { i: tranca ? '🔒' : ICONE_ESTILO[e] || '💡', t: (L.props.Estilo || 'Padrão') === e ? e + ' ✓' : e, k: tranca ? 'Só no Studio antigo (Desenvolvedor Pro Max)' : DESC_ESTILO[e], f: () => { if (tranca) return toast('🕹️ A luz de jogo antigo é do Studio antigo (plano Desenvolvedor Pro Max)', 5000); L.props.Estilo = e; aplicarLuzEd(); registrar(); renderProps(); toast(`${ICONE_ESTILO[e]} Estilo de luz: ${e}`); } }; }));
   }
   function temaAntigo() { document.body.classList.toggle('antigo', !!(proj && ehCena() && proj.antigo)); }
   function alternarStudioAntigo() {
@@ -1014,6 +1015,7 @@
     return el.value;
   }
   function aplicarProp(n, k, v) {
+    if (k === 'Estilo' && v === 'Jogo antigo' && !proj.antigo) { toast('🕹️ A luz de jogo antigo é do Studio antigo (plano Desenvolvedor Pro Max)', 5000); renderProps(); return; }
     if (k === 'Orientation' || k === 'Position' || k === 'Size') v = v.map(x => r3(x));
     if (k === 'Language' && editores.has('s:' + n.id)) editores.get('s:' + n.id).setOption('mode', v === 'Lua' ? 'lua' : 'javascript');
     n.props[k] = v; atualizarMalha(n); agendarUI();
@@ -1616,6 +1618,7 @@
     { k: 'baseplate', i: '🟩', t: 'Baseplate', d: 'Chão e um spawn' },
     { k: 'obby', i: '🧗', t: 'Obby', d: 'Percurso com lava, checkpoints e moedas' },
     { k: 'vazio', i: '⬛', t: 'Vazio', d: 'Nada além do céu' },
+    { k: 'antigo', i: '🕹️', t: 'Jogo antigo (exemplo)', d: 'Studio antigo pronto: pinos, céu antigo, zumbis, armadilhas e Lua antiga (Pro Max)' },
   ];
   async function telaInicial() {
     const lista = (await N.listarDb('projetos').catch(() => [])).sort((a, b) => b.atualizado - a.atualizado);
@@ -1645,7 +1648,7 @@
       if (nv) { let p = nv._p; if (!p) { try { p = JSON.parse((await C.api('lerNuvem', { chave: nv.dataset.nuvem })).valor); } catch (er) { return toast('Não deu para baixar: ' + er.message); } } await N.salvarDb('projetos', p); abrirProjeto(p); return; }
       const b = e.target.closest('button,[data-abrir]'); if (!b) return;
       if (b.dataset.apagar) { e.stopPropagation(); if (confirm('Apagar este projeto para sempre?')) { await N.apagarDb('projetos', b.dataset.apagar); telaInicial(); } return; }
-      if (b.dataset.novoCena) { const m = MODELOS_CENA.find(x => x.k === b.dataset.novoCena); criarProjeto('cena', m.k === 'obby' ? 'Meu Obby' : 'Meu jogo 3D', m.k); }
+      if (b.dataset.novoCena) { const m = MODELOS_CENA.find(x => x.k === b.dataset.novoCena); if (m.k === 'antigo' && !['devpromax', 'dono'].includes(nivelVideo())) return toast('🕹️ O exemplo do Studio antigo é do plano Desenvolvedor Pro Max', 5000); criarProjeto('cena', m.k === 'obby' ? 'Meu Obby' : m.k === 'antigo' ? 'Meu jogo antigo' : 'Meu jogo 3D', m.k); }
       if (b.dataset.novoArq) criarProjeto('arquivos', MODELOS_ARQ[b.dataset.novoArq].t, b.dataset.novoArq);
       if (b.dataset.abrir) { const p = await N.lerDb('projetos', b.dataset.abrir); if (p) abrirProjeto(p); }
       if (b.dataset.ac) { if (b.dataset.ac !== 'docs') fecharModal(); acao(b.dataset.ac); }
@@ -2073,6 +2076,36 @@
     ws.children.push(fase, cp1, fase2, moedas, fim);
     sss.children.push(S(LUA.placar, 'Placar'));
     sg.children.push(com(N.criar('ScreenGui', {}, 'TelaMoedas'), com(N.criar('TextLabel', { Position: [0, 16, 0, 16], Size: [0, 160, 0, 46], Text: '🪙 0', TextSize: 26 }, 'Moedas'), S(LUA.textoMoedas, 'Atualiza'))));
+  }
+
+  /* Exemplo do Studio antigo: arena de blocos com torres, zumbis, armadilhas e scripts em Lua antiga */
+  function montarJogoAntigo(cena) {
+    const ws = cena.children.find(c => c.ClassName === 'Workspace'), sss = cena.children.find(c => c.ClassName === 'ServerScriptService'), li = cena.children.find(c => c.ClassName === 'Lighting');
+    li.props.Estilo = 'Jogo antigo';
+    const base = ws.children.find(c => c.Name === 'Baseplate'); base.props.Color = '#4b974b'; base.props.Material = 'Plastic'; base.props.Size = [200, 4, 200];
+    const sp = ws.children.find(c => c.ClassName === 'SpawnLocation'); sp.props.Color = '#a3a2a5'; sp.props.Size = [8, 1, 8];
+    const B = (pos, tam, cor, nome, extra) => P(Object.assign({ Position: pos, Size: tam, Color: cor, Material: 'Plastic' }, extra || {}), nome);
+    // torres de tijolos coloridos com fogo no topo
+    const torres = [];
+    for (const [x, z, cor] of [[-30, -30, '#c4281c'], [30, -30, '#0d69ac'], [-30, 30, '#f5cd30'], [30, 30, '#287f47']]) {
+      const t = B([x, 8, z], [6, 16, 6], cor, 'Torre');
+      torres.push(com(t, N.criar('Fire', { Size: 6 }, 'Fire'), N.criar('PointLight', { Color: '#ffb060', Brightness: 3, Range: 24 }, 'Luz')));
+    }
+    // escada de blocos até uma plataforma com o botão da explosão
+    const degraus = []; for (let i = 0; i < 8; i++) degraus.push(B([-6 + i * 0, 1 + i * 1.5, -12 - i * 4], [6, 1, 4], i % 2 ? '#a3a2a5' : '#6b6b6b', 'Degrau'));
+    const topo = B([-6, 13, -48], [12, 1, 12], '#1b2a35', 'Topo');
+    const botao = com(B([-6, 14, -48], [2, 1, 2], '#c4281c', 'BotaoBoom'), N.criar('ClickDetector', {}, 'ClickDetector'), S(`-- Lua antiga: clique no botão para soltar uma explosão nas caixas\nlocal botao = script.Parent\nlocal pronto = true\n\nfunction onClicked(quem)\n\tif not pronto then return end\n\tpronto = false\n\tlocal m = Instance.new("Message")\n\tm.Text = "CABUM!"\n\tm.Parent = Workspace\n\tlocal e = Instance.new("Explosion")\n\te.Position = Vector3.new(20, 2, 0)\n\te.BlastRadius = 10\n\te.Parent = Workspace\n\tWait(1.5)\n\tm:remove()\n\tWait(3)\n\tpronto = true\nend\n\nbotao.ClickDetector.MouseClick:connect(onClicked)\n`, 'Botao'));
+    // pilha de caixas soltas para explodir
+    const caixas = []; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) caixas.push(B([18 + x * 2.1, 1 + y * 2.05, 0], [2, 2, 2], ['#f5cd30', '#da8541', '#c4281c'][(x + y) % 3], 'Caixa', { Anchored: false }));
+    // tijolo que mata (Lua antiga) e zumbis
+    const lava = com(B([0, 0.6, 22], [14, 0.2, 6], '#ff2a00', 'Tijolo da morte', { Material: 'Neon' }), S(`-- tijolo que mata, do jeito antigo\nfunction onTouched(hit)\n\tlocal h = hit.Parent:findFirstChild("Humanoid")\n\tif h ~= nil then\n\t\th.Health = 0\n\tend\nend\n\nscript.Parent.Touched:connect(onTouched)\n`, 'Mata'));
+    const zumbis = [[-14, 0, 40], [14, 0, 40], [0, 0, 50]].map(([x, y, z], i) => N.criar('NPC', { Position: [x, y, z], Aparencia: 'Monstro', Monstro: 'Zumbi', Comportamento: 'Atacar jogador', Velocidade: 9, Dano: 15, Visao: 35, Renascer: true }, 'Zumbi' + (i + 1)));
+    const guia = N.criar('NPC', { Position: [8, 0, 6], Comportamento: 'Parado', Fala: 'Suba a escada e aperte o botão vermelho!', Avatar: JSON.stringify({ pele: '#f5cd30', camisa: '#0d69ac', calca: '#a4bd47', cabeca: 'cilindro', cabelo: 'nenhum' }) }, 'Guia');
+    // plataforma que sobe e desce (Lua antiga)
+    const elevador = com(B([40, 1, 0], [6, 1, 6], '#6e2a8c', 'Elevador'), S(`-- elevador clássico\nlocal p = script.Parent\nwhile true do\n\tfor i = 1, 40 do p.Position = p.Position + Vector3.new(0, 0.3, 0) Wait(0.03) end\n\tWait(1)\n\tfor i = 1, 40 do p.Position = p.Position - Vector3.new(0, 0.3, 0) Wait(0.03) end\n\tWait(1)\nend\n`, 'Sobe'));
+    const brilho = N.criar('Sparkles', {}, 'Sparkles'); sp.children.push(brilho);
+    ws.children.push(...torres, ...degraus, topo, botao, ...caixas, lava, ...zumbis, guia, elevador, N.criar('Hint', { Text: 'Bem-vindo ao jogo antigo! Cuidado com os zumbis.' }, 'Hint'));
+    sss.children.push(S(`-- placar antigo: conta quantas vezes cada jogador nasceu\nGame.Players.PlayerAdded:connect(function(jogador)\n\tlocal stats = Instance.new("IntValue")\n\tstats.Name = "leaderstats"\n\tstats.Parent = jogador\n\tlocal vidas = Instance.new("IntValue")\n\tvidas.Name = "Vidas"\n\tvidas.Parent = stats\n\tif jogador.Character ~= nil then vidas.Value = 1 end\n\tjogador.CharacterAdded:connect(function()\n\t\tvidas.Value = vidas.Value + 1\n\tend)\nend)\n`, 'Placar'));
   }
 
   /* ===================== Modelos de projeto de arquivos ===================== */
