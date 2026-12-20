@@ -178,7 +178,7 @@
   const B = (a, i, t, extra = {}) => ({ a, i, t, ...extra });
   function faixas() {
     const arq = [
-      ['IA', [B('mcp', '🤖', 'Conectar IA (MCP)')]],
+      ['IA', [B('mcp', '🤖', localStorage.getItem('studio.mcpNuvem') === '1' ? 'MCP ligado' : 'Conectar IA (MCP)', { on: localStorage.getItem('studio.mcpNuvem') === '1' })]],
       ['Projeto', [B('novo', '📄', 'Novo'), B('abrir', '📂', 'Abrir'), B('salvar', '💾', 'Salvar'), B('importar', '📥', 'Importar'), B('exportar', '📤', 'Exportar')]],
       ['Pasta do computador', [B('abrirPasta', '🗂️', 'Abrir pasta'), B('salvarPasta', '💽', 'Salvar na pasta', { desab: !proj || !proj.pasta })]],
       ['Compartilhar', [B('publicar', '🚀', 'Publicar'), B('link', '🔗', 'Link do jogo')]],
@@ -2025,7 +2025,8 @@
   function soltarTela() { const t = mcpN.trava; mcpN.trava = null; if (t) t.release().catch(() => { }); }
   function ligarMcpNuvem(sim) {
     mcpN.ativo = sim; localStorage.setItem('studio.mcpNuvem', sim ? '1' : '0');
-    if (sim) { mcp.ativo = false; loopMcpNuvem(); } else { estadoMcp('off'); saida('info', '🤖 MCP pela internet desligado'); }
+    if (sim) { mcp.ativo = false; loopMcpNuvem(); toast('🤖 MCP pela internet ligado'); } else { estadoMcp('off'); saida('info', '🤖 MCP pela internet desligado'); toast('🤖 MCP pela internet desligado'); }
+    renderFaixa();
   }
   // comando pronto para colar no cliente de IA: o caminho do servidor é calculado sozinho
   function comandosMcp() {
@@ -2041,7 +2042,6 @@
   }
   $('#btn-mcp').addEventListener('click', () => {
     if (mcp.ativo) { mcp.ativo = false; estadoMcp('off'); saida('info', '🤖 MCP desconectado'); return; }
-    if (mcpN.ativo) { ligarMcpNuvem(false); return; }
     const cmd = comandosMcp();
     const bloco = (rot, txt) => `<div class="mcp-cmd"><div class="mcp-rot">${rot}<button class="btn" data-copiar>📋 Copiar</button></div><pre>${esc(txt)}</pre></div>`;
     modal(`<div class="m-cab"><h2>🤖 Conectar uma IA (MCP)</h2><button data-fechar>✕</button></div><div class="m-corpo doc">
