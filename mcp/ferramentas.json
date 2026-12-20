@@ -1,0 +1,832 @@
+[
+ {
+  "name": "estado_do_studio",
+  "description": "Mostra o projeto aberto, quantos objetos/arquivos ele tem, o que está selecionado e se o jogo está rodando. Comece por aqui.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "documentacao",
+  "description": "Referência completa da API de scripts (Lua/JavaScript) e das classes, propriedades, eventos e sons do Arcádia Studio. Leia antes de escrever scripts.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "listar_projetos",
+  "description": "Lista os projetos salvos no Studio (id, nome, tipo).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "criar_projeto",
+  "description": "Cria e abre um projeto novo. tipo \"cena\" = jogo 3D com partes e scripts (modelos: baseplate, obby, vazio). tipo \"arquivos\" = jogo web com arquivos (modelos: canvas, three, phaser, python, lua, typescript, vazio).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "tipo": {
+     "type": "string",
+     "enum": [
+      "cena",
+      "arquivos"
+     ]
+    },
+    "modelo": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "abrir_projeto",
+  "description": "Abre um projeto salvo pelo id.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "salvar",
+  "description": "Salva o projeto aberto.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "ver_cena",
+  "description": "Árvore de objetos do jogo 3D (Explorer) com id, classe, nome e propriedades principais.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "raiz": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "profundidade": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "ler_objeto",
+  "description": "Todas as propriedades e filhos de um objeto.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "criar_objeto",
+  "description": "Cria um objeto (Part, SpawnLocation, Model, Folder, Script, PointLight, BillboardText, Sound, ClickDetector, ScreenGui, Frame, TextLabel, TextButton, ImageLabel, IntValue…). Partes vão para o Workspace e scripts para o ServerScriptService se pai for omitido. Cores em \"#rrggbb\", vetores em [x, y, z].",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "classe": {
+     "type": "string"
+    },
+    "pai": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "nome": {
+     "type": "string"
+    },
+    "propriedades": {
+     "type": "object",
+     "description": "ex: { \"Position\": [0, 5, 0], \"Size\": [4, 1, 4], \"Color\": \"#ff0000\", \"Material\": \"Neon\", \"Anchored\": true }"
+    }
+   },
+   "required": [
+    "classe"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "criar_varios",
+  "description": "Cria vários objetos (e seus filhos) de uma vez. Muito mais rápido que criar_objeto em sequência.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "objetos": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "description": "Um objeto a criar, com filhos opcionais",
+      "properties": {
+       "classe": {
+        "type": "string"
+       },
+       "nome": {
+        "type": "string"
+       },
+       "pai": {
+        "type": "string",
+        "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+       },
+       "propriedades": {
+        "type": "object"
+       },
+       "filhos": {
+        "type": "array",
+        "items": {
+         "type": "object"
+        }
+       }
+      },
+      "required": [
+       "classe"
+      ]
+     }
+    }
+   },
+   "required": [
+    "objetos"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "editar_objeto",
+  "description": "Muda propriedades, o nome ou o pai de um objeto.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "propriedades": {
+     "type": "object"
+    },
+    "nome": {
+     "type": "string"
+    },
+    "pai": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "apagar_objeto",
+  "description": "Apaga um objeto e seus filhos.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "criar_script",
+  "description": "Cria um Script. Dentro de uma Part, \"script.Parent\" é a parte. Lua é o padrão.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pai": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "nome": {
+     "type": "string"
+    },
+    "linguagem": {
+     "type": "string",
+     "enum": [
+      "Lua",
+      "JavaScript"
+     ]
+    },
+    "codigo": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "codigo"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "ler_script",
+  "description": "Lê o código de um Script.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "inserir_modelo",
+  "description": "Insere um modelo pronto da Caixa de ferramentas (moeda, lava, checkpoint, porta com botão, casa…). Use listar_modelos para ver os nomes.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "posicao": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   },
+   "required": [
+    "nome"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "listar_modelos",
+  "description": "Lista os modelos prontos da Caixa de ferramentas.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "selecionar",
+  "description": "Seleciona um objeto no Studio (aparece destacado para o usuário).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "posicionar_camera",
+  "description": "Move a câmera do editor (útil antes de capturar_tela).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "posicao": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "olharPara": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "listar_arquivos",
+  "description": "Lista os arquivos de um projeto de arquivos.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "ler_arquivo",
+  "description": "Lê um arquivo do projeto de arquivos.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "caminho": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "caminho"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "escrever_arquivo",
+  "description": "Cria ou substitui um arquivo (pastas são criadas pelo caminho, ex: \"js/jogo.js\").",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "caminho": {
+     "type": "string"
+    },
+    "conteudo": {
+     "type": "string"
+    },
+    "base64": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "caminho",
+    "conteudo"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "apagar_arquivo",
+  "description": "Apaga um arquivo do projeto de arquivos.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "caminho": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "caminho"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "definir_entrada",
+  "description": "Define qual HTML abre primeiro no projeto de arquivos.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "caminho": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "caminho"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "jogar",
+  "description": "Roda o jogo dentro do Studio. modo \"normal\" (como F5), \"aqui\" (nasce onde a câmera do editor olha, ou em posicao), \"servidor\" (scripts rodam sem jogador, câmera livre) ou \"multijogador\" (abre 2 a 4 jogadores ao mesmo tempo na mesma sala; o Jogador 1 é o anfitrião/servidor). executar_codigo roda no Jogador 1.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "modo": {
+     "type": "string",
+     "enum": [
+      "normal",
+      "aqui",
+      "servidor",
+      "multijogador"
+     ]
+    },
+    "jogadores": {
+     "type": "integer",
+     "minimum": 2,
+     "maximum": 4
+    },
+    "posicao": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "parar",
+  "description": "Para o jogo.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "ler_saida",
+  "description": "Últimas linhas da janela Saída: print(), avisos e erros dos scripts com número da linha.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "linhas": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "limpar": {
+     "type": "boolean"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "capturar_tela",
+  "description": "Tira uma foto do viewport 3D (ou do jogo rodando) e devolve a imagem.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "executar_no_studio",
+  "description": "Roda JavaScript dentro do Studio com acesso a \"studio\" (API interna), \"print\" e \"ASN\". Para casos que as outras ferramentas não cobrem.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "codigo": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "codigo"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "desfazer",
+  "description": "Desfaz a última mudança.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "refazer",
+  "description": "Refaz o que foi desfeito.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "executar_codigo",
+  "description": "Roda um trecho de Lua (padrão) ou JavaScript DENTRO do jogo, como a barra de comando de estúdios populares. Liga o jogo se ele estiver parado e devolve o que apareceu na Saída (print, avisos, erros). Uma expressão sozinha (ex: \"workspace.Moeda.Position\") já é impressa. Ótimo para testar e investigar o jogo rodando.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "codigo": {
+     "type": "string"
+    },
+    "linguagem": {
+     "type": "string",
+     "enum": [
+      "Lua",
+      "JavaScript"
+     ]
+    },
+    "espera": {
+     "type": "number",
+     "minimum": 0.2,
+     "maximum": 10,
+     "description": "segundos esperando a Saída (padrão 1)"
+    }
+   },
+   "required": [
+    "codigo"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "estado_do_jogo",
+  "description": "Com o jogo rodando: tempo, posição do jogador, vida, se está no chão ou morto.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "buscar_objetos",
+  "description": "Procura objetos do jogo 3D por nome (parte do nome), classe (ex: Part, Script, TextLabel, BasePart, GuiObject) e/ou texto nas propriedades. Devolve id e caminho.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "classe": {
+     "type": "string"
+    },
+    "texto": {
+     "type": "string"
+    },
+    "raiz": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "limite": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "duplicar_objeto",
+  "description": "Copia um objeto (com filhos e scripts). deslocamento move a cópia, ex: [10, 0, 0].",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "deslocamento": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 3,
+     "maxItems": 3
+    },
+    "nome": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "editar_varios",
+  "description": "Edita vários objetos de uma vez: [{ id, propriedades, nome }].",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "edicoes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+       },
+       "propriedades": {
+        "type": "object"
+       },
+       "nome": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id"
+      ]
+     }
+    }
+   },
+   "required": [
+    "edicoes"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "listar_scripts",
+  "description": "Lista todos os Scripts do jogo 3D com caminho, linguagem e número de linhas.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "procurar_no_codigo",
+  "description": "Procura um texto (ou regex) em todos os scripts (jogo 3D) ou arquivos de texto (projeto de arquivos). Devolve onde, linha e trecho.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "texto": {
+     "type": "string"
+    },
+    "regex": {
+     "type": "boolean"
+    },
+    "maiusculas": {
+     "type": "boolean",
+     "description": "diferenciar maiúsculas"
+    },
+    "limite": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    }
+   },
+   "required": [
+    "texto"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "substituir_no_codigo",
+  "description": "Troca um texto (ou regex) por outro num script (id), num arquivo (caminho) ou em todos os códigos do projeto se nenhum for dado. Mais rápido que reescrever o código inteiro.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "caminho": {
+     "type": "string"
+    },
+    "procurar": {
+     "type": "string"
+    },
+    "substituir": {
+     "type": "string"
+    },
+    "regex": {
+     "type": "boolean"
+    },
+    "todas": {
+     "type": "boolean",
+     "description": "todas as ocorrências (padrão true)"
+    }
+   },
+   "required": [
+    "procurar",
+    "substituir"
+   ],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "ler_erros",
+  "description": "Só os erros e avisos da Saída (mais rápido de ler que ler_saida).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "linhas": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "limpar_saida",
+  "description": "Limpa a janela Saída.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "abrir_no_editor",
+  "description": "Abre um script (id) ou arquivo (caminho) numa aba do editor para o usuário ver.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "id do objeto (ex: \"a1b2c3\") ou caminho (ex: \"Workspace.Moeda\")"
+    },
+    "caminho": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "publicar",
+  "description": "Publica o jogo na aba \"Jogos de Players\" deste navegador e devolve um link que qualquer pessoa pode abrir.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "genero": {
+     "type": "string",
+     "description": "Aventura, Ação, Obby / Parkour, Plataforma, Puzzle, Corrida, Terror, Simulador, Tycoon, RPG, Party Game, Esporte, Arcade ou Outro"
+    },
+    "subgenero": {
+     "type": "string"
+    },
+    "descricao": {
+     "type": "string",
+     "description": "Do que se trata o jogo e como jogar"
+    },
+    "autor": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "link_do_jogo",
+  "description": "Gera o link compartilhável do jogo (o jogo inteiro vai dentro do link).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  }
+ }
+]

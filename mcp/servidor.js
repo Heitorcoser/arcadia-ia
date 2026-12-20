@@ -109,6 +109,13 @@ const FERRAMENTAS = [
   ['publicar_na_comunidade', 'Publica o jogo e salva o arquivo .arcadia.json (com a capa) na pasta comunidade/ do repositório da plataforma, atualizando comunidade/index.json. Depois é só fazer commit e push para o jogo aparecer para todo mundo.', obj(META)],
 ];
 
+// node mcp/servidor.js --json > mcp/ferramentas.json  (lista usada pelo MCP pela internet, no celular)
+if (args.includes('--json')) {
+  const so = FERRAMENTAS.filter(f => f[0] !== 'publicar_na_comunidade'); // essa grava arquivos no computador
+  process.stdout.write(JSON.stringify(so.map(([name, description, inputSchema]) => ({ name, description, inputSchema })), null, 1) + '\n');
+  process.exit(0);
+}
+
 /* ------------------------------------------------------------------ */
 /* Ponte HTTP com o Studio                                             */
 /* ------------------------------------------------------------------ */

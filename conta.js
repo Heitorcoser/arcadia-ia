@@ -674,6 +674,6 @@
   function temPlano(p) { const i = infoJogo(); p = nomePlano(p); if (p === 'gratis' || p === 'free' || p === 'nenhum') return !i.dono && !i.planos.length; if (i.dono) return true; return (FAMILIA[p] || [p]).some(x => i.planos.includes(x)); }
   function temSelo(s) { return infoJogo().selos.includes(String(s || '').toLowerCase().replace(/[\s_-]/g, '')); }
   function atualizarUsuario(u) { const c = ler(); if (c && u) { c.usuario = u; gravar(c); atualizarBotao(); } }
-  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
+  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), urlServidor: () => servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();

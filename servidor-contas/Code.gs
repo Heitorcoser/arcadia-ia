@@ -27,6 +27,7 @@ var CONFIG = {
 
 /* ---------------------------- entrada HTTP ---------------------------- */
 function doPost(e) {
+  if (e && e.parameter && e.parameter.mcp) return mcpHttp(e); // MCP pela internet (conector do app Claude)
   var resp;
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -50,10 +51,108 @@ function doPost(e) {
   }
   return ContentService.createTextOutput(JSON.stringify(resp)).setMimeType(ContentService.MimeType.JSON);
 }
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.mcp) return ContentService.createTextOutput(JSON.stringify({ ok: true, servico: 'MCP do Arcádia Studio', uso: 'POST JSON-RPC' })).setMimeType(ContentService.MimeType.JSON);
   return ContentService.createTextOutput(JSON.stringify({ ok: true, servico: 'contas ' + CONFIG.NOME })).setMimeType(ContentService.MimeType.JSON);
 }
 function erro(msg, extra) { var e = new Error(msg); e.publico = true; if (extra) e.extra = extra; return e; }
+
+/* ---------------------------- MCP pela internet ----------------------------
+   Para usar o MCP do Studio no celular (sem Node.js): o app do Claude fala com este servidor
+   (conector personalizado com o link .../exec?mcp=CHAVE), e o Studio aberto no navegador
+   pega os comandos aqui (mcpPegar) e devolve as respostas (mcpResponder).
+   A CHAVE é criada pelo Studio e só quem tem o link manda comandos. Tudo fica no cache (10 min). */
+var MCP_ESPERA = 50000, MCP_PEDACO = 90000;
+function mcpChaveOk(k) { return /^[A-Za-z0-9]{24,64}$/.test(String(k || '')); }
+function mcpGuardar(base, valor) {
+  var s = JSON.stringify(valor), n = Math.max(1, Math.ceil(s.length / MCP_PEDACO)), obj = {};
+  if (n > 80) throw erro('Resposta grande demais para o MCP pela internet.');
+  for (var i = 0; i < n; i++) obj[base + ':' + i] = s.slice(i * MCP_PEDACO, (i + 1) * MCP_PEDACO);
+  obj[base + ':n'] = String(n);
+  cache().putAll(obj, 600);
+}
+function mcpLer(base, apagar) {
+  var c = cache(), n = +c.get(base + ':n'); if (!n) return undefined;
+  var chaves = []; for (var i = 0; i < n; i++) chaves.push(base + ':' + i);
+  var partes = c.getAll(chaves), s = '';
+  for (var j = 0; j < n; j++) { if (partes[chaves[j]] == null) return undefined; s += partes[chaves[j]]; }
+  if (apagar) c.removeAll(chaves.concat([base + ':n']));
+  return JSON.parse(s);
+}
+function mcpFila(chave, mudar) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(8000)) throw erro('Servidor ocupado.');
+  try { var k = 'mcp:' + chave + ':fila', fila = JSON.parse(cache().get(k) || '[]'), r = mudar(fila); cache().put(k, JSON.stringify(fila), 600); return r; }
+  finally { lock.releaseLock(); }
+}
+// Studio: pega o próximo comando (espera até 6 s por um)
+function mcpPegar(req) {
+  if (!mcpChaveOk(req.chave)) throw erro('Chave do MCP inválida.');
+  var c = cache(), base = 'mcp:' + req.chave, ini = Date.now();
+  c.put(base + ':visto', String(Date.now()), 600);
+  while (true) {
+    if ((c.get(base + ':fila') || '[]') !== '[]') {
+      var id = mcpFila(req.chave, function (f) { return f.shift(); });
+      if (id) { var cmd = mcpLer(base + ':c:' + id, true); if (cmd) return { cmd: cmd }; }
+    }
+    if (Date.now() - ini > 6000) return { cmd: null };
+    Utilities.sleep(350);
+  }
+}
+// Studio: devolve a resposta de um comando
+function mcpResponder(req) {
+  if (!mcpChaveOk(req.chave)) throw erro('Chave do MCP inválida.');
+  mcpGuardar('mcp:' + req.chave + ':r:' + String(req.id).replace(/[^A-Za-z0-9]/g, ''), { ok: !!req.okCmd, resultado: req.resultado, erro: req.erro ? String(req.erro).slice(0, 2000) : '' });
+  cache().put('mcp:' + req.chave + ':visto', String(Date.now()), 600);
+  return {};
+}
+function mcpFerramentas() {
+  var c = cache(), g = c.get('mcp:ferramentas'); if (g) return JSON.parse(g);
+  var r = UrlFetchApp.fetch(CONFIG.SITE + 'mcp/ferramentas.json?t=' + Date.now(), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw erro('Não consegui ler a lista de ferramentas do MCP.');
+  var t = r.getContentText(); try { c.put('mcp:ferramentas', t, 1800); } catch (e) { }
+  return JSON.parse(t);
+}
+function mcpChamar(chave, nome, args) {
+  var c = cache(), base = 'mcp:' + chave, txt = function (t) { return { type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 2) }; };
+  if (!mcpFerramentas().some(function (f) { return f.name === nome; })) return { content: [txt('Ferramenta desconhecida: ' + nome)], isError: true };
+  var ini = Date.now();
+  while (Date.now() - (+c.get(base + ':visto') || 0) > 20000) {
+    if (Date.now() - ini > 8000) return { content: [txt('O Arcádia Studio não está conectado. Abra o Studio no navegador, toque em "MCP" e ligue "MCP pela internet" (no celular, deixe o Studio e o Claude em tela dividida).')], isError: true };
+    Utilities.sleep(500);
+  }
+  var id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  mcpGuardar(base + ':c:' + id, { id: id, ferramenta: nome, args: args || {} });
+  mcpFila(chave, function (f) { f.push(id); });
+  ini = Date.now(); var r;
+  while (Date.now() - ini < MCP_ESPERA) { r = mcpLer(base + ':r:' + id, true); if (r) break; Utilities.sleep(400); }
+  if (!r) { mcpFila(chave, function (f) { var i = f.indexOf(id); if (i >= 0) f.splice(i, 1); }); return { content: [txt('O Studio não respondeu "' + nome + '" a tempo. No celular, deixe a aba do Studio aberta na tela (tela dividida com o Claude).')], isError: true }; }
+  if (!r.ok) return { content: [txt('Erro: ' + r.erro)], isError: true };
+  if (nome === 'capturar_tela' && typeof r.resultado === 'string') { var m = r.resultado.match(/^data:(image\/[a-z]+);base64,(.+)$/); if (m) return { content: [{ type: 'image', mimeType: m[1], data: m[2] }] }; }
+  return { content: [txt(r.resultado === undefined || r.resultado === null ? 'ok' : r.resultado)] };
+}
+function mcpTratar(chave, m) {
+  if (!m || typeof m !== 'object') return { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON inválido' } };
+  var id = m.id, p = m.params || {}, ok = function (r) { return id === undefined ? null : { jsonrpc: '2.0', id: id, result: r }; };
+  if (m.method === 'initialize') return ok({ protocolVersion: p.protocolVersion || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'arcadia-studio', title: 'Arcádia Studio', version: '1.0.0' }, instructions: 'Controla o Arcádia Studio aberto no navegador (também no celular): cria jogos 3D com partes e scripts Lua/JavaScript, ou projetos web de arquivos; testa e publica. Comece por estado_do_studio e leia documentacao antes de escrever scripts.' });
+  if (m.method === 'ping') return ok({});
+  if (m.method === 'tools/list') return ok({ tools: mcpFerramentas() });
+  if (m.method === 'tools/call') { try { return ok(mcpChamar(chave, p.name, p.arguments)); } catch (er) { return ok({ content: [{ type: 'text', text: 'Erro: ' + (er.message || er) }], isError: true }); } }
+  if (m.method === 'resources/list') return ok({ resources: [] });
+  if (m.method === 'prompts/list') return ok({ prompts: [] });
+  if (String(m.method || '').indexOf('notifications/') === 0) return null;
+  return id === undefined ? null : { jsonrpc: '2.0', id: id, error: { code: -32601, message: 'Método não suportado: ' + m.method } };
+}
+function mcpHttp(e) {
+  var saida;
+  try {
+    var chave = e.parameter.mcp;
+    if (!mcpChaveOk(chave)) throw erro('Link do MCP inválido. Copie de novo no Studio (botão MCP).');
+    var corpo = JSON.parse((e.postData && e.postData.contents) || 'null');
+    if (Array.isArray(corpo)) { saida = corpo.map(function (m) { return mcpTratar(chave, m); }).filter(function (r) { return r; }); if (!saida.length) saida = null; }
+    else saida = mcpTratar(chave, corpo);
+  } catch (err) { saida = { jsonrpc: '2.0', id: null, error: { code: -32603, message: err && err.publico ? err.message : 'Erro no servidor do MCP.' } }; if (!(err && err.publico)) console.error(err && err.stack || err); }
+  return ContentService.createTextOutput(saida ? JSON.stringify(saida) : '').setMimeType(ContentService.MimeType.JSON);
+}
 
 /* ---------------------------- planilha ---------------------------- */
 var TABELAS = {
@@ -198,6 +297,7 @@ function registrarAcesso(email, disp, metodo, resultado) {
 
 /* ---------------------------- ações ---------------------------- */
 var ACOES = {
+  mcpPegar: mcpPegar, mcpResponder: mcpResponder,
   // 1. criar conta: guarda a conta como "não verificada" e manda o código para o e-mail
   cadastrar: function (r) {
     var email = limparEmail(r.email), nome = limparNome(r.nome), sh = exigirSenhaHash(r.senhaHash), disp = limparDispositivo(r.dispositivo);
@@ -575,7 +675,7 @@ for (var acaoAmigo in ACOES_AMIGOS) ACOES[acaoAmigo] = ACOES_AMIGOS[acaoAmigo];
 
 // pedidos que só leem (ou só mexem na própria presença): não entram na fila e não esperam quem está salvando.
 // Quem muda a planilha (publicar, salvar na nuvem, curtir, amizades, contas) continua na fila, um de cada vez.
-var SEM_FILA = { listarConteudo: 1, baixarConteudo: 1, meusConteudos: 1, perfil: 1, listarNuvem: 1, listarPerfis: 1, listarAmizades: 1, buscarAmigos: 1, eu: 1, presenca: 1, verPerfil: 1, midiaPerfil: 1 };
+var SEM_FILA = { mcpPegar: 1, mcpResponder: 1, listarConteudo: 1, baixarConteudo: 1, meusConteudos: 1, perfil: 1, listarNuvem: 1, listarPerfis: 1, listarAmizades: 1, buscarAmigos: 1, eu: 1, presenca: 1, verPerfil: 1, midiaPerfil: 1 };
 
 /* ---------------------------- só para o criador ---------------------------- */
 // o criador pode tirar uma foto imprópria (a conta volta a mostrar a inicial do nome)
