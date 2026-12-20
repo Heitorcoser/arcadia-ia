@@ -35,11 +35,27 @@ const fakeSheet = nome => {
 const ss = { getId: () => 'simulada', getUrl: () => 'memória', getSheetByName: n => abas[n] ? fakeSheet(n) : null, insertSheet: n => { abas[n] = []; return fakeSheet(n); }, getSheets: () => Object.keys(abas), deleteSheet() {} };
 let enviados = 0;
 const memoria = new Map(); // CacheService simulado
+// CACHE_ARQ=arquivo.json: o cache fica num arquivo, para dois simuladores (portas diferentes) dividirem o mesmo cache.
+// Útil para testar o MCP pela internet: um simulador atende o Studio e o outro o cliente MCP (o Utilities.sleep trava o processo).
+const CACHE_ARQ = process.env.CACHE_ARQ;
+const lerCache = () => { if (!CACHE_ARQ) return memoria; try { return new Map(Object.entries(JSON.parse(fs.readFileSync(CACHE_ARQ, 'utf8')))); } catch (e) { return new Map(); } };
+const gravarCache = m => { if (CACHE_ARQ) { const tmp = CACHE_ARQ + '.' + process.pid; fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(m))); fs.renameSync(tmp, CACHE_ARQ); } };
+const vivo = (m, k) => m.has(k) && m.get(k).ate > Date.now();
+const cacheSim = {
+  get: k => { const m = lerCache(); return vivo(m, k) ? m.get(k).v : null; },
+  getAll: ks => { const m = lerCache(), r = {}; for (const k of ks) if (vivo(m, k)) r[k] = m.get(k).v; return r; },
+  put: (k, v, s = 600) => { const m = lerCache(); m.set(k, { v: String(v), ate: Date.now() + s * 1000 }); gravarCache(m); },
+  putAll: (o, s = 600) => { const m = lerCache(); for (const k in o) m.set(k, { v: String(o[k]), ate: Date.now() + s * 1000 }); gravarCache(m); },
+  remove: k => { const m = lerCache(); m.delete(k); gravarCache(m); },
+  removeAll: ks => { const m = lerCache(); for (const k of ks) m.delete(k); gravarCache(m); },
+};
 const ctx = {
   console, JSON, Date, Math, Object, String, Number, parseInt, Error,
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ texto: t }) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
-  CacheService: { getScriptCache: () => ({ get: k => memoria.has(k) && memoria.get(k).ate > Date.now() ? memoria.get(k).v : null, put: (k, v, s = 600) => { memoria.set(k, { v: String(v), ate: Date.now() + s * 1000 }); }, remove: k => { memoria.delete(k); } }) },
+  CacheService: { getScriptCache: () => cacheSim },
+  // lista de ferramentas do MCP: lê o arquivo do repositório em vez de baixar do site
+  UrlFetchApp: { fetch: url => { const m = /mcp\/ferramentas\.json/.test(url); const t = m ? fs.readFileSync(path.join(__dirname, '..', 'mcp', 'ferramentas.json'), 'utf8') : ''; return { getResponseCode: () => (m ? 200 : 404), getContentText: () => t }; } },
   ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }), everyHours: () => ({ create() {} }) }) }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { openById: () => ss, create: () => ss },
@@ -47,6 +63,7 @@ const ctx = {
     DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
     computeDigest: (alg, txt) => [...crypto.createHash('sha256').update(txt, 'utf8').digest()].map(b => (b > 127 ? b - 256 : b)),
     getUuid: () => crypto.randomUUID(),
+    sleep: ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
     formatDate: d => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
   },
   MailApp: {
@@ -67,7 +84,8 @@ ctx.configurar();
 http.createServer((req, res) => {
   const cab = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json; charset=utf-8' };
   if (req.method === 'OPTIONS') { res.writeHead(204, cab); return res.end(); }
-  if (req.method === 'GET') { res.writeHead(200, cab); return res.end(ctx.doGet().texto); }
+  const parametros = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (req.method === 'GET') { res.writeHead(200, cab); return res.end(ctx.doGet({ parameter: parametros }).texto); }
   let corpo = ''; req.on('data', c => corpo += c);
-  req.on('end', () => { const out = ctx.doPost({ postData: { contents: corpo } }); res.writeHead(200, cab); res.end(out.texto); });
+  req.on('end', () => { const out = ctx.doPost({ parameter: parametros, postData: { contents: corpo } }); res.writeHead(200, cab); res.end(out.texto); });
 }).listen(PORTA, '127.0.0.1', () => console.log(`Servidor de contas SIMULADO em http://127.0.0.1:${PORTA}`));

@@ -1979,15 +1979,51 @@
         if (r.status === 204) { if (mcp.estado !== 'ok') { estadoMcp('ok'); saida('ok', '🤖 Servidor MCP conectado na porta ' + mcp.porta); } continue; }
         if (!r.ok) throw new Error('HTTP ' + r.status);
         if (mcp.estado !== 'ok') { estadoMcp('ok'); saida('ok', '🤖 Servidor MCP conectado na porta ' + mcp.porta); }
-        const cmd = await r.json(); let resp;
-        saida('info', `🤖 ${cmd.ferramenta}(${JSON.stringify(cmd.args || {}).slice(0, 140)})`);
-        try { const f = FERRAMENTAS[cmd.ferramenta]; if (!f) throw new Error('Ferramenta desconhecida: ' + cmd.ferramenta); resp = { id: cmd.id, ok: true, resultado: await f(cmd.args || {}) }; }
-        catch (e) { resp = { id: cmd.id, ok: false, erro: e.message || String(e) }; saida('error', '🤖 ' + resp.erro); }
+        const cmd = await r.json(); const resp = await rodarCmdMcp(cmd);
         await fetch(`http://127.0.0.1:${mcp.porta}/resposta`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(resp) });
       } catch (e) { if (mcp.estado === 'ok') saida('warn', '🤖 Conexão com o servidor MCP perdida. Tentando de novo…'); estadoMcp('esperando'); await dorme(2500); }
     }
     mcp.rodando = false;
     estadoMcp('off');
+  }
+  /* ---------- MCP pela internet: funciona no celular e sem instalar nada ----------
+     O app do Claude usa um conector personalizado com o link do servidor da Arcádia (…/exec?mcp=CHAVE).
+     O servidor guarda os comandos e este Studio busca e responde por lá. */
+  const mcpN = { ativo: false, rodando: false, trava: null };
+  function chaveMcpNuvem(nova) {
+    let k = nova ? '' : (localStorage.getItem('studio.mcpChave') || '');
+    if (!/^[A-Za-z0-9]{24,64}$/.test(k)) { const a = new Uint8Array(24); crypto.getRandomValues(a); k = [...a].map(b => 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 57]).join(''); localStorage.setItem('studio.mcpChave', k); }
+    return k;
+  }
+  function linkMcpNuvem() { const C = Conta(), u = C && C.urlServidor ? C.urlServidor() : ''; return u ? u + (u.includes('?') ? '&' : '?') + 'mcp=' + chaveMcpNuvem() : ''; }
+  async function rodarCmdMcp(cmd) {
+    saida('info', `🤖 ${cmd.ferramenta}(${JSON.stringify(cmd.args || {}).slice(0, 140)})`);
+    try { const f = FERRAMENTAS[cmd.ferramenta]; if (!f) throw new Error('Ferramenta desconhecida: ' + cmd.ferramenta); return { id: cmd.id, ok: true, resultado: await f(cmd.args || {}) }; }
+    catch (e) { const r = { id: cmd.id, ok: false, erro: e.message || String(e) }; saida('error', '🤖 ' + r.erro); return r; }
+  }
+  async function manterTelaLigada() { try { if (mcpN.ativo && navigator.wakeLock && !mcpN.trava && document.visibilityState === 'visible') { mcpN.trava = await navigator.wakeLock.request('screen'); mcpN.trava.addEventListener('release', () => { mcpN.trava = null; }); } } catch (e) { } }
+  document.addEventListener('visibilitychange', manterTelaLigada);
+  async function loopMcpNuvem() {
+    if (mcpN.rodando) return; mcpN.rodando = true;
+    const C = Conta(); estadoMcp('esperando'); manterTelaLigada();
+    while (mcpN.ativo) {
+      try {
+        if (!C || !C.servidorLigado()) throw new Error('sem servidor');
+        const r = await C.api('mcpPegar', { chave: chaveMcpNuvem() });
+        if (!mcpN.ativo) break;
+        if (mcp.estado !== 'ok') { estadoMcp('ok'); saida('ok', '🤖 MCP pela internet ligado. Pode pedir para o Claude mexer no Studio.'); }
+        if (!r.cmd) continue;
+        const resp = await rodarCmdMcp(r.cmd);
+        await C.api('mcpResponder', { chave: chaveMcpNuvem(), id: resp.id, okCmd: resp.ok, resultado: resp.resultado, erro: resp.erro });
+      } catch (e) { if (mcp.estado === 'ok') saida('warn', '🤖 Conexão do MCP pela internet caiu. Tentando de novo…'); estadoMcp('esperando'); await dorme(3000); }
+    }
+    mcpN.rodando = false; soltarTela();
+    if (!mcp.ativo) estadoMcp('off');
+  }
+  function soltarTela() { const t = mcpN.trava; mcpN.trava = null; if (t) t.release().catch(() => { }); }
+  function ligarMcpNuvem(sim) {
+    mcpN.ativo = sim; localStorage.setItem('studio.mcpNuvem', sim ? '1' : '0');
+    if (sim) { mcp.ativo = false; loopMcpNuvem(); } else { estadoMcp('off'); saida('info', '🤖 MCP pela internet desligado'); }
   }
   // comando pronto para colar no cliente de IA: o caminho do servidor é calculado sozinho
   function comandosMcp() {
@@ -2003,16 +2039,25 @@
   }
   $('#btn-mcp').addEventListener('click', () => {
     if (mcp.ativo) { mcp.ativo = false; estadoMcp('off'); saida('info', '🤖 MCP desconectado'); return; }
+    if (mcpN.ativo) { ligarMcpNuvem(false); return; }
     const cmd = comandosMcp();
     const bloco = (rot, txt) => `<div class="mcp-cmd"><div class="mcp-rot">${rot}<button class="btn" data-copiar>📋 Copiar</button></div><pre>${esc(txt)}</pre></div>`;
     modal(`<div class="m-cab"><h2>🤖 Conectar uma IA (MCP)</h2><button data-fechar>✕</button></div><div class="m-corpo doc">
       <p>Com o MCP, uma IA como o Claude cria e edita jogos <b>aqui dentro do Studio</b>: insere partes, escreve scripts, roda código no jogo, testa e publica.</p>
-      <h3>1. Cole este comando no seu cliente de IA</h3>
+      <div style="border:1px solid var(--linha2);border-radius:10px;padding:10px 12px;margin:10px 0 14px;background:var(--painel2)">
+        <h3 style="margin-top:0">📱 No celular (ou sem instalar nada): MCP pela internet</h3>
+        ${linkMcpNuvem() ? `<p>1. No Claude (app ou claude.ai): <b>Configurações → Conectores → Adicionar conector personalizado</b>. Nome: <b>Arcádia Studio</b>. URL: este link.</p>
+        ${bloco('Link do conector (é só seu, não compartilhe)', linkMcpNuvem())}
+        <p>2. Toque em <b>Ligar MCP pela internet</b>. 3. No celular, deixe o Studio e o Claude em <b>tela dividida</b>: o navegador pausa abas escondidas.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-pri" id="mcp-nuvem" style="height:34px">${mcpN.ativo ? 'Desligar' : 'Ligar'} MCP pela internet</button><button class="btn" id="mcp-nova-chave" style="height:34px">🔑 Trocar link</button></div>`
+        : '<p>O servidor de contas não está ligado, então o MCP pela internet não funciona agora.</p>'}
+      </div>
+      <h3>No computador: cole este comando no seu cliente de IA</h3>
       <p>${cmd.local ? 'O caminho do servidor já foi calculado a partir desta pasta.' : 'Não precisa baixar nada nem achar caminho: o comando já busca o servidor sozinho.'} Só precisa do <b>Node.js 18+</b> instalado.</p>
       ${bloco('Claude Code (terminal)', cmd.claudeCode)}
       ${bloco('Claude Desktop (claude_desktop_config.json)', cmd.desktop)}
       <details><summary style="cursor:pointer;color:var(--fraco)">Outro cliente MCP</summary>${bloco('Comando', cmd.puro)}</details>
-      <h3>2. Conecte este Studio</h3>
+      <h3>Depois conecte este Studio</h3>
       <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
         <label class="campo" style="max-width:160px;margin:0"><span>Porta</span><input id="mcp-porta" type="number" value="${mcp.porta}"></label>
         <button class="btn-pri" id="mcp-conectar" style="height:34px">Conectar</button>
@@ -2025,9 +2070,11 @@
       try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
       b.textContent = '✓ Copiado'; setTimeout(() => b.textContent = '📋 Copiar', 1600);
     });
-    $('#mcp-porta').addEventListener('input', () => { const v = +$('#mcp-porta').value; if (v > 0) { mcp.porta = v; const c = comandosMcp(); const pres = $$('#modal-caixa .mcp-cmd pre'); [c.claudeCode, c.desktop, c.puro].forEach((t, k) => { if (pres[k]) pres[k].textContent = t; }); } });
+    $('#mcp-porta').addEventListener('input', () => { const v = +$('#mcp-porta').value; if (v > 0) { mcp.porta = v; const c = comandosMcp(); const pres = $$('#modal-caixa .mcp-cmd pre').slice($('#mcp-nuvem') ? 1 : 0); [c.claudeCode, c.desktop, c.puro].forEach((t, k) => { if (pres[k]) pres[k].textContent = t; }); } });
     $('#mcp-auto').onchange = e => localStorage.setItem('studio.mcpAuto', e.target.checked ? '1' : '0');
-    $('#mcp-conectar').onclick = () => { mcp.porta = +$('#mcp-porta').value || 47823; localStorage.setItem('studio.mcpPorta', mcp.porta); mcp.ativo = true; fecharModal(); loopMcp(); };
+    if ($('#mcp-nuvem')) $('#mcp-nuvem').onclick = () => { ligarMcpNuvem(!mcpN.ativo); fecharModal(); };
+    if ($('#mcp-nova-chave')) $('#mcp-nova-chave').onclick = () => { if (!confirm('Trocar o link? O conector antigo para de funcionar e você precisa colar o novo no Claude.')) return; chaveMcpNuvem(true); const pre = $$('#modal-caixa .mcp-cmd pre')[0]; if (pre) pre.textContent = linkMcpNuvem(); toast('🔑 Link novo criado'); };
+    $('#mcp-conectar').onclick = () => { mcp.porta = +$('#mcp-porta').value || 47823; localStorage.setItem('studio.mcpPorta', mcp.porta); if (mcpN.ativo) ligarMcpNuvem(false); mcp.ativo = true; fecharModal(); loopMcp(); };
   });
 
   /* ===================== Modelos (caixa de ferramentas) ===================== */
@@ -2298,7 +2345,8 @@ TS:Create(p, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut,
     if (q.get('novo')) { await criarProjeto(q.get('novo') === 'arquivos' ? 'arquivos' : 'cena', null, q.get('modelo') || undefined); }
     else if (p) await abrirProjeto(p);
     else telaInicial();
-    if (q.get('mcp') === '1' || localStorage.getItem('studio.mcpAuto') === '1') { mcp.ativo = true; loopMcp(); }
+    if (localStorage.getItem('studio.mcpNuvem') === '1' || q.get('mcp') === 'nuvem') { mcpN.ativo = true; loopMcpNuvem(); }
+    else if (q.get('mcp') === '1' || localStorage.getItem('studio.mcpAuto') === '1') { mcp.ativo = true; loopMcp(); }
     saida('info', 'Arcádia Studio pronto. Pressione F5 para jogar. Veja Exibir → Documentação para a API de scripts.');
     // atalhos vindos da plataforma: #personagem, #marketplace, #marketplace=personagem
     const h = location.hash.slice(1);
