@@ -28,12 +28,22 @@
     const s = $('#saida'); s.appendChild(el); while (s.children.length > 800) s.firstChild.remove(); s.scrollTop = s.scrollHeight;
   }
   function fecharMenu() { $('#menu').classList.remove('on'); }
-  function abrirMenu(x, y, itens) {
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function abrirMenu(x, y, itens, opcoes = {}) {
     const m = $('#menu');
-    m.innerHTML = itens.map((it, i) => it === '-' ? '<hr>' : `<button data-i="${i}" ${it.desab ? 'disabled style="opacity:.4"' : ''}>${it.i || ''} ${esc(it.t)}${it.k ? `<span class="k">${esc(it.k)}</span>` : ''}</button>`).join('');
+    m.innerHTML = (opcoes.busca ? '<input class="m-busca" type="search" placeholder="🔍 Pesquisar objeto (ex: vídeo)" autocomplete="off">' : '') +
+      '<div class="m-itens">' + itens.map((it, i) => it === '-' ? '<hr>' : `<button data-i="${i}" data-busca="${esc(semAcento(it.t + ' ' + (it.busca || '')))}" ${it.desab ? 'disabled style="opacity:.4"' : ''}>${it.i || ''} ${esc(it.t)}${it.k ? `<span class="k">${esc(it.k)}</span>` : ''}</button>`).join('') + '<div class="m-nada" hidden>Nada encontrado</div></div>';
     m.onclick = e => { if (performance.now() < menuProtegidoAte) return; const b = e.target.closest('button'); if (!b) return; const it = itens[+b.dataset.i]; fecharMenu(); if (it && it.f && !it.desab) it.f(); };
     m.classList.add('on'); const r = m.getBoundingClientRect();
     m.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px'; m.style.top = Math.max(6, Math.min(y, innerHeight - r.height - 6)) + 'px';
+    const busca = m.querySelector('.m-busca');
+    if (busca) {
+      const filtrar = () => { const q = semAcento(busca.value.trim()); let algum = false; m.querySelectorAll('.m-itens button').forEach(b => { const ok = !q || q.split(/\s+/).every(p => b.dataset.busca.includes(p)); b.hidden = !ok; if (ok) algum = true; }); m.querySelectorAll('.m-itens hr').forEach(h => h.hidden = !!q); m.querySelector('.m-nada').hidden = algum; };
+      busca.addEventListener('input', filtrar);
+      busca.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { const b = [...m.querySelectorAll('.m-itens button')].find(x => !x.hidden && !x.disabled); if (b) b.click(); } if (e.key === 'Escape') fecharMenu(); });
+      busca.addEventListener('mousedown', e => e.stopPropagation());
+      if (!TOQUE) setTimeout(() => busca.focus(), 0);
+    }
   }
   // depois de um toque longo o navegador ainda solta um mousedown "de compatibilidade": ele não pode fechar o menu recém-aberto
   // (vale até o dedo sair da tela e mais um instante; nesse tempo o menu também não aceita cliques)
@@ -197,7 +207,7 @@
       modelo: [
         ['Objetos', [B('n:PointLight', '🔆', 'Luz'), B('n:BillboardText', '🏷️', 'Texto 3D'), B('n:Sound', '🎵', 'Som'), B('n:ClickDetector', '🖱️', 'Clicável'), B('n:Model', '🧩', 'Modelo'), B('n:Folder', '📁', 'Pasta')]],
         ['Scripts', [B('script:Lua', '📜', 'Script Lua'), B('script:JavaScript', '📃', 'Script JS')]],
-        ['Interface', [B('ui:ScreenGui', '🖥️', 'Tela'), B('ui:TextLabel', '🔤', 'Texto'), B('ui:TextButton', '🔘', 'Botão'), B('ui:Frame', '⬛', 'Caixa'), B('ui:ImageLabel', '🖼️', 'Imagem')]],
+        ['Interface', [B('ui:ScreenGui', '🖥️', 'Tela'), B('ui:TextLabel', '🔤', 'Texto'), B('ui:TextButton', '🔘', 'Botão'), B('ui:Frame', '⬛', 'Caixa'), B('ui:ImageLabel', '🖼️', 'Imagem'), B('ui:VideoFrame', '🎬', 'Vídeo'), B('ui:ViewportFrame', '🪟', 'Visão 3D'), B('n:BillboardGui', '🪧', 'Billboard'), B('n:SurfaceGui', '📺', 'Surface')]],
         ['Valores', [B('n:IntValue', '🔢', 'Número'), B('n:StringValue', '🔤', 'Texto'), B('n:BoolValue', '✅', 'Sim/Não'), B('n:RemoteEvent', '📡', 'RemoteEvent')]],
         ['Encaixe na grade', [{ html: `<div class="mini-col"><label>Mover <input type="number" id="snap-mover" step="0.25" min="0" value="${snap.mover}"></label><label>Girar° <input type="number" id="snap-girar" step="5" min="0" value="${snap.girar}"></label></div>` }]],
       ],
@@ -275,7 +285,7 @@
   async function iniciarViewport() {
     THREE = await import('three');
     const { TransformControls } = await import('three/addons/controls/TransformControls.js');
-    construtor = N.construtor(THREE);
+    construtor = N.construtor(THREE); N.videoMudo = true; // no editor os vídeos tocam sem som
     renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -297,7 +307,7 @@
     new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }).observe(el);
     eventosViewport(renderer.domElement);
     let ult = performance.now();
-    const loop = (t) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - ult) / 1000); ult = t; moverCamera(dt); renderer.render(cena3, camera); };
+    const loop = (t) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - ult) / 1000); ult = t; moverCamera(dt); tickGuis3d(); renderer.render(cena3, camera); };
     requestAnimationFrame(loop);
     if (ehCena()) reconstruirCena();
   }
@@ -454,7 +464,7 @@
         for (const c of n.children) montar(c, d); return;
       }
       if (!N.EH_UI(n.ClassName) || p.Visible === false) return;
-      const el = document.createElement(n.ClassName === 'ImageLabel' ? 'img' : 'div'), st = el.style;
+      const el = document.createElement(n.ClassName === 'ImageLabel' ? 'img' : n.ClassName === 'ViewportFrame' ? 'canvas' : 'div'), st = el.style;
       el.className = 'ui-el' + (sel.includes(n.id) ? ' sel' : ''); el.dataset.id = n.id;
       const [xs, xo, ys, yo] = p.Position || [0, 0, 0, 0], [ws, wo, hs, ho] = p.Size || [0, 100, 0, 40], [ax, ay] = p.AnchorPoint || [0, 0];
       st.left = `calc(${xs * 100}% + ${xo}px)`; st.top = `calc(${ys * 100}% + ${yo}px)`;
@@ -468,10 +478,13 @@
         el.textContent = String(p.Text);
       }
       if (n.ClassName === 'ImageLabel') { if (p.Image) el.src = p.Image; else el.removeAttribute('src'); st.objectFit = 'contain'; }
+      if (n.ClassName === 'VideoFrame') { const v = N.video(n); if (v) { v.className = 'ui-video'; el.appendChild(v); } else el.innerHTML = '<span class="ui-vazio">🎬 Vídeo: escolha em Propriedades</span>'; }
       pai.appendChild(el);
+      if (n.ClassName === 'ViewportFrame') requestAnimationFrame(() => { const w = Math.max(16, el.clientWidth), h = Math.max(16, el.clientHeight); el.width = w; el.height = h; const c = construtor && construtor.viewportCanvas(n, w, h); if (c) el.getContext('2d').drawImage(c, 0, 0, w, h); });
       for (const c of n.children) montar(c, el);
     };
     for (const c of sg.children) montar(c, camada);
+    refazerGuis3d();
   }
   function criarMalha(n) { const m = construtor.criarMalha(n); cena3.add(m); malhas.set(n.id, m); anexos(n); return m; }
   function atualizarMalha(n) {
@@ -486,7 +499,20 @@
     for (const f of parte.children) {
       if (f.ClassName === 'PointLight' && f.props.Enabled) { const l = new THREE.PointLight(f.props.Color, f.props.Brightness * 3, f.props.Range, 1.6); l.scale.divide(m.scale); m.add(l); }
       if (f.ClassName === 'BillboardText' && f.props.Enabled) { const sp = construtor.spriteTexto(f.props); sp.scale.divide(m.scale); const o = f.props.StudsOffset || [0, 3, 0]; sp.position.set(o[0] / m.scale.x, o[1] / m.scale.y, o[2] / m.scale.z); m.add(sp); }
+      if (N.EH_GUI3D(f.ClassName) && f.props.Enabled !== false) {
+        const e = construtor.superficieGui(f, parte.props.Size); e.parte = parte.id;
+        if (e.bill) { e.obj.scale.divide(m.scale); const o = e.offset; e.obj.position.set(o[0] / m.scale.x, o[1] / m.scale.y, o[2] / m.scale.z); }
+        m.add(e.obj); guis3d.set(f.id, e);
+      }
     }
+  }
+  // BillboardGui / SurfaceGui: redesenha as que têm vídeo, Visão 3D ou imagem carregando
+  const guis3d = new Map();
+  function tickGuis3d() { for (const [id, e] of guis3d) { if (!e.obj.parent) { guis3d.delete(id); continue; } if (e.dinamico) e.dinamico = e.desenhar() || e.dinamico; } }
+  function refazerGuis3d() {
+    if (!proj || !ehCena() || !cena3) return;
+    const ws = servico('Workspace'); if (!ws) return;
+    N.percorrer(ws, n => { if (N.EH_PARTE(n.ClassName) && n.children.some(c => N.EH_GUI3D(c.ClassName))) anexos(n); });
   }
   function atualizarCaixaSel() {
     if (!caixaSel) return;
@@ -566,13 +592,18 @@
     if (e.target.classList.contains('seta')) { expandidos.has(id) ? expandidos.delete(id) : expandidos.add(id); renderArvore(); return; }
     if (!ehCena()) { selArquivo = id; if (row.dataset.pasta) { expandidos.has(id) ? expandidos.delete(id) : expandidos.add(id); } renderArvore(); renderProps(); return; }
     if (e.ctrlKey || e.shiftKey) sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]; else sel = [id];
+    // a árvore é redesenhada a cada clique, então o "dblclick" do navegador se perde: dois cliques rápidos na mesma linha abrem
+    const agora = performance.now();
+    if (!e.ctrlKey && !e.shiftKey && cliqueAnt.id === id && agora - cliqueAnt.t < 450) { cliqueAnt = { id: null, t: 0 }; const rr = acharNo(id); if (rr && rr.no.ClassName === 'Script') { abrirScript(id); return; } }
+    else cliqueAnt = { id, t: agora };
     aoSelecionar();
   });
+  let cliqueAnt = { id: null, t: 0 };
   $('#arvore').addEventListener('dblclick', e => {
     const row = e.target.closest('.no'); if (!row) return; const id = row.dataset.id;
     if (!ehCena()) { if (!row.dataset.pasta) abrirArquivo(id); return; }
     const r = acharNo(id); if (!r) return;
-    if (r.no.ClassName === 'Script') abrirScript(id); else renomear(id);
+    if (r.no.ClassName === 'Script') { if (!abas.some(a => a.id === 's:' + id && a.id === abaAtiva)) abrirScript(id); } else renomear(id);
   });
   $('#arvore').addEventListener('contextmenu', e => {
     e.preventDefault(); const row = e.target.closest('.no');
@@ -612,19 +643,23 @@
   }
   function itensInserir() {
     const pai = noSel(); const paiNo = pai && N.PODE_TER_FILHOS(pai.no.ClassName) ? pai.no : null;
-    const it = (cl, t) => ({ i: N.CLASSES[cl].icone, t: t || cl, f: () => inserirObjeto(cl, paiNo ? paiNo.id : null) });
+    const it = (cl, t, busca) => ({ i: N.CLASSES[cl].icone, t: t || cl, busca: cl + ' ' + (busca || '') + ' ' + (N.CLASSES[cl].desc || ''), f: () => inserirObjeto(cl, paiNo ? paiNo.id : null) });
+    const ui = (cl, t, busca) => ({ i: N.CLASSES[cl].icone, t, busca: cl + ' ' + (busca || '') + ' ' + (N.CLASSES[cl].desc || ''), f: () => inserirUI(cl) });
     return [
-      { i: '🧱', t: 'Parte (bloco)', f: () => inserirParte('Block') }, it('SpawnLocation'), it('Model', 'Modelo'), it('Folder', 'Pasta'), '-',
-      { i: '📜', t: 'Script (Lua)', f: () => inserirScript('Lua') }, { i: '📃', t: 'Script (JavaScript)', f: () => inserirScript('JavaScript') }, '-',
-      it('PointLight', 'Luz'), it('BillboardText', 'Texto 3D'), it('Sound', 'Som'), it('ClickDetector', 'Clicável'), '-',
-      { i: '🖥️', t: 'Tela (ScreenGui)', f: () => inserirUI('ScreenGui') }, { i: '🔤', t: 'Texto (TextLabel)', f: () => inserirUI('TextLabel') }, { i: '🔘', t: 'Botão (TextButton)', f: () => inserirUI('TextButton') }, '-',
-      it('IntValue'), it('StringValue'), it('BoolValue'), it('RemoteEvent'),
+      { i: '🧱', t: 'Parte (bloco)', busca: 'Part bloco cubo', f: () => inserirParte('Block') }, { i: '⚪', t: 'Esfera', busca: 'Part Ball bola', f: () => inserirParte('Ball') }, { i: '🥫', t: 'Cilindro', busca: 'Part Cylinder', f: () => inserirParte('Cylinder') }, { i: '📐', t: 'Rampa', busca: 'Part Wedge cunha', f: () => inserirParte('Wedge') },
+      it('SpawnLocation', 'Spawn (onde nasce)', 'nascer checkpoint'), it('Model', 'Modelo', 'agrupar grupo'), it('Folder', 'Pasta', 'organizar'), '-',
+      { i: '📜', t: 'Script (Lua)', busca: 'Script codigo lua', f: () => inserirScript('Lua') }, { i: '📃', t: 'Script (JavaScript)', busca: 'Script codigo js javascript', f: () => inserirScript('JavaScript') }, '-',
+      it('PointLight', 'Luz', 'iluminar lampada PointLight'), it('BillboardText', 'Texto 3D', 'placa nome flutuante'), it('Sound', 'Som', 'audio musica'), it('ClickDetector', 'Clicável', 'clique botao'), '-',
+      ui('ScreenGui', 'Tela (ScreenGui)', 'interface gui hud'), ui('Frame', 'Caixa (Frame)', 'quadro painel interface gui'), ui('TextLabel', 'Texto (TextLabel)', 'rotulo label interface gui'), ui('TextButton', 'Botão (TextButton)', 'button interface gui'),
+      ui('ImageLabel', 'Imagem (ImageLabel)', 'foto figura picture interface gui'), ui('VideoFrame', 'Vídeo (VideoFrame)', 'video filme clipe mp4 interface gui'), ui('ViewportFrame', 'Visão 3D (ViewportFrame)', 'viewport modelo 3d preview interface gui'),
+      it('BillboardGui', 'Interface flutuante (BillboardGui)', 'billboard gui placa 3d acima'), it('SurfaceGui', 'Interface na superfície (SurfaceGui)', 'surface gui tela tv parede placa'), '-',
+      it('IntValue', 'IntValue (número inteiro)', 'valor numero'), it('NumberValue', 'NumberValue (número)', 'valor numero'), it('StringValue', 'StringValue (texto)', 'valor texto'), it('BoolValue', 'BoolValue (sim/não)', 'valor booleano'), it('RemoteEvent', 'RemoteEvent (multijogador)', 'rede evento remoto'),
     ];
   }
   function menuObjeto(x, y) {
     const r = noSel(), serv = r && (N.CLASSES[r.no.ClassName] || {}).servico;
     abrirMenu(x, y, [
-      { i: '＋', t: 'Inserir objeto…', f: () => abrirMenu(x + 20, y, itensInserir()) },
+      { i: '＋', t: 'Inserir objeto…', f: () => abrirMenu(x + 20, y, itensInserir(), { busca: true }) },
       ...(r && r.no.ClassName === 'Script' ? [{ i: '📝', t: 'Abrir script', f: () => abrirScript(r.no.id) }] : []),
       '-', { i: '✂️', t: 'Recortar', k: 'Ctrl+X', f: recortar, desab: !r || serv }, { i: '📄', t: 'Copiar', k: 'Ctrl+C', f: copiar, desab: !r || serv }, { i: '📋', t: 'Colar dentro', k: 'Ctrl+V', f: () => colar(true), desab: !area }, { i: '⧉', t: 'Duplicar', k: 'Ctrl+D', f: duplicar, desab: !r || serv },
       '-', { i: '✏️', t: 'Renomear', k: 'F2', f: () => renomear(r.no.id), desab: !r || serv }, { i: '🧩', t: 'Agrupar como modelo', k: 'Ctrl+G', f: agrupar, desab: !r || serv }, { i: '💥', t: 'Desagrupar', k: 'Ctrl+U', f: desagrupar, desab: !r || r.no.ClassName !== 'Model' },
@@ -643,6 +678,7 @@
     if (r && N.PODE_TER_FILHOS(r.no.ClassName) && !N.EH_PARTE(classe)) return r.no;
     if (N.EH_PARTE(classe) || classe === 'Model' || classe === 'Folder') return servico('Workspace');
     if (classe === 'Script') return servico('ServerScriptService');
+    if (N.EH_GUI3D(classe)) return r && N.EH_PARTE(r.no.ClassName) ? r.no : servico('Workspace');
     if (N.EH_UI(classe) || classe === 'ScreenGui') return servico('StarterGui');
     if (classe === 'Sound') return servico('SoundService');
     return servico('Workspace');
@@ -665,7 +701,8 @@
   function inserirObjeto(classe, paiId) {
     if (!ehCena()) return;
     const pai = paiId ? acharNo(paiId).no : paiPadrao(classe);
-    if (['PointLight', 'BillboardText', 'ClickDetector'].includes(classe) && !N.EH_PARTE(pai.ClassName)) toast('Dica: coloque esse objeto dentro de uma parte (Part)');
+    if (['PointLight', 'BillboardText', 'ClickDetector', 'BillboardGui', 'SurfaceGui'].includes(classe) && !N.EH_PARTE(pai.ClassName)) toast('Dica: coloque esse objeto dentro de uma parte (Part)');
+    if (N.EH_UI(classe)) return inserirUI(classe);
     const no = N.criar(classe, {}, classe);
     if (classe === 'Model') { no.Name = 'Modelo'; }
     return adicionar(no, pai);
@@ -680,10 +717,10 @@
   }
   function inserirUI(classe) {
     if (!ehCena()) return;
-    let pai = noSel() && (N.EH_UI(noSel().no.ClassName) || noSel().no.ClassName === 'ScreenGui') ? noSel().no : null;
+    let pai = noSel() && (N.EH_UI(noSel().no.ClassName) || N.EH_TELA(noSel().no.ClassName)) && noSel().no.ClassName !== 'VideoFrame' ? noSel().no : null;
     if (classe === 'ScreenGui') return adicionar(N.criar('ScreenGui', {}, 'ScreenGui'), servico('StarterGui'));
     if (!pai) { const sg = servico('StarterGui'); pai = sg.children.find(c => c.ClassName === 'ScreenGui'); if (!pai) { pai = N.criar('ScreenGui', {}, 'ScreenGui'); sg.children.push(pai); } }
-    const props = classe === 'TextLabel' ? { Position: [0.5, 0, 0, 20], AnchorPoint: [0.5, 0], Text: 'Texto' } : classe === 'TextButton' ? { Position: [0.5, 0, 0.5, 0], AnchorPoint: [0.5, 0.5], Text: 'Clique aqui' } : classe === 'Frame' ? { Position: [0.5, 0, 0.5, 0], AnchorPoint: [0.5, 0.5], Size: [0, 300, 0, 200], BackgroundTransparency: 0.2 } : { Position: [0, 20, 0, 20], Image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/280px-PNG_transparency_demonstration_1.png' };
+    const props = classe === 'VideoFrame' ? { Position: [0.5, 0, 0.5, 0], AnchorPoint: [0.5, 0.5] } : classe === 'ViewportFrame' ? { Position: [0.5, 0, 0.5, 0], AnchorPoint: [0.5, 0.5] } : classe === 'TextLabel' ? { Position: [0.5, 0, 0, 20], AnchorPoint: [0.5, 0], Text: 'Texto' } : classe === 'TextButton' ? { Position: [0.5, 0, 0.5, 0], AnchorPoint: [0.5, 0.5], Text: 'Clique aqui' } : classe === 'Frame' ? { Position: [0.5, 0, 0.5, 0], AnchorPoint: [0.5, 0.5], Size: [0, 300, 0, 200], BackgroundTransparency: 0.2 } : { Position: [0, 20, 0, 20], Image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/280px-PNG_transparency_demonstration_1.png' };
     return adicionar(N.criar(classe, props, classe), pai);
   }
   function excluirSel() {
@@ -754,6 +791,7 @@
     else if (t.t === 'enum') c = `<select data-p="${k}">${t.lista.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
     else if (t.t === 'codigo') c = `<button class="p-btn" data-abrir-script="${n.id}">📝 Abrir script (${(v || '').split('\n').length} linhas)</button>`;
     else if (t.t === 'som') c = `<select data-p="${k}" data-som>${N.SONS_PRONTOS.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}<option value="__url" ${N.SONS_PRONTOS.includes(v) ? '' : 'selected'}>URL…</option></select>${N.SONS_PRONTOS.includes(v) ? '' : `<input type="text" data-p="${k}" value="${esc(v)}">`}`;
+    else if (t.t === 'midia') { const arq = /^data:/.test(v || ''); c = `<input type="text" data-p="${k}" value="${arq ? '' : esc(v)}" placeholder="${arq ? '📎 arquivo do aparelho (' + Math.round(v.length * 0.75 / 1024) + ' KB)' : 'URL ou 📁'}"><button class="p-btn" style="flex:0 0 auto;width:auto;padding:0 8px" data-midia="${k}" title="Escolher ${t.video ? 'vídeo' : 'imagem'} do aparelho">📁</button>`; }
     else c = `<input type="text" data-p="${k}" value="${esc(v)}">`;
     return `<div class="p-lin">${lbl}<div>${c}</div></div>`;
   }
@@ -787,7 +825,33 @@
     if (el.dataset.hex !== undefined && !/^#[0-9a-f]{6}$/i.test(el.value)) { renderProps(); return; }
     aplicarProp(r.no, el.dataset.p, lerValorProp(el, r.no)); registrar(); renderProps();
   });
-  $('#props').addEventListener('click', e => { const b = e.target.closest('[data-abrir-script]'); if (b) abrirScript(b.dataset.abrirScript); });
+  $('#props').addEventListener('click', e => {
+    const b = e.target.closest('[data-abrir-script]'); if (b) abrirScript(b.dataset.abrirScript);
+    const m = e.target.closest('[data-midia]'); if (m) escolherMidia(m.dataset.midia);
+  });
+  // imagem: diminui para no máximo 1024 px (WebP). vídeo: mesmas regras dos planos dos projetos de arquivos
+  function escolherMidia(k) {
+    const r = noSel(); if (!r) return; const video = k === 'Video';
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = video ? 'video/*' : 'image/*';
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      try {
+        let url;
+        if (video) { const v = await prepararVideo(f); const mime = /\.webm$/i.test(v.nome) ? 'video/webm' : (f.type || 'video/mp4'); url = `data:${mime};base64,${v.arq.conteudo}`; }
+        else url = await imagemPequena(f, 1024);
+        aplicarProp(r.no, k, url); registrar(); renderProps(); toast(video ? '🎬 Vídeo colocado' : '🖼️ Imagem colocada');
+      } catch (er) { toast((video ? '🎬 ' : '🖼️ ') + er.message, 5000); }
+    };
+    inp.click();
+  }
+  function imagemPequena(f, max) {
+    return new Promise((ok, no) => {
+      const u = URL.createObjectURL(f), im = new Image();
+      im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); let d = c.toDataURL('image/webp', 0.85); if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/png'); ok(d); };
+      im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Não deu para abrir a imagem')); };
+      im.src = u;
+    });
+  }
   function atualizarCamposTransform() {
     const r = noSel(); if (!r) return;
     for (const k of ['Position', 'Size', 'Orientation']) { const v = r.no.props[k]; if (!v) continue; $$(`#props input[data-p="${k}"]`).forEach(inp => { inp.value = r3(v[+inp.dataset.i]); }); }
@@ -1819,11 +1883,12 @@
   const DOCS_TEXTO = `ARCÁDIA STUDIO · API DE SCRIPTS (jogos 3D)
 Scripts podem ser em Lua (padrão) ou JavaScript. A API é parecida com a de estúdios populares.
 
-OBJETOS (classes): Part, SpawnLocation, Model, Folder, Script, PointLight, BillboardText, Sound, ClickDetector, ScreenGui, Frame, TextLabel, TextButton, ImageLabel, IntValue, NumberValue, StringValue, BoolValue, RemoteEvent.
+OBJETOS (classes): Part, SpawnLocation, Model, Folder, Script, PointLight, BillboardText, BillboardGui, SurfaceGui, Sound, ClickDetector, ScreenGui, Frame, TextLabel, TextButton, ImageLabel, VideoFrame, ViewportFrame, IntValue, NumberValue, StringValue, BoolValue, RemoteEvent.
 Serviços: Workspace (mundo 3D), Players, Lighting, ReplicatedStorage, ServerScriptService, StarterGui, SoundService, RunService, UserInputService, TweenService, Debris.
 
 PROPRIEDADES DE Part: Position (Vector3), Size (Vector3), Orientation (graus), Color (Color3), Material (Plastic, SmoothPlastic, Wood, Brick, Concrete, Grass, Sand, Metal, DiamondPlate, Neon, Glass, Ice, Marble, Slate, Fabric), Transparency, Anchored, CanCollide, CanTouch, Shape (Block, Ball, Cylinder, Wedge), Velocity.
 Interface: Position/Size são UDim2 (escalaX, pixelsX, escalaY, pixelsY), AnchorPoint (Vector2), Text, TextSize, TextColor3, BackgroundColor3, BackgroundTransparency, Visible, CornerRadius.
+RECIPIENTES DE INTERFACE: ScreenGui (na tela, dentro do StarterGui), BillboardGui (dentro de uma Part: flutua e olha para a câmera; Size em studs, StudsOffset, AlwaysOnTop) e SurfaceGui (dentro de uma Part: colada na face Face = Front/Back/Top/Bottom/Left/Right; PixelsPerStud). Dentro deles vão Frame, TextLabel, TextButton, ImageLabel (Image = URL), VideoFrame (Video = URL, Playing, Looped, Volume) e ViewportFrame (coloque Parts dentro; CameraPosition, CameraFocus, FieldOfView, Ambient).
 
 GLOBAIS: game, workspace, script, print, warn, wait(s), task.wait/spawn/delay, Vector3.new, Color3.fromRGB/new, UDim2.new, Vector2.new, Instance.new(classe, pai), TweenInfo.new, Enum, BrickColor.new.
 MÉTODOS: FindFirstChild(nome), WaitForChild(nome), GetChildren(), GetDescendants(), Clone(), Destroy(), IsA(classe), game:GetService(nome), Players:GetPlayerFromCharacter(modelo), model:MoveTo(Vector3), Sound:Play()/Stop(), Humanoid:TakeDamage(n), TweenService:Create(obj, info, {Prop = valor}):Play(), Debris:AddItem(obj, s).
