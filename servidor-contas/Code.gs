@@ -857,13 +857,14 @@ ACOES.verificadorResultado = function (r) {
    - palavrão ou ofensa leve: o servidor recusa e pede outro nome;
    - grave (pornografia, gore, racismo e outros ódios, abuso infantil, nazismo): recusa com um aviso;
      na próxima vez (mesmo e-mail), a conta ganha um nome aleatório ("Jogador 1234").
-   Vale para criar conta e para trocar de nome. Nomes que já existem não mudam. */
+   Vale para criar conta e para trocar de nome. Conta com nome antigo barrado: o site pede um nome novo
+   (tela sem fechar), sem contar aviso pelo nome antigo. */
 TABELAS.AvisosNome = ['email', 'avisos', 'ultimoNome', 'atualizadoEm'];
 var NOME_GRAVE = /\b(porn\w*|hentai|nsfw|rule ?34|r34|sexo|sexy|sex|nudes?|nudez|putaria|buceta|xoxota|pussy|boobs|penis|vagina|pau ?duro|punheta|gozad\w*|gore|snuff|decapitad\w*|esquartej\w*|estupr\w*|rape|onlyfans|nigg(a|er|uh)s?|crioul[oa]s?|negrinh[oa]|macaco preto|nazis?t?a?s?|hitler|heil|sieg ?heil|white ?power|holocausto|viad[oa]s?|bichas?|traveco|sapatao|retardad[oa]s?|mongoloide|terrorist\w*)\b/;
 var NOME_GRAVE_JUNTO = /(porn|hentai|xvideo|nigger|nigga|hitler|buceta|xoxota|pedofil|lolicon|shotacon|estupr|punheta|siegheil|whitepower|onlyfans)/;
-var NOME_LEVE = /\b((th?e|teh|tha|da|de|d)[^a-z0-9]*choice[s]?([^a-z0-9]*sp)?|porra|caralh\w*|merda|bosta|fod[ae]\w*|fodid[oa]|put[ao]s?|putinh[ao]|fdp|pqp|vsf|tnc|krl|crl|arrombad[oa]|cuzao|cuzinho|cu|desgracad[oa]|piranha|vagabund[oa]|otari[oa]|babac[ao]|corno|shit|fuck\w*|bitch|asshole|cock|cunt|bastard)\b/;
+var NOME_LEVE = /\b((th?e|teh|tha|da|de|d|t)[^a-z0-9]*t?choi[cs]e[s]?([^a-z0-9]*sp)?|porra|caralh\w*|merda|bosta|fod[ae]\w*|fodid[oa]|put[ao]s?|putinh[ao]|fdp|pqp|vsf|tnc|krl|crl|arrombad[oa]|cuzao|cuzinho|cu|desgracad[oa]|piranha|vagabund[oa]|otari[oa]|babac[ao]|corno|shit|fuck\w*|bitch|asshole|cock|cunt|bastard)\b/;
 // "The Choice" (balada para adolescentes) escrito junto ou disfarçado: thechoice, dchoice, dachoice...
-var NOME_LEVE_JUNTO = /(the|teh|tha|da|de|^d)choice/;
+var NOME_LEVE_JUNTO = /(the|teh|tha|da|de|^d|^t)t?choi[cs]e/;
 function avaliarNome(n) {
   var bruto = String(n || ''), t = normalizarTexto(bruto) + ' \n ' + normalizarTexto(bruto, true) + ' \n ' + normalizarTexto(bruto, true).replace(/[0-9_]+/g, ' '), junto = normalizarTexto(bruto).replace(/[^a-z]/g, '') + ' ' + normalizarTexto(bruto, true).replace(/[^a-z]/g, '');
   if (TEXTO_ABUSO.test(t) || NOME_GRAVE.test(t) || NOME_GRAVE_JUNTO.test(junto) || SITES_PROIBIDOS.test(t)) return 'grave';
@@ -889,6 +890,9 @@ function conferirNome(email, nome) {
     var ok = conferirNome(r.email, limparNome(r.nome)); r.nome = ok.nome;
     var res = cadastrar(r); if (ok.aviso) res.avisoNome = ok.aviso; return res;
   };
+  // contas com nome de antes da checagem: o site pede um nome novo (sem contar aviso)
+  var publicoN = publico;
+  publico = function (c) { var u = publicoN(c); u.nomeTrocar = avaliarNome(c.nome) !== 'ok'; return u; };
   ACOES.alterarNome = function (r) {
     var conta = contaDoToken(r.token).conta, ok = conferirNome(conta.email, limparNome(r.nome)); r.nome = ok.nome;
     var res = alterarNome(r); if (ok.aviso) res.aviso = ok.aviso; return res;
@@ -2012,5 +2016,21 @@ var AVATAR_LIVRES = ['formato', 'versao', 'nome', 'pele', 'camisa', 'calca', 'sa
       }
     }
     return salvarN(r);
+  };
+})();
+
+/* ---- nome barrado de antes da checagem: aparece como "########" para os outros até a pessoa trocar ----
+   (fica no fim do arquivo para pegar todas as versões de perfil, verPerfil, cartaoConta e metaConteudo) */
+function nomeVisivel(n) { n = String(n == null ? '' : n); return avaliarNome(n) === 'ok' ? n : new Array(Math.max(4, Math.min(12, n.length)) + 1).join('#'); }
+(function () {
+  var meta = metaConteudo, cartao = cartaoConta, perfilN = ACOES.perfil, verN = ACOES.verPerfil, publicarN = ACOES.publicarConteudo;
+  metaConteudo = function () { var m = meta.apply(null, arguments); if (m) m.autor = nomeVisivel(m.autor); return m; };
+  cartaoConta = function () { var k = cartao.apply(null, arguments); if (k) k.nome = nomeVisivel(k.nome); return k; };
+  ACOES.perfil = function (r) { var res = perfilN(r); if (res && res.perfil) res.perfil.nome = nomeVisivel(res.perfil.nome); return res; };
+  ACOES.verPerfil = function (r) { var res = verN(r); if (res && res.perfil) res.perfil.nome = nomeVisivel(res.perfil.nome); return res; };
+  ACOES.publicarConteudo = function (r) {
+    var conta = contaDoToken(r.token).conta;
+    if (avaliarNome(conta.nome) !== 'ok') throw erro('Troque o seu nome em "Minha conta" antes de publicar: o nome atual não segue as regras da ' + CONFIG.NOME + '.');
+    return publicarN(r);
   };
 })();

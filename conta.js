@@ -219,11 +219,43 @@
     else { b.classList.add('sem'); b.innerHTML = '<span class="av">👤</span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
     // só avisa a página quando a conta muda de verdade (entrou, saiu, trocou nome/foto).
     // Antes avisava a cada "estou on-line" (2 em 2 min), e cada aviso disparava 4 pedidos ao servidor.
+    if (c && c.usuario && c.usuario.nomeTrocar) pedirNomeNovo();
     const sig = c && c.usuario ? JSON.stringify(c.usuario) : '';
     if (sig === ultimaConta) return; ultimaConta = sig;
     window.dispatchEvent(new CustomEvent('arcadia-conta', { detail: c && c.usuario }));
   }
   let ultimaConta = null;
+  // nome de antes da checagem de nomes que agora é barrado: pede outro, sem botão de fechar
+  function pedirNomeNovo() {
+    try { if (window.top !== window.self) return; } catch (e) { return; }
+    if (document.getElementById('ct-nome-novo') || !document.body) return;
+    const f = document.createElement('div'); f.id = 'ct-nome-novo';
+    f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true');
+    f.style.cssText = 'position:fixed;inset:0;z-index:2147483001;background:rgba(5,5,10,.85);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif;color:#ececf3';
+    f.innerHTML = `<div style="width:100%;max-width:440px;background:#13131b;border:1px solid #33334a;border-radius:18px;padding:22px">
+  <h2 style="margin:0 0 8px;font-size:21px">Escolha um nome novo ✏️</h2>
+  <p style="margin:0 0 14px;color:#b9b9cc;font-size:14.5px;line-height:1.55">O seu nome não segue as regras da Arcádia. Para continuar, escolha outro.</p>
+  <input id="ct-nn-nome" maxlength="24" autocomplete="nickname" placeholder="Seu novo nome" style="width:100%;box-sizing:border-box;height:44px;border-radius:10px;border:1px solid #33334a;background:#0c0c12;color:#ececf3;padding:0 12px;font:inherit;font-size:15px">
+  <p id="ct-nn-erro" style="display:none;margin:10px 0 0;color:#f87171;font-size:14px;line-height:1.45"></p>
+  <button id="ct-nn-ok" style="width:100%;margin-top:14px;height:46px;border:0;border-radius:12px;font:inherit;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(135deg,#8b5cf6,#22d3ee);cursor:pointer">Salvar nome</button>
+</div>`;
+    document.body.appendChild(f);
+    const campo = f.querySelector('#ct-nn-nome'), ok = f.querySelector('#ct-nn-ok'), er = f.querySelector('#ct-nn-erro');
+    f.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); });
+    ok.onclick = async () => {
+      const c = ler(); if (!c) { f.remove(); return; }
+      ok.disabled = true; ok.textContent = 'Salvando…'; er.style.display = 'none';
+      try {
+        const j = await api('alterarNome', { token: c.token, nome: campo.value });
+        c.usuario = j.usuario; gravar(c);
+        if (j.aviso) { er.textContent = j.aviso; er.style.display = ''; er.style.color = '#fbbf24'; campo.value = j.usuario.nome; }
+        if (!j.usuario.nomeTrocar) { setTimeout(() => f.remove(), j.aviso ? 4000 : 0); }
+        atualizarBotao();
+      } catch (e) { er.textContent = e.message || 'Não deu para salvar. Tente de novo.'; er.style.display = ''; }
+      ok.disabled = false; ok.textContent = 'Salvar nome';
+    };
+    setTimeout(() => campo.focus(), 50);
+  }
 
   /* ---------------- telas ---------------- */
   let pendente = null; // { desafio, email, motivo, senhaHashNova? }
