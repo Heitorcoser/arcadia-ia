@@ -124,3 +124,12 @@ Ao criar conta ou trocar de nome, o servidor confere o nome:
 - **Palavrão, ofensa leve ou marca de balada para adolescentes ("The Choice"):** recusa e pede outro nome.
 - **Grave** (pornografia, gore, racismo e outros ódios, nazismo, abuso infantil): recusa com um aviso. Se o mesmo e-mail tentar de novo um nome assim, a conta ganha um nome aleatório ("Jogador 1234"). Os avisos ficam na aba `AvisosNome`.
 - **Nomes antigos que agora são barrados:** a conta vê uma tela sem botão de fechar pedindo outro nome, e não joga nem publica até trocar. Para os outros, o nome aparece como `########`. O nome antigo não conta aviso.
+
+## Filtro de palavras (####)
+
+Palavrões e termos proibidos viram `####`, como no Roblox:
+- **Chat dos jogos do Studio:** quem manda já envia filtrado, e quem recebe filtra de novo. Os nomes dos jogadores no chat também.
+- **Títulos e descrições de jogos, frase e bio do perfil, jogo que a pessoa está jogando:** o servidor troca na hora de mostrar (vale também para o que já existia).
+- **Suporte Pro Max:** a mensagem chega ao criador já filtrada.
+
+O filtro fica em dois lugares iguais: `filtro.js` (site) e o bloco `// >>> filtro de palavras` do `Code.gs`. Ao mudar a lista, mude nos dois.

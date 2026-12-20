@@ -1116,6 +1116,7 @@ end
         document.head.appendChild(st);
       }
       const barra = document.createElement('div'); barra.className = 'as-rede'; barra.innerHTML = '<span>👥 Procurando servidor…</span><button title="Chat (Enter)">💬</button>'; container.appendChild(barra);
+      const filtrar = t => (window.ArcadiaFiltro ? window.ArcadiaFiltro.censurar(String(t == null ? '' : t)) : t); // palavrões viram ####
       const log_ = document.createElement('div'); log_.className = 'as-chat'; container.appendChild(log_);
       const caixa = document.createElement('div'); caixa.className = 'as-chat-in'; caixa.innerHTML = '<input maxlength="160" placeholder="Escreva e aperte Enter (Esc fecha)">'; container.appendChild(caixa);
       const entrada = caixa.querySelector('input');
@@ -1125,12 +1126,12 @@ end
       entrada.addEventListener('keydown', e => {
         e.stopPropagation();
         if (e.key === 'Escape') fecharChat();
-        if (e.key === 'Enter') { const t = entrada.value.trim(); fecharChat(); if (t) { rede.chat(t); mostrarChat(jogador.Name, t, true); balao(avatarObj ? avatarObj.grupo : null, t); jogador.sinal('Chatted').Fire(t); } }
+        if (e.key === 'Enter') { const t = filtrar(entrada.value.trim()); fecharChat(); if (t) { rede.chat(t); mostrarChat(jogador.Name, t, true); balao(avatarObj ? avatarObj.grupo : null, t); jogador.sinal('Chatted').Fire(t); } }
       });
       entrada.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== entrada) caixa.style.display = 'none'; }, 100));
       addEventListener('keydown', e => { if (parado || caixa.style.display === 'block' || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return; if (e.key === 'Enter' || e.key === '/') { e.preventDefault(); abrirChat(); } });
       function mostrarChat(nome, txt, meu) {
-        const d = document.createElement('div'); d.innerHTML = `<b style="${meu ? 'color:#fde68a' : ''}">${esc(nome)}:</b> ${esc(txt)}`; log_.appendChild(d);
+        const d = document.createElement('div'); d.innerHTML = `<b style="${meu ? 'color:#fde68a' : ''}">${esc(filtrar(nome))}:</b> ${esc(filtrar(txt))}`; log_.appendChild(d);
         while (log_.children.length > 7) log_.firstChild.remove();
         setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 1000); }, 12000);
       }
@@ -1140,11 +1141,11 @@ end
       const txtBarra = barra.querySelector('span');
       rede.on('status', (t, i) => { txtBarra.textContent = t ? '👥 ' + t : `👥 ${i.jogadores} jogando · servidor ${i.servidor}`; });
       rede.on('conectado', i => { jogador.props.UserId = 1000 + rede.meuId; log('log', `🌐 Multijogador: servidor ${i.servidor}${i.souHost ? ' (você é o anfitrião)' : ''}`); });
-      rede.on('entrou', (id, info) => { criarRemoto(id, info); sistema(`👋 ${info.nome} entrou`); });
+      rede.on('entrou', (id, info) => { if (info) info.nome = filtrar(info.nome); criarRemoto(id, info); sistema(`👋 ${info.nome} entrou`); });
       rede.on('saiu', id => { const r = remotos.get(id); if (r) sistema(`🚪 ${r.inst.Name} saiu`); removerRemoto(id); });
       rede.on('pos', (id, d) => { const r = remotos.get(id); if (!r || !d || !Array.isArray(d.p)) return; r.alvo.set(+d.p[0] || 0, +d.p[1] || 0, +d.p[2] || 0); r.alvoYaw = +d.y || 0; r.a = d.a || 'parado'; r.vel = +d.v || 0; r.morto = !!d.m; if (!r.temPos) { r.temPos = true; r.pos.copy(r.alvo); r.yaw = r.alvoYaw; } });
       rede.on('ls', (id, v) => { const r = remotos.get(id); if (r && v && typeof v === 'object') aplicarLs(r.inst, v); });
-      rede.on('chat', (id, txt) => { const r = remotos.get(id); if (!r) return; mostrarChat(r.inst.Name, txt); balao(r.grupo, txt); r.inst.sinal('Chatted').Fire(txt); });
+      rede.on('chat', (id, txt) => { const r = remotos.get(id); if (!r) return; txt = filtrar(txt); mostrarChat(r.inst.Name, txt); balao(r.grupo, txt); r.inst.sinal('Chatted').Fire(txt); });
       rede.on('re', (tipo, caminho, de, args) => {
         const t = porCaminho(caminho); if (!t || t.ClassName !== 'RemoteEvent') return;
         const a = (Array.isArray(args) ? args : []).map(desArg);

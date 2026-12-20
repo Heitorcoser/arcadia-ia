@@ -853,6 +853,39 @@ ACOES.verificadorResultado = function (r) {
   return { estado: 'bloqueado' };
 };
 
+// >>> filtro de palavras (o mesmo bloco está no filtro.js do site e no Code.gs do servidor: mude nos dois)
+var ArcadiaFiltro = (function () {
+  var GRAVE = 'porn\\w*|hentai|nsfw|rule34|r34|sexo|sexy|sex|nudes?|nudez|nuas?|putaria|buceta|xoxota|pussy|boobs|penis|vagina|punheta|gozad\\w*|gore|snuff|decapitad\\w*|esquartej\\w*|estupr\\w*|rape|onlyfans|nigg(a|er|uh)s?|crioul[oa]s?|negrinh[oa]s?|nazis?|nazistas?|hitler|heil|holocausto|viad[oa]s?|viadinh[oa]s?|bichas?|traveco|sapatao|retardad[oa]s?|mongoloides?|terrorist\\w*|loli(s|con)?|shota(con)?|pedofil\\w*|pedophil\\w*';
+  var LEVE = 'porra|caralh\\w*|merdas?|bostas?|fod[ae]\\w*|fodid[oa]s?|put[ao]s?|putinh[ao]s?|fdp|pqp|vsf|vtnc|tnc|krl|crl|arrombad\\w*|cuzao|cuzinho|cu|desgracad[oa]s?|piranhas?|vagabund[oa]s?|otari[oa]s?|babac[ao]s?|cornos?|idiotas?|imbecis?|imbecil|shit|fuck\\w*|bitch\\w*|asshole|cock|cunt|bastard|tchoice|dchoice|thechoice|dachoice|dechoice';
+  var FRASES = /^(pau duro|sieg heil|white power|rule 34|macaco preto|(th?e|teh|tha|da|de|d|t) t?choi[cs]e)$/;
+  var PALAVRA = new RegExp('^(' + GRAVE + '|' + LEVE + ')$');
+  var RAIZ = /(porn|hentai|xvideo|nigger|nigga|hitler|buceta|xoxota|pedofil|lolicon|shotacon|estupr|punheta|caralh|onlyfans|arrombad)/;
+  var LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's' };
+  function semAcento(t) { t = String(t || '').toLowerCase(); try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return t; }
+  // formas de uma palavra para comparar: com troca de números por letras, sem números e com letras repetidas juntadas
+  function formas(tok) {
+    var t = semAcento(tok), a = t.replace(/[0134578@$]/g, function (c) { return LEET[c] || c; }).replace(/[^a-z]/g, ''), b = t.replace(/[^a-z]/g, '');
+    var f = [a, b, a.replace(/(.)\1{2,}/g, '$1'), b.replace(/(.)\1{2,}/g, '$1')];
+    return f.filter(function (x, i) { return x && f.indexOf(x) === i; });
+  }
+  function ruim(tok) { return formas(tok).some(function (f) { return PALAVRA.test(f) || RAIZ.test(f); }); }
+  function parRuim(a, b) { var fa = formas(a), fb = formas(b); return fa.some(function (x) { return fb.some(function (y) { return FRASES.test(x + ' ' + y); }); }); }
+  function tampar(t) { return new Array(t.length + 1).join('#'); }
+  // troca cada palavra proibida por ####, como no Roblox
+  function censurar(texto) {
+    if (texto == null) return texto;
+    var p = String(texto).split(/(\s+)/), idx = [];
+    for (var i = 0; i < p.length; i++) if (p[i] && !/^\s+$/.test(p[i])) idx.push(i);
+    var tapar = {};
+    idx.forEach(function (i, k) { if (ruim(p[i])) tapar[i] = 1; if (k > 0 && parRuim(p[idx[k - 1]], p[i])) { tapar[i] = 1; tapar[idx[k - 1]] = 1; } });
+    for (var j in tapar) p[j] = tampar(p[j]);
+    return p.join('');
+  }
+  function temProibido(texto) { return censurar(texto) !== String(texto == null ? '' : texto); }
+  return { censurar: censurar, temProibido: temProibido };
+})();
+// <<< filtro de palavras
+
 /* ---------------------------- nomes dos jogadores ----------------------------
    - palavrão ou ofensa leve: o servidor recusa e pede outro nome;
    - grave (pornografia, gore, racismo e outros ódios, abuso infantil, nazismo): recusa com um aviso;
@@ -1846,7 +1879,7 @@ function videosDoJogo(dados) {
 
 /* ---- Pro Max: suporte direto com o criador do jogo ---- */
 ACOES.suporteCriador = function (r) {
-  var conta = contaDoToken(r.token).conta, a = planosAtivos(conta), c = conteudoAtivo(r.id), texto = limparTexto(r.texto, 1500);
+  var conta = contaDoToken(r.token).conta, a = planosAtivos(conta), c = conteudoAtivo(r.id), texto = ArcadiaFiltro.censurar(limparTexto(r.texto, 1500));
   if (!a.promax) throw erro('O suporte direto com o criador é um benefício do Pro Max.');
   if (texto.length < 5) throw erro('Escreva a sua mensagem.');
   if (c.autorEmail === conta.email) throw erro('Esse jogo é seu 🙂');
@@ -2019,15 +2052,21 @@ var AVATAR_LIVRES = ['formato', 'versao', 'nome', 'pele', 'camisa', 'calca', 'sa
   };
 })();
 
-/* ---- nome barrado de antes da checagem: aparece como "########" para os outros até a pessoa trocar ----
+/* ---- nome barrado de antes da checagem: aparece como "########" para os outros até a pessoa trocar;
+   palavrões e termos proibidos em títulos, descrições, frase e bio do perfil viram #### ----
    (fica no fim do arquivo para pegar todas as versões de perfil, verPerfil, cartaoConta e metaConteudo) */
 function nomeVisivel(n) { n = String(n == null ? '' : n); return avaliarNome(n) === 'ok' ? n : new Array(Math.max(4, Math.min(12, n.length)) + 1).join('#'); }
 (function () {
   var meta = metaConteudo, cartao = cartaoConta, perfilN = ACOES.perfil, verN = ACOES.verPerfil, publicarN = ACOES.publicarConteudo;
-  metaConteudo = function () { var m = meta.apply(null, arguments); if (m) m.autor = nomeVisivel(m.autor); return m; };
-  cartaoConta = function () { var k = cartao.apply(null, arguments); if (k) k.nome = nomeVisivel(k.nome); return k; };
+  var F = ArcadiaFiltro.censurar;
+  metaConteudo = function () { var m = meta.apply(null, arguments); if (m) { m.autor = nomeVisivel(m.autor); m.nome = F(m.nome); m.descricao = F(m.descricao); } return m; };
+  cartaoConta = function () { var k = cartao.apply(null, arguments); if (k) { k.nome = nomeVisivel(k.nome); if (k.jogo) k.jogo = F(k.jogo); } return k; };
   ACOES.perfil = function (r) { var res = perfilN(r); if (res && res.perfil) res.perfil.nome = nomeVisivel(res.perfil.nome); return res; };
-  ACOES.verPerfil = function (r) { var res = verN(r); if (res && res.perfil) res.perfil.nome = nomeVisivel(res.perfil.nome); return res; };
+  ACOES.verPerfil = function (r) {
+    var res = verN(r); if (res && res.perfil) { res.perfil.nome = nomeVisivel(res.perfil.nome); if (res.perfil.jogo) res.perfil.jogo = F(res.perfil.jogo); }
+    var p = res && res.personalizacao; if (p) { p.frase = F(p.frase); p.bio = F(p.bio); }
+    return res;
+  };
   ACOES.publicarConteudo = function (r) {
     var conta = contaDoToken(r.token).conta;
     if (avaliarNome(conta.nome) !== 'ok') throw erro('Troque o seu nome em "Minha conta" antes de publicar: o nome atual não segue as regras da ' + CONFIG.NOME + '.');
