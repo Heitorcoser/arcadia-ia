@@ -123,4 +123,4 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 Ao criar conta ou trocar de nome, o servidor confere o nome:
 - **Palavrão, ofensa leve ou marca de balada para adolescentes ("The Choice"):** recusa e pede outro nome.
 - **Grave** (pornografia, gore, racismo e outros ódios, nazismo, abuso infantil): recusa com um aviso. Se o mesmo e-mail tentar de novo um nome assim, a conta ganha um nome aleatório ("Jogador 1234"). Os avisos ficam na aba `AvisosNome`.
-- Nomes que já existiam antes não mudam.
+- **Nomes antigos que agora são barrados:** a conta vê uma tela sem botão de fechar pedindo outro nome, e não joga nem publica até trocar. Para os outros, o nome aparece como `########`. O nome antigo não conta aviso.
