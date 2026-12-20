@@ -237,6 +237,9 @@
   }
   const campoSenha = (id, ph, auto) => `<label class="ct-campo"><span>${ph}</span><div class="ct-senha"><input id="${id}" type="password" autocomplete="${auto}" minlength="8" required><button type="button" data-ver="${id}">mostrar</button></div></label>`;
   function ligarVerSenha() { caixa().querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.ver); i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'mostrar' : 'esconder'; }); }
+  // data de nascimento: hoje no fuso de Brasília e idade em anos (null se a data for inválida ou no futuro)
+  function hojeBR() { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); }
+  function idadeDe(n) { if (!/^\d{4}-\d{2}-\d{2}$/.test(n || '') || n > hojeBR() || n < '1900-01-01') return null; const h = hojeBR(); let a = +h.slice(0, 4) - +n.slice(0, 4); if (h.slice(5) < n.slice(5)) a--; return a; }
   function forca(s) { let p = 0; if (s.length >= 8) p++; if (s.length >= 12) p++; if (/[A-Z]/.test(s) && /[a-z]/.test(s)) p++; if (/\d/.test(s)) p++; if (/[^A-Za-z0-9]/.test(s)) p++; return p; }
   function validarSenha(s) { if (s.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.'); if (forca(s) < 2) throw new Error('Senha fraca demais. Misture letras, números ou símbolos.'); }
 
@@ -262,6 +265,8 @@
       c.innerHTML = `${x}<h2>Criar conta</h2><p class="sub">É grátis. Vamos mandar um código para confirmar seu e-mail.</p>${semServidor}<div class="ct-bloco">${VANTAGENS}</div>
         <form id="ct-form" autocomplete="on"><label class="ct-campo"><span>Seu nome nos jogos</span><input id="ct-nome" maxlength="24" autocomplete="nickname" required></label>
         <label class="ct-campo"><span>E-mail</span><input id="ct-email" type="email" autocomplete="email" required></label>
+        <label class="ct-campo"><span>Data de nascimento <small style="color:#9696ab">(não dá para mudar depois)</small></span><input id="ct-nasc" type="date" min="1900-01-01" max="${hojeBR()}" autocomplete="bday" required></label>
+        <label class="ct-check" id="ct-resp-box" style="display:none"><input type="checkbox" id="ct-resp"><span><b>👪 Sou o pai, mãe ou responsável</b><small>Menores de 12 anos só criam conta com o responsável junto. Marcando, você autoriza a conta e aceita os termos pela criança.</small></span></label>
         ${campoSenha('ct-senha', 'Senha (mínimo 8 caracteres)', 'new-password')}<div class="ct-forca" style="margin:-6px 0 12px"><i id="ct-forca"></i></div>
         ${campoSenha('ct-senha2', 'Repita a senha', 'new-password')}
         <label class="ct-check"><input type="checkbox" id="ct-2f" checked><span><b>🛡️ Verificação em duas etapas por e-mail</b><small>Além da senha, pedimos um código enviado para o seu e-mail toda vez que alguém entrar. Recomendado.</small></span></label>
@@ -269,11 +274,14 @@
         <div class="ct-rodape"><span>Já tem conta? <button class="ct-link" data-ir="entrar">Entrar</button></span></div>`;
       const cores = ['#ef4444', '#ef4444', '#f59e0b', '#eab308', '#22c55e', '#22c55e'];
       $('#ct-senha').oninput = e => { const p = forca(e.target.value); const i = $('#ct-forca'); i.style.width = (p / 5 * 100) + '%'; i.style.background = cores[p]; };
+      $('#ct-nasc').oninput = () => { const i = idadeDe($('#ct-nasc').value); $('#ct-resp-box').style.display = i !== null && i < 12 ? '' : 'none'; };
       $('#ct-form').onsubmit = e => { e.preventDefault(); ocupado($('#ct-ir'), async () => {
-        const nome = $('#ct-nome').value.trim(), email = $('#ct-email').value.trim(), senha = $('#ct-senha').value;
+        const nome = $('#ct-nome').value.trim(), email = $('#ct-email').value.trim(), senha = $('#ct-senha').value, nascimento = $('#ct-nasc').value, idade = idadeDe(nascimento);
         if (nome.length < 2) throw new Error('Escolha um nome com pelo menos 2 letras.');
+        if (idade === null) throw new Error('Informe a sua data de nascimento.');
+        if (idade < 12 && !$('#ct-resp').checked) throw new Error('Menores de 12 anos precisam do pai, mãe ou responsável junto. Peça para ele marcar a caixa.');
         validarSenha(senha); if (senha !== $('#ct-senha2').value) throw new Error('As duas senhas não são iguais.');
-        pendente = await api('cadastrar', { nome, email, senhaHash: await derivarSenha(email, senha), doisFatores: $('#ct-2f').checked, dispositivo: dispositivo() });
+        pendente = await api('cadastrar', { nome, email, nascimento, responsavelOk: idade < 12 && $('#ct-resp').checked, senhaHash: await derivarSenha(email, senha), doisFatores: $('#ct-2f').checked, dispositivo: dispositivo() });
         render('codigo');
       }); };
     }

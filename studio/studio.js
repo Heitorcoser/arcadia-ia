@@ -1573,6 +1573,7 @@
       sel = [no.id]; registrar(); reconstruirCena(); aoSelecionar(true); focar(); saida('ok', `🛒 Inserido do Marketplace: ${j.conteudo.nome} (por ${j.conteudo.autor})`);
       return `✓ “${j.conteudo.nome}” inserido na cena`;
     }
+    if ((tipo === 'personagem' || tipo === 'animacao') && !(C.temPlano && C.temPlano('pro')) && j.conteudo.autorId !== ((C.usuario() || {}).id)) throw new Error('Personagens e animações do Marketplace são do plano Pro (veja ⭐ Planos em Minha conta).');
     if (tipo === 'personagem') { N.avatar.salvar(Object.assign(dados, { marketId: undefined })); if (C.logado()) C.api('salvarNuvem', { chave: 'avatar', valor: JSON.stringify(N.avatar.lerSalvo()) }).catch(() => {}); return `✓ Você está vestindo “${j.conteudo.nome}”. Aperte Jogar para ver.`; }
     if (tipo === 'animacao') {
       if (!N.avatar.validaAnim(dados)) throw new Error('Animação inválida.');
