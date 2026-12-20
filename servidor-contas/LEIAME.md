@@ -121,6 +121,6 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 ## Nomes dos jogadores
 
 Ao criar conta ou trocar de nome, o servidor confere o nome:
-- **Palavrão ou ofensa leve:** recusa e pede outro nome.
+- **Palavrão, ofensa leve ou marca de balada para adolescentes ("The Choice"):** recusa e pede outro nome.
 - **Grave** (pornografia, gore, racismo e outros ódios, nazismo, abuso infantil): recusa com um aviso. Se o mesmo e-mail tentar de novo um nome assim, a conta ganha um nome aleatório ("Jogador 1234"). Os avisos ficam na aba `AvisosNome`.
 - Nomes que já existiam antes não mudam.
