@@ -44,7 +44,7 @@ Só uma janela do Studio fica conectada por vez: a que você abriu ou conectou p
 | Jogo 3D | `ver_cena`, `ler_objeto`, `buscar_objetos`, `criar_objeto`, `criar_varios`, `editar_objeto`, `editar_varios`, `duplicar_objeto`, `apagar_objeto`, `criar_script`, `ler_script`, `listar_scripts`, `inserir_modelo`, `listar_modelos`, `selecionar`, `posicionar_camera` |
 | Código (os dois tipos) | `procurar_no_codigo`, `substituir_no_codigo`, `abrir_no_editor` |
 | Projeto de arquivos | `listar_arquivos`, `ler_arquivo`, `escrever_arquivo`, `apagar_arquivo`, `definir_entrada` |
-| Testar | `jogar`, `parar`, `executar_codigo` (Lua/JS dentro do jogo, como a barra de comando), `estado_do_jogo`, `ler_saida`, `ler_erros`, `limpar_saida`, `capturar_tela`, `executar_no_studio` |
+| Testar | `jogar` (modos: normal, aqui, servidor, multijogador com 2 a 4 jogadores), `parar`, `executar_codigo` (Lua/JS dentro do jogo, como a barra de comando), `estado_do_jogo`, `ler_saida`, `ler_erros`, `limpar_saida`, `capturar_tela`, `executar_no_studio` |
 | Publicar | `publicar`, `link_do_jogo`, `publicar_na_comunidade` |
 
 `publicar_na_comunidade` salva o jogo em `comunidade/<id>.arcadia.json`, a capa em `comunidade/capas/` e atualiza `comunidade/index.json`. Depois de um commit e push, o jogo aparece para todo mundo na aba **Jogos de Players** da plataforma.

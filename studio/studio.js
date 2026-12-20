@@ -201,7 +201,7 @@
         ['Valores', [B('n:IntValue', '🔢', 'Número'), B('n:StringValue', '🔤', 'Texto'), B('n:BoolValue', '✅', 'Sim/Não'), B('n:RemoteEvent', '📡', 'RemoteEvent')]],
         ['Encaixe na grade', [{ html: `<div class="mini-col"><label>Mover <input type="number" id="snap-mover" step="0.25" min="0" value="${snap.mover}"></label><label>Girar° <input type="number" id="snap-girar" step="5" min="0" value="${snap.girar}"></label></div>` }]],
       ],
-      testar: [['Simulação', [B('jogar', '▶', 'Jogar', { c: 'play' }), B('parar', '■', 'Parar', { c: 'stop' })]], ['Captura', [B('captura', '📸', 'Foto da cena')]], ['Saída', [B('limparSaida', '🧹', 'Limpar saída')]]],
+      testar: [['Simulação', [B('jogar', '▶', 'Jogar', { c: 'play' }), B('jogarAqui', '📍', 'Jogar aqui'), B('rodarServidor', '⚙️', 'Rodar servidor'), B('parar', '■', 'Parar', { c: 'stop' })]], ['Multijogador', [B('multi2', '👥', '2 jogadores'), B('multi3', '👨‍👩‍👦', '3 jogadores'), B('multi4', '🧑‍🤝‍🧑', '4 jogadores')]], ['Captura', [B('captura', '📸', 'Foto da cena')]], ['Saída', [B('limparSaida', '🧹', 'Limpar saída')]]],
       exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible }), B('verUI', '🖥️', 'Mostrar interface', { on: mostrarUI })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
     };
   }
@@ -240,7 +240,8 @@
       i: () => inserirParte(arg), n: () => inserirObjeto(arg), script: () => inserirScript(arg), ui: () => inserirUI(arg),
       colar, copiar, recortar, duplicar, excluir: () => excluirSel(), agrupar, desagrupar,
       ancorar: () => { const n = noSel(); if (!n) return; const v = !(partesDe(n.no)[0] || n.no).props.Anchored; aplicarEmSel('Anchored', v, true); toast(v ? '⚓ Ancorado' : 'Solto (cai com a gravidade)'); },
-      desfazer, refazer, jogar, parar: pararJogo, captura: () => { const img = captura(); if (img) { const a = document.createElement('a'); a.href = img; a.download = (proj.nome || 'cena') + '.png'; a.click(); } },
+      desfazer, refazer, jogar: () => jogar(), parar: pararJogo, jogarAqui: () => jogar({ modo: 'aqui' }), rodarServidor: () => jogar({ modo: 'servidor' }),
+      multi2: () => jogar({ modo: 'multijogador', jogadores: 2 }), multi3: () => jogar({ modo: 'multijogador', jogadores: 3 }), multi4: () => jogar({ modo: 'multijogador', jogadores: 4 }), captura: () => { const img = captura(); if (img) { const a = document.createElement('a'); a.href = img; a.download = (proj.nome || 'cena') + '.png'; a.click(); } },
       limparSaida: () => { $('#saida').innerHTML = ''; linhasSaida.length = 0; },
       pEsq: () => $('#corpo').classList.toggle('sem-esq'), pDir: () => $('#corpo').classList.toggle('sem-dir'), pBaixo: () => $('#corpo').classList.toggle('sem-baixo'),
       focar, camInicio: () => { cam.pos.set(22, 18, 26); cam.yaw = Math.atan2(22, 26); cam.pitch = -0.5; },
@@ -851,28 +852,65 @@
   }
 
   /* ===================== Jogar (cena) ===================== */
-  function jogar() {
-    if (!ehCena()) { acao('executar'); return; }
-    if (jogando) pararJogo();
-    salvar();
+  // ponto para "Jogar aqui": onde o centro da câmera do editor está olhando
+  function pontoDaCamera() {
+    if (!camera || !ray) return null;
+    ray.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const h = ray.intersectObjects([...malhas.values()].filter(m => m.visible), false)[0];
+    if (h && h.distance < 600) return [r3(h.point.x), r3(h.point.y + 0.1), r3(h.point.z)];
+    const p = camera.position, d = new THREE.Vector3(); camera.getWorldDirection(d);
+    if (d.y < -0.05) { const t = -p.y / d.y; if (t > 0 && t < 600) return [r3(p.x + d.x * t), 0.1, r3(p.z + d.z * t)]; }
+    return [r3(p.x), r3(p.y), r3(p.z)];
+  }
+  let testeAtual = null, testeExtras = []; // modo do teste e janelas dos outros jogadores (teste multijogador)
+  function novoQuadroJogo(opcoesJogo) {
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); f.setAttribute('allow', 'autoplay; fullscreen; gamepad');
     f.src = 'jogar.html?embed=1&studio=1&v=' + encodeURIComponent(window.VERSAO_STUDIO || ''); // com a versão: nunca abre um jogar.html velho do cache
-    $('#vista-jogo').innerHTML = ''; $('#vista-jogo').appendChild(f); jogando = f; jogoPronto = false;
+    f.__opcoes = opcoesJogo || {};
+    return f;
+  }
+  function jogar(cfg = {}) {
+    if (!ehCena()) { acao('executar'); return; }
+    if (jogando) pararJogo();
+    salvar();
+    const modo = cfg.modo || 'normal', n = Math.max(2, Math.min(4, +cfg.jogadores || 2));
+    const base = {};
+    if (modo === 'aqui') { const q = cfg.posicao || pontoDaCamera(); if (q) base.posInicial = q; }
+    if (modo === 'servidor') { base.semJogador = true; base.posInicial = cam && cam.pos ? cam.pos.toArray().map(r3) : undefined; }
+    const vista = $('#vista-jogo'); vista.innerHTML = ''; vista.className = 'vista' + (abaAtiva === 'cena' ? ' on' : '');
+    testeExtras = []; testeAtual = modo;
+    if (modo === 'multijogador') {
+      const sala = 'studio-teste-' + proj.id + '-' + Math.random().toString(36).slice(2, 8);
+      vista.classList.add('multi', 'n' + n);
+      for (let i = 0; i < n; i++) {
+        const cel = document.createElement('div'); cel.className = 'celula-jogo';
+        cel.innerHTML = `<span class="rot-jogo">Jogador ${i + 1}${i === 0 ? ' · anfitrião (servidor)' : ''}</span>`;
+        const f = novoQuadroJogo({ sala, forcarMultiplayer: true, nomeJogador: 'Jogador' + (i + 1), rotulo: 'Jogador ' + (i + 1) });
+        cel.appendChild(f); vista.appendChild(cel);
+        if (i === 0) jogando = f; else testeExtras.push(f);
+      }
+    } else { const f = novoQuadroJogo(base); vista.appendChild(f); jogando = f; }
+    jogoPronto = false;
     $('#faixa-jogo').classList.add('on'); gizmo && gizmo.detach(); mostrarVista();
-    saida('info', '▶ Jogo iniciado'); marcarBarra();
-    setTimeout(() => f.focus(), 400);
+    saida('info', { normal: '▶ Jogo iniciado', aqui: '📍 Jogo iniciado a partir da câmera', servidor: '⚙️ Servidor rodando sem jogador', multijogador: `👥 Teste com ${n} jogadores: o Jogador 1 é o anfitrião (servidor)` }[modo] || '▶ Jogo iniciado');
+    marcarBarra();
+    const alvo = jogando; setTimeout(() => alvo && alvo.focus(), 400);
   }
   function pararJogo() {
-    if (!jogando) return; jogando.remove(); jogando = null; $('#vista-jogo').innerHTML = '';
+    if (!jogando) return; jogando.remove(); jogando = null; testeExtras = []; testeAtual = null; $('#vista-jogo').innerHTML = ''; $('#vista-jogo').classList.remove('multi', 'n2', 'n3', 'n4');
     $('#faixa-jogo').classList.remove('on'); mostrarVista(); atualizarGizmo(); saida('info', '■ Jogo parado'); marcarBarra();
   }
   $('#btn-parar-jogo').addEventListener('click', pararJogo);
   window.addEventListener('message', e => {
     const d = e.data; if (!d || typeof d !== 'object') return;
+    const quadro = d.fonte === 'as-jogo' && jogando ? [jogando, ...testeExtras].find(f => f.contentWindow === e.source) : null;
+    if (quadro) {
+      const extra = quadro.__opcoes || {};
+      if (d.tipo === 'aguardando') quadro.contentWindow.postMessage({ tipo: 'carregar', projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined })), opcoes: Object.assign({ studio: true, sala: 'studio-' + proj.id, avatar: N.avatar.lerSalvo(), nomeJogador: ((Conta() && Conta().usuario()) || {}).nome || localStorage.getItem('studio.autor') || 'Jogador' }, extra) }, '*');
+      if (d.tipo === 'log') saida(d.nivel, d.texto, extra.rotulo || 'Jogo');
+    }
     if (d.fonte === 'as-jogo' && jogando && e.source === jogando.contentWindow) {
-      if (d.tipo === 'aguardando') jogando.contentWindow.postMessage({ tipo: 'carregar', projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined })), opcoes: { studio: true, sala: 'studio-' + proj.id, avatar: N.avatar.lerSalvo(), nomeJogador: ((Conta() && Conta().usuario()) || {}).nome || localStorage.getItem('studio.autor') || 'Jogador' } }, '*');
-      if (d.tipo === 'log') saida(d.nivel, d.texto, 'Jogo');
       if (d.tipo === 'captura' && esperaCaptura) { esperaCaptura(d.imagem); esperaCaptura = null; }
       if (d.tipo === 'pronto') jogoPronto = true;
       if (d.tipo === 'estado' && esperaEstado) { esperaEstado(d.estado); esperaEstado = null; }
@@ -1471,7 +1509,7 @@
     },
     apagarArquivo: ({ caminho }) => { exigirArquivos(); if (!proj.arquivos[caminho]) throw new Error('Arquivo não existe: ' + caminho); delete proj.arquivos[caminho]; const aba = abas.find(a => a.id === 'f:' + caminho); if (aba) fecharAba(aba.id); registrar(); renderArvore(); return 'apagado'; },
     definirEntrada: ({ caminho }) => { exigirArquivos(); if (!proj.arquivos[caminho]) throw new Error('Arquivo não existe'); proj.entrada = caminho; registrar(); renderArvore(); return 'ok'; },
-    jogar: async () => { if (!proj) throw new Error('Nenhum projeto aberto'); if (ehCena()) jogar(); else { mostrarAba('previa'); await executarPrevia(); } return 'jogando'; },
+    jogar: async ({ modo = 'normal', jogadores = 2, posicao } = {}) => { if (!proj) throw new Error('Nenhum projeto aberto'); if (ehCena()) jogar({ modo, jogadores, posicao }); else { mostrarAba('previa'); await executarPrevia(); } return { jogando: true, modo }; },
     parar: () => { if (ehCena()) pararJogo(); else { $('#vista-previa').innerHTML = ''; } return 'parado'; },
     saida: ({ linhas = 60, limpar = false } = {}) => { const r = linhasSaida.slice(-linhas).map(l => `[${l.h}] ${l.nivel ? l.nivel.toUpperCase() + ' ' : ''}${l.texto}`); if (limpar) acao('limparSaida'); return r; },
     captura: async () => {
@@ -1587,7 +1625,7 @@
     ver_cena: a => studio.arvore(a), ler_objeto: a => studio.ler(a), criar_objeto: a => studio.criar(a), criar_varios: a => studio.criarVarios(a), editar_objeto: a => studio.editar(a), apagar_objeto: a => studio.apagar(a),
     criar_script: a => studio.criarScript(a), ler_script: a => studio.lerScript(a), inserir_modelo: a => studio.inserirModelo(a), listar_modelos: () => studio.modelos(), selecionar: a => studio.selecionar(a),
     listar_arquivos: () => studio.arquivos(), ler_arquivo: a => studio.lerArquivo(a), escrever_arquivo: a => studio.escreverArquivo(a), apagar_arquivo: a => studio.apagarArquivo(a), definir_entrada: a => studio.definirEntrada(a),
-    jogar: () => studio.jogar(), parar: () => studio.parar(), ler_saida: a => studio.saida(a), capturar_tela: () => studio.captura(), posicionar_camera: a => studio.camera(a),
+    jogar: a => studio.jogar(a), parar: () => studio.parar(), ler_saida: a => studio.saida(a), capturar_tela: () => studio.captura(), posicionar_camera: a => studio.camera(a),
     publicar: a => studio.publicar(a), link_do_jogo: () => studio.link(), executar_no_studio: async a => { const r = await executarCodigo(a.codigo || ''); return r === undefined ? 'ok' : r; }, documentacao: () => studio.documentacao(), desfazer: () => studio.desfazer(),
     exportar: () => studio.exportar(),
     refazer: () => studio.refazer(), buscar_objetos: a => studio.buscar(a), duplicar_objeto: a => studio.duplicar(a), editar_varios: a => studio.editarVarios(a),
@@ -1791,7 +1829,8 @@ GLOBAIS: game, workspace, script, print, warn, wait(s), task.wait/spawn/delay, V
 MÉTODOS: FindFirstChild(nome), WaitForChild(nome), GetChildren(), GetDescendants(), Clone(), Destroy(), IsA(classe), game:GetService(nome), Players:GetPlayerFromCharacter(modelo), model:MoveTo(Vector3), Sound:Play()/Stop(), Humanoid:TakeDamage(n), TweenService:Create(obj, info, {Prop = valor}):Play(), Debris:AddItem(obj, s).
 EVENTOS (:Connect(função)): part.Touched / TouchEnded (recebe a parte que tocou; hit.Parent é o personagem), ClickDetector.MouseClick (jogador), TextButton.MouseButton1Click, Players.PlayerAdded (jogador), player.CharacterAdded, Humanoid.Died, valor.Changed, RunService.Heartbeat (dt), UserInputService.InputBegan (input.KeyCode.Name).
 PERSONAGEM: player.Character contém HumanoidRootPart, Head, Torso, braços, pernas e Humanoid (Health, MaxHealth, WalkSpeed, JumpPower). player.RespawnLocation = parte (checkpoint). Placar: crie uma Folder "leaderstats" dentro do jogador com IntValue dentro.
-MULTIJOGADOR: ligue Players.Multiplayer (botão 👥 Multijogador na faixa Início) e escolha Players.MaxPlayers. Quem abrir o jogo entra num servidor com outras pessoas e vê os outros jogadores andando, com nome, placar (leaderstats) e chat (Enter). Cada jogador roda o mundo no próprio aparelho; o que precisa ser igual para todos você manda com RemoteEvent (coloque em ReplicatedStorage): remote:FireServer(...) chega em remote.OnServerEvent (jogador, ...) no anfitrião; remote:FireAllClients(...) chega em remote.OnClientEvent (...) em todos; remote:FireClient(jogador, ...) só nele. Os argumentos podem ser números, textos, true/false, Vector3, Color3, jogadores e partes. Players:GetPlayers() lista todos, Players.PlayerAdded/PlayerRemoving avisam quem entra e sai, player.Chatted recebe as mensagens do chat e RunService:IsServer() é true só no anfitrião.
+MULTIJOGADOR: ligue Players.Multiplayer (botão 👥 Multijogador na faixa Início) e escolha Players.MaxPlayers. Quem abrir o jogo entra num servidor com outras pessoas e vê os outros jogadores andando, com nome, placar (leaderstats) e chat (Enter). Cada jogador roda o mundo no próprio aparelho; o que precisa ser igual para todos você manda com RemoteEvent (coloque em ReplicatedStorage): remote:FireServer(...) chega em remote.OnServerEvent (jogador, ...) no anfitrião; remote:FireAllClients(...) chega em remote.OnClientEvent (...) em todos; remote:FireClient(jogador, ...) só nele. Os argumentos podem ser números, textos, true/false, Vector3, Color3, jogadores e partes. Players:GetPlayers() lista todos, Players.PlayerAdded/PlayerRemoving avisam quem entra e sai, player.Chatted recebe as mensagens do chat e RunService:IsServer() é true só no anfitrião. Para testar no Studio, use Testar → 2, 3 ou 4 jogadores: abre todos lado a lado na mesma sala (o Jogador 1 é o anfitrião).
+TESTAR: Jogar (F5); Jogar aqui (nasce onde a câmera do editor olha); Rodar servidor (scripts sem jogador, câmera livre); 2 a 4 jogadores (multijogador lado a lado).
 SONS PRONTOS (Sound.SoundId): coin, jump, explosion, hit, win, lose, click, powerup, laser, music, ou uma URL de áudio.
 Em JavaScript use "await wait(1)" e "obj.Touched.Connect(hit => {...})".
 

@@ -18,7 +18,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const VERSAO = '1.1.0';
+const VERSAO = '1.2.0';
 const args = process.argv.slice(2);
 const argPorta = args.indexOf('--porta');
 const PORTA = +(argPorta >= 0 ? args[argPorta + 1] : process.env.ARCADIA_PORTA) || 47823;
@@ -79,7 +79,8 @@ const FERRAMENTAS = [
   ['apagar_arquivo', 'Apaga um arquivo do projeto de arquivos.', obj({ caminho: { type: 'string' } }, ['caminho'])],
   ['definir_entrada', 'Define qual HTML abre primeiro no projeto de arquivos.', obj({ caminho: { type: 'string' } }, ['caminho'])],
 
-  ['jogar', 'Roda o jogo dentro do Studio (como F5).', obj()],
+  ['jogar', 'Roda o jogo dentro do Studio. modo "normal" (como F5), "aqui" (nasce onde a câmera do editor olha, ou em posicao), "servidor" (scripts rodam sem jogador, câmera livre) ou "multijogador" (abre 2 a 4 jogadores ao mesmo tempo na mesma sala; o Jogador 1 é o anfitrião/servidor). executar_codigo roda no Jogador 1.',
+    obj({ modo: { type: 'string', enum: ['normal', 'aqui', 'servidor', 'multijogador'] }, jogadores: { type: 'integer', minimum: 2, maximum: 4 }, posicao: V3 })],
   ['parar', 'Para o jogo.', obj()],
   ['ler_saida', 'Últimas linhas da janela Saída: print(), avisos e erros dos scripts com número da linha.', obj({ linhas: { type: 'integer', minimum: 1, maximum: 500 }, limpar: { type: 'boolean' } })],
   ['capturar_tela', 'Tira uma foto do viewport 3D (ou do jogo rodando) e devolve a imagem.', obj()],
