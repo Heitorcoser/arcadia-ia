@@ -38,6 +38,27 @@
   };
   const hexRgb = h => { const n = parseInt(String(h || '#000000').slice(1), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
+  /* céu do Studio antigo: caixa com degradê, nuvens quadradas de dia; estrelas e lua de noite */
+  const ceusAntigos = {};
+  function ceuAntigo(THREE, noite) {
+    const k = noite ? 'noite' : 'dia'; if (ceusAntigos[k]) return ceusAntigos[k];
+    const lado = (tipo, i) => {
+      const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+      if (tipo === 'cima') { g.fillStyle = noite ? '#05081a' : '#3f7fd8'; g.fillRect(0, 0, 256, 256); }
+      else if (tipo === 'baixo') { g.fillStyle = noite ? '#0a0d14' : '#6d8f5a'; g.fillRect(0, 0, 256, 256); }
+      else { const gr = g.createLinearGradient(0, 0, 0, 256); if (noite) { gr.addColorStop(0, '#05081a'); gr.addColorStop(0.55, '#141a3a'); gr.addColorStop(1, '#2a2f4a'); } else { gr.addColorStop(0, '#3f7fd8'); gr.addColorStop(0.55, '#8cc0f2'); gr.addColorStop(1, '#d9ecff'); } g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+      let semente = i * 97 + (noite ? 7 : 3); const rnd = () => ((semente = (semente * 9301 + 49297) % 233280) / 233280);
+      if (noite && tipo !== 'baixo') { g.fillStyle = '#fff'; for (let n = 0; n < (tipo === 'cima' ? 70 : 45); n++) { const s = rnd() < 0.15 ? 2 : 1; const y = tipo === 'cima' ? rnd() * 256 : rnd() * 150; g.fillRect(Math.floor(rnd() * 256), Math.floor(y), s, s); } }
+      if (noite && tipo === 'lado' && i === 0) { g.fillStyle = '#f4f1d8'; g.fillRect(150, 44, 44, 44); g.fillStyle = '#d8d3b0'; g.fillRect(160, 54, 10, 10); g.fillRect(178, 70, 8, 8); g.fillRect(164, 74, 6, 6); }
+      if (!noite && tipo === 'lado') { g.fillStyle = 'rgba(255,255,255,.95)'; for (let n = 0; n < 4; n++) { const x = Math.floor(rnd() * 220), y = 40 + Math.floor(rnd() * 70), w = 24 + Math.floor(rnd() * 40); g.fillRect(x, y, w, 10); g.fillRect(x + 6, y - 8, w - 14, 8); } }
+      if (!noite && tipo === 'lado' && i === 0) { g.fillStyle = '#fff6b0'; g.fillRect(60, 30, 30, 30); }
+      return c;
+    };
+    const t = new THREE.CubeTexture([lado('lado', 0), lado('lado', 1), lado('cima', 2), lado('baixo', 3), lado('lado', 4), lado('lado', 5)]);
+    t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+    return (ceusAntigos[k] = t);
+  }
+
   /* ctx: { renderer, cena, camera, hemi, amb, sol, container, pixelBase } */
   ASN.ambiente = function (THREE, ctx) {
     const { renderer, cena, hemi, amb, sol } = ctx;
@@ -84,7 +105,7 @@
       if (E.ceu) ceu.lerp(new THREE.Color(E.ceu), E.ceuForca ?? 1);
       const corCeu = new THREE.Color('#0b1026').lerp(ceu, Math.min(1, dia * 1.6 + 0.05));
       if (h > 5 && h < 7.5 || h > 16.5 && h < 19) corCeu.lerp(new THREE.Color('#ff9a62'), 0.35 * (1 - Math.abs(dia - 0.25) * 2));
-      cena.background = corCeu;
+      cena.background = ASN.modoAntigo ? ceuAntigo(THREE, dia < 0.12) : corCeu;
       const fim = Math.max(1, +L.FogEnd || 900) * (E.nevoa || 1), ini = Math.min(fim - 0.5, Math.max(0, (L.FogStart ?? (+L.FogEnd || 900) * 0.25)) * (E.nevoa || 1));
       const corNevoa = new THREE.Color(E.corNevoa || L.FogColor || '#c9dcf0').lerp(corCeu, E.corNevoa ? 0.2 : 0.5);
       cena.fog = new THREE.Fog(corNevoa, op.editor ? ini * 1.5 : ini, op.editor ? fim * 1.5 : fim);

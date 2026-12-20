@@ -211,6 +211,7 @@
         ['Scripts', [B('script:Lua', '📜', 'Script Lua'), B('script:JavaScript', '📃', 'Script JS')]],
         ['Interface', [B('ui:ScreenGui', '🖥️', 'Tela'), B('ui:TextLabel', '🔤', 'Texto'), B('ui:TextButton', '🔘', 'Botão'), B('ui:Frame', '⬛', 'Caixa'), B('ui:ImageLabel', '🖼️', 'Imagem'), B('ui:VideoFrame', '🎬', 'Vídeo'), B('ui:ViewportFrame', '🪟', 'Visão 3D'), B('n:BillboardGui', '🪧', 'Billboard'), B('n:SurfaceGui', '📺', 'Surface')]],
         ['Personagens', [B('npc:Personalizado', '🧍', 'NPC'), B('npc:Monstro', '🧟', 'Monstro'), B('npc:FBX', '📦', 'NPC 3D (FBX)'), B('n:StarterCharacter', '🧑‍🎨', 'Personagem do jogador')]],
+        ['Clássicos', [B('n:Fire', '🔥', 'Fogo'), B('n:Smoke', '💨', 'Fumaça'), B('n:Sparkles', '✨', 'Brilhos'), B('n:Explosion', '💥', 'Explosão'), B('n:Hint', '💬', 'Hint'), B('n:Message', '📢', 'Message')]],
         ['Efeitos de tela', [B('estiloLuz', '💡', 'Estilo de luz'), B('n:ColorCorrectionEffect', '🎨', 'Cor'), B('n:BlurEffect', '🌫️', 'Desfoque'), B('n:BloomEffect', '✨', 'Bloom'), B('n:VignetteEffect', '🔲', 'Vinheta'), B('n:PixelateEffect', '👾', 'Pixelado')]],
         ['Valores', [B('n:IntValue', '🔢', 'Número'), B('n:StringValue', '🔤', 'Texto'), B('n:BoolValue', '✅', 'Sim/Não'), B('n:RemoteEvent', '📡', 'RemoteEvent')]],
         ['Encaixe na grade', [{ html: `<div class="mini-col"><label>Mover <input type="number" id="snap-mover" step="0.25" min="0" value="${snap.mover}"></label><label>Girar° <input type="number" id="snap-girar" step="5" min="0" value="${snap.girar}"></label></div>` }]],
@@ -337,7 +338,7 @@
     new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (ambienteV) ambienteV.redimensionar(w, h); }).observe(el);
     eventosViewport(renderer.domElement);
     let ult = performance.now();
-    const loop = (t) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - ult) / 1000); ult = t; moverCamera(dt); tickGuis3d(); tickNpcsEd(dt); if (ambienteV) ambienteV.render(camera); else renderer.render(cena3, camera); };
+    const loop = (t) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - ult) / 1000); ult = t; moverCamera(dt); tickGuis3d(); tickNpcsEd(dt); tickPartEd(dt); if (ambienteV) ambienteV.render(camera); else renderer.render(cena3, camera); };
     requestAnimationFrame(loop);
     if (ehCena()) reconstruirCena();
   }
@@ -608,6 +609,7 @@
     for (const f of parte.children) {
       if (f.ClassName === 'PointLight' && f.props.Enabled) { const l = new THREE.PointLight(f.props.Color, f.props.Brightness * 3, f.props.Range, 1.6); l.scale.divide(m.scale); m.add(l); }
       if (f.ClassName === 'BillboardText' && f.props.Enabled) { const sp = construtor.spriteTexto(f.props); sp.scale.divide(m.scale); const o = f.props.StudsOffset || [0, 3, 0]; sp.position.set(o[0] / m.scale.x, o[1] / m.scale.y, o[2] / m.scale.z); m.add(sp); }
+      if (N.EH_PARTICULA(f.ClassName) && f.props.Enabled !== false) { const e = construtor.particulas(f); e.obj.scale.divide(m.scale); m.add(e.obj); partEd.set(f.id, e); }
       if (N.EH_GUI3D(f.ClassName) && f.props.Enabled !== false) {
         const e = construtor.superficieGui(f, parte.props.Size); e.parte = parte.id;
         if (e.bill) { e.obj.scale.divide(m.scale); const o = e.offset; e.obj.position.set(o[0] / m.scale.x, o[1] / m.scale.y, o[2] / m.scale.z); }
@@ -617,6 +619,8 @@
   }
   // BillboardGui / SurfaceGui: redesenha as que têm vídeo, Visão 3D ou imagem carregando
   const guis3d = new Map();
+  const partEd = new Map();
+  function tickPartEd(dt) { for (const [id, e] of partEd) { if (!e.obj.parent) { partEd.delete(id); e.dispose(); continue; } e.passo(dt); } }
   function tickGuis3d() { for (const [id, e] of guis3d) { if (!e.obj.parent) { guis3d.delete(id); continue; } if (e.dinamico) e.dinamico = e.desenhar() || e.dinamico; } }
   function refazerGuis3d() {
     if (!proj || !ehCena() || !cena3) return;
@@ -846,6 +850,7 @@
       { i: '📦', t: 'NPC de modelo 3D (FBX)', busca: 'NPC fbx glb modelo 3d importar', f: () => inserirObjeto('NPC', null, { Aparencia: 'Modelo 3D (FBX)' }) },
       it('StarterCharacter', 'Personagem do jogador (StarterCharacter)', 'startercharacter personagem jogador avatar customizar skin'), '-',
       it('ColorCorrectionEffect', 'Correção de cor (ColorCorrection)', 'cor brilho contraste saturacao efeito lighting'), it('BlurEffect', 'Desfoque (Blur)', 'blur borrado efeito lighting'), it('BloomEffect', 'Brilho (Bloom)', 'bloom brilho neon efeito lighting'),
+      it('Fire', 'Fogo (clássico)', 'fogo fire chama classico antigo'), it('Smoke', 'Fumaça (clássico)', 'fumaca smoke classico antigo'), it('Sparkles', 'Brilhinhos (clássico)', 'sparkles brilho classico antigo'), it('Explosion', 'Explosão (clássico)', 'explosion explosao bomba classico antigo'), it('Hint', 'Hint: texto no alto (clássico)', 'hint aviso texto classico antigo'), it('Message', 'Message: mensagem na tela (clássico)', 'message mensagem aviso classico antigo'), '-',
       it('VignetteEffect', 'Vinheta (bordas escuras)', 'vinheta vignette efeito lighting'), it('PixelateEffect', 'Pixelado (retrô)', 'pixel retro antigo efeito lighting'), '-',
       it('IntValue', 'IntValue (número inteiro)', 'valor numero'), it('NumberValue', 'NumberValue (número)', 'valor numero'), it('StringValue', 'StringValue (texto)', 'valor texto'), it('BoolValue', 'BoolValue (sim/não)', 'valor booleano'), it('RemoteEvent', 'RemoteEvent (multijogador)', 'rede evento remoto'),
     ];
@@ -877,6 +882,7 @@
     if (N.EH_UI(classe) || classe === 'ScreenGui') return servico('StarterGui');
     if (classe === 'Sound') return servico('SoundService');
     if (classe === 'StarterCharacter') return servico('Players');
+    if (N.EH_PARTICULA(classe)) return r && N.EH_PARTE(r.no.ClassName) ? r.no : servico('Workspace');
     if (N.EH_EFEITO(classe)) return servico('Lighting');
     return servico('Workspace');
   }
@@ -898,20 +904,22 @@
   function inserirObjeto(classe, paiId, extra) {
     if (!ehCena()) return;
     const pai = paiId ? acharNo(paiId).no : paiPadrao(classe);
-    if (['PointLight', 'BillboardText', 'ClickDetector', 'BillboardGui', 'SurfaceGui'].includes(classe) && !N.EH_PARTE(pai.ClassName)) toast('Dica: coloque esse objeto dentro de uma parte (Part)');
+    if (['PointLight', 'BillboardText', 'ClickDetector', 'BillboardGui', 'SurfaceGui', 'Fire', 'Smoke', 'Sparkles'].includes(classe) && !N.EH_PARTE(pai.ClassName)) toast('Dica: coloque esse objeto dentro de uma parte (Part)');
     if (N.EH_UI(classe)) return inserirUI(classe);
     const no = N.criar(classe, extra || {}, classe);
     if (classe === 'Model') { no.Name = 'Modelo'; }
+    if (classe === 'Explosion') { const p = pontoDeInsercao(); no.props.Position = [r3(p[0]), r3(p[1] + 2), r3(p[2])]; }
     if (classe === 'NPC') { const p = pontoDeInsercao(); no.props.Position = [r3(p[0]), r3(p[1]), r3(p[2])]; no.Name = no.props.Aparencia === 'Monstro' ? no.props.Monstro : no.props.Aparencia === 'Modelo 3D (FBX)' ? 'NPC 3D' : 'NPC'; }
     if (classe === 'StarterCharacter') { const ja = servico('Players').children.find(c => c.ClassName === 'StarterCharacter'); if (ja) { sel = [ja.id]; aoSelecionar(); return toast('Já existe um StarterCharacter em Players'); } }
     return adicionar(no, pai);
   }
   const SCRIPT_LUA = `-- Script em Lua. Ele roda quando o jogo começa.\n-- Dica: script.Parent é o objeto onde este script está.\n\nprint("Olá do script " .. script.Name)\n`;
+  const SCRIPT_LUA_ANTIGO = `-- Script no estilo antigo (Lua antiga funciona: connect, findFirstChild, Wait, Game...)\n\nlocal parte = script.Parent\n\nfunction onTouched(hit)\n\tlocal h = hit.Parent:findFirstChild("Humanoid")\n\tif h ~= nil then\n\t\tprint("Tocou: " .. hit.Parent.Name)\n\tend\nend\n\nif parte:IsA("BasePart") then\n\tparte.Touched:connect(onTouched)\nend\n`;
   const SCRIPT_JS = `// Script em JavaScript. Ele roda quando o jogo começa.\n// Use "await wait(1)" para esperar 1 segundo.\n\nprint("Olá do script " + script.Name);\n`;
   function inserirScript(ling, paiId, codigo, nome) {
     if (!ehCena()) return;
     const pai = paiId ? (acharNo(paiId) || {}).no : paiPadrao('Script');
-    const s = N.criar('Script', { Language: ling, Source: codigo ?? (ling === 'Lua' ? SCRIPT_LUA : SCRIPT_JS) }, nome || 'Script');
+    const s = N.criar('Script', { Language: ling, Source: codigo ?? (ling === 'Lua' ? (proj.antigo ? SCRIPT_LUA_ANTIGO : SCRIPT_LUA) : SCRIPT_JS) }, nome || 'Script');
     adicionar(s, pai); abrirScript(s.id); return s;
   }
   function inserirUI(classe) {

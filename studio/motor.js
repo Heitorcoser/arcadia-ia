@@ -93,6 +93,7 @@
       Wait() { return new Promise(ok => { const c = this.Connect((...a) => { c.Disconnect(); ok(a[0]); }); }); }
       Fire(...a) { for (const c of [...this.lista]) if (c.ativo) chamar(c.f, a, c.dono); }
       get connect() { return this.Connect; }
+      get wait() { return this.Wait; }
     }
 
     /* ---------------- Instâncias ---------------- */
@@ -145,6 +146,7 @@
         if (k in t.props) return paraJs(k, t.props[k], t);
         if (EVENTOS[k]) return t.sinal(k);
         if (METODOS[k]) return METODOS[k];
+        if (typeof k === 'string' && /^[a-z]/.test(k)) { const K = k[0].toUpperCase() + k.slice(1); if (METODOS[K]) return METODOS[K]; if (k === 'children') return METODOS.GetChildren; if (k === 'getChildren') return METODOS.GetChildren; if (EVENTOS[K]) return t.sinal(K); if (K in t.props) return paraJs(K, t.props[K], t); }
         if (k === 'Character' && t.ClassName === 'Player') return t.personagem ? t.personagem.p : undefined;
         if (k === 'RespawnLocation' && t.ClassName === 'Player') return t.respawn ? t.respawn.p : undefined;
         if (k === 'LocalPlayer' && t.ClassName === 'Players') return jogador ? jogador.p : undefined;
@@ -174,7 +176,7 @@
       t.props[k] = v;
       if (ehParteC(t.ClassName) || t.ClassName === '__Limb') atualizarParte(t);
       if (N.EH_UI(t.ClassName) || t.ClassName === 'ScreenGui') atualizarUI(t);
-      if (t.ClassName === 'PointLight' || t.ClassName === 'BillboardText' || N.EH_GUI3D(t.ClassName)) anexos(t.pai);
+      if (t.ClassName === 'PointLight' || t.ClassName === 'BillboardText' || N.EH_GUI3D(t.ClassName) || N.EH_PARTICULA(t.ClassName)) anexos(t.pai);
       if (t.ClassName === 'Sound' && k === 'Playing') { v ? tocarSom(t) : pararSom(t); }
       if (t.ClassName === 'Humanoid' && k === 'Health') { t.props.Health = Math.max(0, Math.min(t.props.MaxHealth, v)); t.sinal('HealthChanged').Fire(t.props.Health); if (t.props.Health <= 0) morrer(t); }
       if (t.ClassName === 'Humanoid' && k === 'WalkSpeed' && t.npc) t.npc.props.Velocidade = t.props.WalkSpeed;
@@ -196,6 +198,7 @@
         if (i.ClassName === 'Script' && (agoraMundo || emUI(i) || dentroDe(i, sss))) iniciarScript(i);
         if ((N.EH_UI(i.ClassName) || i.ClassName === 'ScreenGui')) atualizarUI(i);
         if (i.ClassName === 'NPC') { if (agoraMundo) criarNpc(i); else removerNpc(i); }
+        if (i.ClassName === 'Explosion' && agoraMundo && !i.explodiu) agendar(0, () => explodir(i));
         if (N.EH_EFEITO(i.ClassName)) aplicarLuz();
       });
       if (novo === lighting || (t.pai === null && N.EH_EFEITO(t.ClassName))) aplicarLuz();
@@ -320,6 +323,7 @@
       for (const f of parte.filhos) {
         if (f.ClassName === 'PointLight' && f.props.Enabled) { const l = new THREE.PointLight(f.props.Color, f.props.Brightness * 3, f.props.Range, 1.6); m.add(l); compensar(l, m); }
         if (f.ClassName === 'BillboardText' && f.props.Enabled) { const sp = construtor.spriteTexto(f.props); m.add(sp); compensar(sp, m, f.props.StudsOffset); }
+        if (N.EH_PARTICULA(f.ClassName) && f.props.Enabled !== false) { const e = construtor.particulas(f); m.add(e.obj); compensar(e.obj, m); particulasAtivas.set(f, e); }
         if (N.EH_GUI3D(f.ClassName) && f.props.Enabled !== false) {
           const e = construtor.superficieGui(f, parte.props.Size); m.add(e.obj); if (e.bill) compensar(e.obj, m, e.offset);
           guis3d.set(f, e);
@@ -328,6 +332,8 @@
     }
     // BillboardGui / SurfaceGui: vídeo e Visão 3D redesenham sempre; o resto a cada 0,25 s (pega textos mudados por script)
     const guis3d = new Map(); let tGuis = 0;
+    const particulasAtivas = new Map();
+    function tickParticulas(dt) { for (const [f, e] of particulasAtivas) { if (!e.obj.parent || f.__destruido) { particulasAtivas.delete(f); e.dispose(); continue; } e.passo(dt); } }
     function tickGuis3d(dt) {
       tGuis += dt; const tudo = tGuis > 0.25; if (tudo) tGuis = 0;
       for (const [gui, e] of guis3d) { if (!e.obj.parent || gui.__destruido) { guis3d.delete(gui); continue; } if (e.dinamico || tudo) e.dinamico = e.desenhar(); }
@@ -792,6 +798,21 @@ local js = require "js"
 local G = js.global.__asLua
 __AS = G
 game = G.game; workspace = G.workspace; Workspace = workspace; Enum = G.Enum
+Game = game
+-- Lua antiga (5.1): funções que scripts velhos usam
+unpack = unpack or table.unpack
+loadstring = loadstring or load
+table.getn = table.getn or function(t) return #t end
+table.foreach = table.foreach or function(t, f) for k, v in pairs(t) do local r = f(k, v) if r ~= nil then return r end end end
+table.foreachi = table.foreachi or function(t, f) for i, v in ipairs(t) do local r = f(i, v) if r ~= nil then return r end end end
+math.mod = math.mod or math.fmod
+math.pow = math.pow or function(a, b) return a ^ b end
+string.gfind = string.gfind or string.gmatch
+function getfenv() return _G end
+function elapsedTime() return G:agora() end
+function Wait(t) return wait(t) end
+function Spawn(f, ...) return spawn(f, ...) end
+function Delay(t, f) return delay(t, f) end
 local function juntar(...) local t = table.pack(...) local s = {} for i = 1, t.n do s[i] = tostring(t[i]) end return table.concat(s, "  ") end
 function print(...) G:print(juntar(...)) end
 function warn(...) G:warn(juntar(...)) end
@@ -833,7 +854,7 @@ if mt then
   mt.__eq = function(a, b) return G:op("eq", a, b) end
   mt.__concat = function(a, b) return G:op("concat", a, b) end
   local indice = mt.__index
-  local LISTAS = { GetChildren = true, GetDescendants = true, GetPlayers = true, GetTouchingParts = true }
+  local LISTAS = { GetChildren = true, GetDescendants = true, GetPlayers = true, GetTouchingParts = true, getChildren = true, children = true, getPlayers = true, GetTouchingParts = true }
   if type(indice) == "function" then
     mt.__index = function(o, k)
       local v = inteiro(indice(o, k))
@@ -876,6 +897,31 @@ end
       catch (e) { log('error', String(e).replace(/^\[string "[^"]*"\]/, s.Name)); }
       finally { scriptAtual = null; }
     }
+
+    /* ---------------- Explosion (clássico) ---------------- */
+    function explodir(i) {
+      if (i.explodiu || i.__destruido) return; i.explodiu = true;
+      const p = i.props, c = new THREE.Vector3(...(p.Position || [0, 0, 0])), raio = Math.max(0.5, +p.BlastRadius || 12);
+      som('explosion');
+      if (p.Visible !== false) {
+        const bola = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff8a1c', transparent: true, opacity: 0.9, depthWrite: false }));
+        bola.position.copy(c); cena.add(bola); const ini = tempo;
+        const anim = () => { const k = (tempo - ini) / 0.6; if (k >= 1 || !rodando) { cena.remove(bola); bola.geometry.dispose(); bola.material.dispose(); return; } bola.scale.setScalar(0.5 + raio * k); bola.material.opacity = 0.9 * (1 - k); bola.material.color.lerpColors(new THREE.Color('#fff2a0'), new THREE.Color('#ff3b0a'), k); requestAnimationFrame(anim); };
+        anim();
+      }
+      // derruba quem estiver perto (o jogador, NPCs) e arremessa peças soltas
+      if (personagem && !estado.morto && estado.pos.distanceTo(c) < raio + 1 && !personagem.ff) { i.sinal('Hit').Fire(raiz.p, 0); definir(humanoide, 'Health', 0); }
+      for (const [n, e] of npcs) if (!e.morto && e.pos.distanceTo(c) < raio + 1) { i.sinal('Hit').Fire(e.raiz.p, 0); definir(e.hum, 'Health', 0); }
+      const forca = Math.min(120, Math.max(10, (+p.BlastPressure || 500000) / 8000));
+      for (const s of [...malhas.keys()]) {
+        if (s.ClassName === '__Limb' || !emMundo(s)) continue;
+        const q = new THREE.Vector3(...s.props.Position), d = q.distanceTo(c); if (d > raio) continue;
+        i.sinal('Hit').Fire(s.p, d);
+        if (!s.props.Anchored) { const dir = q.sub(c).normalize(); s.vel = [dir.x * forca, dir.y * forca + forca * 0.5, dir.z * forca]; }
+      }
+      agendar(1.2, () => destruir(i));
+    }
+    EVENTOS.Hit = 1;
 
     /* ---------------- NPCs (humanos, monstros ou modelo 3D) ---------------- */
     const npcs = new Map(); // inst NPC -> estado
@@ -1020,6 +1066,8 @@ end
     /* ---------------- Início ---------------- */
     percorrerInst(dm, i => { if (ehParteC(i.ClassName) && emMundo(i)) garantirMalha(i); });
     percorrerInst(dm, i => { if (i.ClassName === 'NPC' && emMundo(i)) criarNpc(i); });
+    percorrerInst(dm, i => { if (i.ClassName === 'Explosion' && emMundo(i)) agendar(0.05, () => explodir(i)); });
+    if (N.modoAntigo) container.classList.add('as-antigo');
     let temLua = false; percorrerInst(dm, i => { if (i.ClassName === 'Script' && i.props.Language !== 'JavaScript' && (i.fonte || '').trim()) temLua = true; });
     if (temLua) { try { await prepararLua(); luaOk = true; } catch (e) { log('error', 'Não foi possível carregar o Lua (sem internet?): ' + e.message); } }
     // "Rodar servidor" no Studio: os scripts rodam sem nenhum jogador; a câmera voa livre
@@ -1040,7 +1088,12 @@ end
       else if (ls && ls.filhos.length) {
         html += `<div class="as-placar"><div class="as-placar-cab"><span>${esc(jogador.Name)}</span></div>` + ls.filhos.filter(f => /Value$/.test(f.ClassName)).map(f => `<div><span>${esc(f.Name)}</span><b>${esc(typeof f.props.Value === 'number' ? Math.round(f.props.Value * 100) / 100 : f.props.Value)}</b></div>`).join('') + '</div>';
       }
-      if (humanoide && humanoide.props.Health < humanoide.props.MaxHealth) html += `<div class="as-vida"><i style="width:${Math.max(0, humanoide.props.Health / humanoide.props.MaxHealth * 100)}%"></i></div>`;
+      let hint = null, msg = null;
+      for (const i of todas) { if ((i.ClassName === 'Hint' || i.ClassName === 'Message') && (emMundo(i) || emUI(i)) && String(i.props.Text || '').trim()) { if (i.ClassName === 'Hint') hint = i; else msg = i; } }
+      if (msg) html += `<div class="as-message">${esc(msg.props.Text)}</div>`;
+      if (hint) html += `<div class="as-hint">${esc(hint.props.Text)}</div>`;
+      if (N.modoAntigo && humanoide) html += `<div class="as-vida-antiga"><span>Vida</span><div><i style="height:${Math.max(0, humanoide.props.Health / humanoide.props.MaxHealth * 100)}%"></i></div></div>`;
+      else if (humanoide && humanoide.props.Health < humanoide.props.MaxHealth) html += `<div class="as-vida"><i style="width:${Math.max(0, humanoide.props.Health / humanoide.props.MaxHealth * 100)}%"></i></div>`;
       if (hud.innerHTML !== html) hud.innerHTML = html;
     }
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1301,7 +1354,7 @@ end
       const d = sol.userData.dir || new THREE.Vector3(0.5, 1, 0.3);
       sol.position.set(alvoCam.x + d.x * 150, alvoCam.y + d.y * 150, alvoCam.z + d.z * 150); sol.target.position.copy(alvoCam);
       atualizarHud();
-      tickGuis3d(dt);
+      tickGuis3d(dt); tickParticulas(dt);
       poseNpcs(dt);
       if (ambiente) ambiente.render(camera); else renderer.render(cena, camera);
     }
