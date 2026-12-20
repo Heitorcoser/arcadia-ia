@@ -578,11 +578,96 @@ const CAPA_LOSTERS = `
 </svg>
 `;
 
+
+const CAPA_TUDOPODE = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="tp-ceu" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2a0f4a"/><stop offset=".6" stop-color="#120a26"/><stop offset="1" stop-color="#07131f"/></linearGradient>
+    <linearGradient id="tp-logo" x1="0" x2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".5" stop-color="#ff4fa3"/><stop offset="1" stop-color="#4ff3ff"/></linearGradient>
+    <radialGradient id="tp-luz" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff4fa3" stop-opacity=".45"/><stop offset="1" stop-color="#ff4fa3" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#tp-ceu)"/>
+  <g transform="rotate(-8 320 180)">
+    <rect x="-40" y="150" width="760" height="56" fill="#3a3d46"/><rect x="250" y="-40" width="56" height="460" fill="#3a3d46"/>
+    <g fill="#f5d76e"><rect x="0" y="176" width="40" height="5"/><rect x="80" y="176" width="40" height="5"/><rect x="160" y="176" width="40" height="5"/><rect x="360" y="176" width="40" height="5"/><rect x="440" y="176" width="40" height="5"/><rect x="520" y="176" width="40" height="5"/><rect x="600" y="176" width="40" height="5"/><rect x="276" y="0" width="5" height="40"/><rect x="276" y="260" width="5" height="40"/></g>
+    <rect x="20" y="40" width="190" height="96" rx="6" fill="#cfd6e4"/><rect x="20" y="40" width="190" height="70" rx="6" fill="#2f3a52"/>
+    <rect x="340" y="40" width="150" height="96" rx="6" fill="#ede9fe"/><rect x="340" y="40" width="150" height="70" rx="6" fill="#6d28d9"/>
+    <rect x="20" y="222" width="190" height="110" rx="6" fill="#f0fdf4"/><rect x="20" y="222" width="190" height="80" rx="6" fill="#166534"/>
+    <rect x="340" y="222" width="150" height="110" rx="6" fill="#fce7f3"/><rect x="340" y="222" width="150" height="80" rx="6" fill="#be185d"/>
+    <rect x="520" y="40" width="160" height="96" rx="6" fill="#e0e7ff"/><rect x="520" y="40" width="160" height="70" rx="6" fill="#312e81"/>
+    <g fill="#ffe9a3"><rect x="34" y="116" width="20" height="12"/><rect x="66" y="116" width="20" height="12"/><rect x="144" y="116" width="20" height="12"/><rect x="354" y="116" width="20" height="12"/><rect x="450" y="116" width="20" height="12"/><rect x="34" y="310" width="20" height="12"/><rect x="354" y="310" width="20" height="12"/></g>
+    <rect x="70" y="164" width="44" height="24" rx="7" fill="#ff2d55"/><rect x="96" y="168" width="10" height="16" rx="2" fill="#1e293b"/>
+    <rect x="262" y="250" width="24" height="46" rx="7" fill="#111827"/><rect x="264" y="262" width="20" height="5" fill="#3b82f6"/><rect x="264" y="268" width="20" height="5" fill="#ef4444"/>
+  </g>
+  <circle cx="320" cy="170" r="190" fill="url(#tp-luz)"/>
+  <g font-family="Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif" font-size="40">
+    <text x="58" y="96">🛸</text><text x="396" y="100">🎮</text><text x="568" y="92">🚀</text><text x="70" y="290">🏦</text><text x="404" y="292">😭</text><text x="548" y="300">🦆</text><text x="200" y="330">🚓</text>
+  </g>
+  <g transform="rotate(-5 320 175)">
+    <text x="320" y="190" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="96" font-weight="900" fill="url(#tp-logo)" stroke="#120a26" stroke-width="10" paint-order="stroke">TUDO PODE</text>
+    <text x="320" y="232" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#fff" stroke="#120a26" stroke-width="5" paint-order="stroke">o sandbox aleatório · faça qualquer coisa</text>
+  </g>
+  <g transform="translate(520 22)"><rect width="104" height="34" rx="17" fill="#7c3aed"/><text x="52" y="23" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="17" fill="#fff">⭐ PRO</text></g>
+</svg>
+`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.52.7";
+window.ARCADIA_VERSAO = "1.53.0";
 
 window.JOGOS = [
+  {
+    id: "tudo-pode",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-20",
+    nome: "Tudo Pode",
+    plano: "pro", // só para quem tem o plano Pro (ou Pro Max). A plataforma e o próprio jogo conferem.
+    genero: "Sandbox",
+    subgenero: "Mundo aberto aleatório (faça qualquer coisa)",
+    corGenero: "#ff4fa3",
+    tags: ["Sandbox", "Mundo aberto", "Aleatório", "Carreiras", "Hacker", "Dirigir", "Plano Pro", "Celular"],
+    criadoEm: "2026-12-20",
+    lancadoEm: "2026-12-20T18:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Livre (sem fim)",
+    classificacao: "12+",
+    finais: 0,
+    caminho: "jogos/tudo-pode/index.html",
+    capa: CAPA_TUDOPODE,
+    novidades: "Lançamento: cidade aleatória, 32 lugares, 28 carreiras e o dado do destino.",
+    sinopse:
+      "Uma cidade nova a cada vida, e você pode fazer qualquer coisa: trabalhar numa fundação de anomalias, hackear a live de um streamer, roubar o menu de trapaças da StarDEV, virar prefeito, ir à Lua ou só virar um pato.",
+    descricao: [
+      "TUDO PODE é um sandbox de mundo aberto visto de cima. Cada vida nova sorteia a cidade e o seu começo: herdeiro mimado, hacker iniciante, ex-agente da Fundação C.O.F.R.E., influencer falido e mais.",
+      "São 32 lugares e 28 carreiras com minijogos próprios: contenção de anomalias, hacks de filme, cofre do banco, cozinha, pescaria, show, pênaltis, caça-fantasmas, voo de avião, missão à Lua e muito mais. Você anda, corre, dirige qualquer carro, foge da polícia, faz lives com chat ao vivo e assina leis malucas como prefeito.",
+      "O dado do destino joga você em situações aleatórias a qualquer hora. Todos os nomes são inventados (StarDEV, LiveZão, Banco Cifrão), e todo hack é de mentirinha, igual filme."
+    ],
+    mecanicas: [
+      "Cidade gerada ao acaso a cada vida nova, com gente, carros, dia e noite, chuva e neve",
+      "32 lugares e 28 carreiras com promoções e minijogos diferentes",
+      "Hackear a live de um streamer fictício (ele chora ao vivo) e a StarDEV, que libera o menu de trapaças",
+      "Dirigir qualquer carro, polícia com até 5 estrelas, prisão com fuga pelo túnel",
+      "Lives pela cidade com chat que reage ao que você faz",
+      "Prefeito com leis: chuva de pizza, Dia do Pato, noite eterna e mais",
+      "Dado do destino com 30 situações e 12 começos de vida",
+      "Poções: gigante, mini, pato, fantasma, turbo e invisível"
+    ],
+    controles: [
+      ["WASD / setas", "Andar (Shift corre) e dirigir"],
+      ["E / Enter", "Ação: entrar, falar, pescar, jogar água"],
+      ["F", "Entrar e sair do carro"],
+      ["C / Tab", "Abrir o celular (dado do destino, mapa, trapaças)"],
+      ["Espaço · H", "Freio de mão · buzina"],
+      ["Celular", "Analógico à esquerda, botões de ação, carro e celular à direita"]
+    ],
+    avisos: "Só para o plano Pro (ou Pro Max, que ganha o disco voador). Tem roubos, fugas da polícia e atropelos de desenho animado, sem sangue. Os hacks são minijogos de mentirinha e não ensinam nada de verdade. Todos os nomes de empresas, streamers e marcas são inventados.",
+    tecnologia: [
+      "Canvas 2D, sem motor de jogo",
+      "Cidade, pessoas e carros desenhados por código",
+      "Sons gerados com Web Audio API",
+      "Progresso salvo no aparelho"
+    ]
+  },
   {
     id: "losters",
     versao: "2.2.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
