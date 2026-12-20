@@ -17,13 +17,13 @@
   let jogando = null, expandidos = new Set(), filtro = '';
   let historico = [], futuro = [], ultimoSnap = null, timerSalvar = null, timerHist = null;
   let autoRecarregar = true;
-  const linhasSaida = [];
+  const linhasSaida = []; let totalSaida = 0; // totalSaida só cresce: serve para pegar as linhas novas depois de um comando
 
   /* ===================== Utilidades de UI ===================== */
   let tt; function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms); }
   function saida(nivel, texto, origem = '') {
     const d = new Date(), h = d.toTimeString().slice(0, 8);
-    linhasSaida.push({ h, nivel, texto: (origem ? origem + ' · ' : '') + texto }); if (linhasSaida.length > 500) linhasSaida.shift();
+    linhasSaida.push({ h, nivel, texto: (origem ? origem + ' · ' : '') + texto, n: ++totalSaida }); if (linhasSaida.length > 500) linhasSaida.shift();
     const el = document.createElement('div'); el.className = nivel; el.innerHTML = `<span class="t">${h}</span>${esc((origem ? origem + ' · ' : '') + texto)}`;
     const s = $('#saida'); s.appendChild(el); while (s.children.length > 800) s.firstChild.remove(); s.scrollTop = s.scrollHeight;
   }
@@ -50,6 +50,7 @@
   const ehCena = () => proj && proj.tipo === 'cena';
   const acharNo = id => ehCena() ? N.acharPorId(proj.cena, id) : null;
   const servico = nome => proj.cena.children.find(c => c.ClassName === nome);
+  let mostrarUI = localStorage.getItem('studio.verUI') !== '0', quadroUI = 0; // interface do StarterGui por cima da cena
   function resolver(ref) {
     if (!ref) return null; if (typeof ref === 'object' && ref.id) ref = ref.id;
     const r = acharNo(ref); if (r) return r;
@@ -87,7 +88,7 @@
   }
   function desfazer() { if (!historico.length) return toast('Nada para desfazer'); futuro.push(ultimoSnap); restaurar(historico.pop()); toast('↶ Desfeito'); }
   function refazer() { if (!futuro.length) return toast('Nada para refazer'); historico.push(ultimoSnap); restaurar(futuro.pop()); toast('↷ Refeito'); }
-  function marcarSujo() { $('#salvo').textContent = 'Salvando…'; clearTimeout(timerSalvar); timerSalvar = setTimeout(salvar, 1000); }
+  function marcarSujo() { agendarUI(); $('#salvo').textContent = 'Salvando…'; clearTimeout(timerSalvar); timerSalvar = setTimeout(salvar, 1000); }
   async function salvar() {
     if (!proj) return; clearTimeout(timerSalvar); proj.atualizado = Date.now();
     for (const [id, cm] of editores) { if (id.startsWith('s:')) { const r = acharNo(id.slice(2)); if (r) r.no.props.Source = cm.getValue(); } }
@@ -201,7 +202,7 @@
         ['Encaixe na grade', [{ html: `<div class="mini-col"><label>Mover <input type="number" id="snap-mover" step="0.25" min="0" value="${snap.mover}"></label><label>Girar° <input type="number" id="snap-girar" step="5" min="0" value="${snap.girar}"></label></div>` }]],
       ],
       testar: [['Simulação', [B('jogar', '▶', 'Jogar', { c: 'play' }), B('parar', '■', 'Parar', { c: 'stop' })]], ['Captura', [B('captura', '📸', 'Foto da cena')]], ['Saída', [B('limparSaida', '🧹', 'Limpar saída')]]],
-      exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
+      exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible }), B('verUI', '🖥️', 'Mostrar interface', { on: mostrarUI })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
     };
   }
   function renderFaixa() {
@@ -244,6 +245,7 @@
       pEsq: () => $('#corpo').classList.toggle('sem-esq'), pDir: () => $('#corpo').classList.toggle('sem-dir'), pBaixo: () => $('#corpo').classList.toggle('sem-baixo'),
       focar, camInicio: () => { cam.pos.set(22, 18, 26); cam.yaw = Math.atan2(22, 26); cam.pitch = -0.5; },
       grade: () => { if (grade) grade.visible = !grade.visible; renderFaixa(); },
+      verUI: () => { mostrarUI = !mostrarUI; try { localStorage.setItem('studio.verUI', mostrarUI ? '1' : '0'); } catch (e) {} agendarUI(); renderFaixa(); },
       docs: telaDocs, atalhos: telaAtalhos, tutorial: () => { if (!proj) return toast('Abra um projeto para ver o tutorial'); if (window.StudioTutorial) StudioTutorial.iniciar(ehCena() ? 'cena' : 'codigo'); },
       personagem: () => window.ASPersonagem.abrir({ aoSalvar: () => saida('ok', '🧍 Personagem salvo: ele aparece quando você aperta Jogar') }),
       marketplace: () => telaMarketplace(),
@@ -427,8 +429,48 @@
     for (const m of malhas.values()) { cena3.remove(m); m.material && m.material.dispose(); }
     malhas.clear();
     const ws = servico('Workspace'); if (ws) N.percorrer(ws, n => { if (N.EH_PARTE(n.ClassName)) criarMalha(n); });
+    agendarUI();
     const L = servico('Lighting'); if (L) { cena3.background = new THREE.Color(L.props.SkyColor || '#8ec5ff'); cena3.fog = new THREE.Fog(L.props.FogColor || '#c9dcf0', (L.props.FogEnd || 900) * 0.4, (L.props.FogEnd || 900) * 1.5); }
     atualizarGizmo();
+  }
+  /* ===================== Interface (StarterGui) no editor =====================
+     Igual a estúdios populares: o que está no StarterGui aparece por cima da cena enquanto você edita.
+     ScreenGui com Enabled desligado, ou objeto com Visible desligado, some da tela (junto com os filhos). */
+  const FONTES_UI = { 'Padrão': '"Segoe UI",system-ui,sans-serif', 'Arredondada': '"Baloo 2","Comic Sans MS",system-ui,sans-serif', 'Mono': 'Consolas,monospace', 'Serifada': 'Georgia,serif', 'Pixel': '"Courier New",monospace' };
+  function agendarUI() { cancelAnimationFrame(quadroUI); quadroUI = requestAnimationFrame(renderUIEditor); }
+  function renderUIEditor() {
+    const vista = $('#vista-cena'); if (!vista) return;
+    let camada = $('#ui-cena');
+    if (!camada) { camada = document.createElement('div'); camada.id = 'ui-cena'; vista.appendChild(camada); }
+    camada.innerHTML = '';
+    if (!mostrarUI || !proj || !ehCena()) return;
+    const sg = servico('StarterGui'); if (!sg) return;
+    const montar = (n, pai) => {
+      const p = n.props;
+      if (n.ClassName === 'ScreenGui') {
+        if (p.Enabled === false || p.Visible === false) return;
+        const d = document.createElement('div'); d.className = 'ui-tela'; pai.appendChild(d);
+        for (const c of n.children) montar(c, d); return;
+      }
+      if (!N.EH_UI(n.ClassName) || p.Visible === false) return;
+      const el = document.createElement(n.ClassName === 'ImageLabel' ? 'img' : 'div'), st = el.style;
+      el.className = 'ui-el' + (sel.includes(n.id) ? ' sel' : ''); el.dataset.id = n.id;
+      const [xs, xo, ys, yo] = p.Position || [0, 0, 0, 0], [ws, wo, hs, ho] = p.Size || [0, 100, 0, 40], [ax, ay] = p.AnchorPoint || [0, 0];
+      st.left = `calc(${xs * 100}% + ${xo}px)`; st.top = `calc(${ys * 100}% + ${yo}px)`;
+      st.width = `calc(${ws * 100}% + ${wo}px)`; st.height = `calc(${hs * 100}% + ${ho}px)`;
+      st.transform = `translate(${-ax * 100}%, ${-ay * 100}%)`; st.zIndex = p.ZIndex || 1; st.borderRadius = (p.CornerRadius ?? 8) + 'px';
+      const [r, g, b] = N.hexParaRgb(p.BackgroundColor3); st.background = `rgba(${r},${g},${b},${1 - (p.BackgroundTransparency ?? 0)})`;
+      if ('Text' in p) {
+        const [tr, tg, tb] = N.hexParaRgb(p.TextColor3); st.color = `rgba(${tr},${tg},${tb},${1 - (p.TextTransparency || 0)})`;
+        st.fontSize = (p.TextSize || 20) + 'px'; st.fontFamily = FONTES_UI[p.Font] || FONTES_UI['Padrão'];
+        st.justifyContent = p.TextXAlignment === 'Left' ? 'flex-start' : p.TextXAlignment === 'Right' ? 'flex-end' : 'center'; st.textAlign = (p.TextXAlignment || 'center').toLowerCase();
+        el.textContent = String(p.Text);
+      }
+      if (n.ClassName === 'ImageLabel') { if (p.Image) el.src = p.Image; else el.removeAttribute('src'); st.objectFit = 'contain'; }
+      pai.appendChild(el);
+      for (const c of n.children) montar(c, el);
+    };
+    for (const c of sg.children) montar(c, camada);
   }
   function criarMalha(n) { const m = construtor.criarMalha(n); cena3.add(m); malhas.set(n.id, m); anexos(n); return m; }
   function atualizarMalha(n) {
@@ -590,7 +632,7 @@
   }
   function aoSelecionar(daCena) {
     if (sel[0]) expandirAte(sel[0]);
-    renderArvore(); renderProps(); atualizarGizmo(); renderFaixa();
+    renderArvore(); renderProps(); atualizarGizmo(); renderFaixa(); agendarUI();
     if (daCena && sel[0]) { const row = $(`.no[data-id="${sel[0]}"]`); if (row) row.scrollIntoView({ block: 'nearest' }); }
   }
 
@@ -725,7 +767,7 @@
   function aplicarProp(n, k, v) {
     if (k === 'Orientation' || k === 'Position' || k === 'Size') v = v.map(x => r3(x));
     if (k === 'Language' && editores.has('s:' + n.id)) editores.get('s:' + n.id).setOption('mode', v === 'Lua' ? 'lua' : 'javascript');
-    n.props[k] = v; atualizarMalha(n);
+    n.props[k] = v; atualizarMalha(n); agendarUI();
     if (k === 'SkyColor' || k === 'FogEnd' || k === 'FogColor') reconstruirCena();
     atualizarGizmoPos();
   }
@@ -780,11 +822,22 @@
   function criarEditor(id, valor, modo, aoMudar) {
     const cm = CodeMirror($('#vista-codigo'), {
       value: valor, mode: modo, theme: 'material-darker', lineNumbers: true, tabSize: 2, indentUnit: 2, indentWithTabs: false,
-      autoCloseBrackets: true, matchBrackets: true, styleActiveLine: true, lineWrapping: false,
+      autoCloseBrackets: true, matchBrackets: true, styleActiveLine: true, lineWrapping: false, autoCloseTags: true,
       extraKeys: { 'Ctrl-S': () => acao('salvar'), 'Cmd-S': () => acao('salvar'), 'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment', Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  ') },
     });
     cm.on('change', () => { aoMudar(cm.getValue()); const a = abas.find(x => x.id === id); if (a && !a.mod) { a.mod = true; renderAbasSoTitulos(); } });
-    editores.set(id, cm); return cm;
+    editores.set(id, cm);
+    // autocompletar estilo Visual Studio (autocompletar.js): lista do mais provável ao menos provável
+    if (window.Autocompletar) {
+      const arq = id.startsWith('f:') ? id.slice(2) : null;
+      Autocompletar.ligar(cm, {
+        studio: id.startsWith('s:'), ext: arq ? N.extensao(arq) : '',
+        nomes: () => { const n = []; if (proj && proj.cena) N.percorrer(proj.cena, x => n.push(x.Name)); return n; },
+        arquivos: () => proj && proj.arquivos ? Object.keys(proj.arquivos).filter(c => c !== arq) : [],
+        outros: () => proj && proj.arquivos ? Object.entries(proj.arquivos).filter(([c, a]) => c !== arq && !a.b64).map(([, a]) => a.conteudo || '').join('\n') : '',
+      });
+    }
+    return cm;
   }
   function renderAbasSoTitulos() { $$('.aba').forEach(el => { const a = abas.find(x => x.id === el.dataset.aba); if (a) el.classList.toggle('mod', !!a.mod); }); }
   function abrirScript(id) {
@@ -805,7 +858,7 @@
     const f = document.createElement('iframe');
     f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); f.setAttribute('allow', 'autoplay; fullscreen; gamepad');
     f.src = 'jogar.html?embed=1&studio=1&v=' + encodeURIComponent(window.VERSAO_STUDIO || ''); // com a versão: nunca abre um jogar.html velho do cache
-    $('#vista-jogo').innerHTML = ''; $('#vista-jogo').appendChild(f); jogando = f;
+    $('#vista-jogo').innerHTML = ''; $('#vista-jogo').appendChild(f); jogando = f; jogoPronto = false;
     $('#faixa-jogo').classList.add('on'); gizmo && gizmo.detach(); mostrarVista();
     saida('info', '▶ Jogo iniciado'); marcarBarra();
     setTimeout(() => f.focus(), 400);
@@ -821,10 +874,12 @@
       if (d.tipo === 'aguardando') jogando.contentWindow.postMessage({ tipo: 'carregar', projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined })), opcoes: { studio: true, sala: 'studio-' + proj.id, avatar: N.avatar.lerSalvo(), nomeJogador: ((Conta() && Conta().usuario()) || {}).nome || localStorage.getItem('studio.autor') || 'Jogador' } }, '*');
       if (d.tipo === 'log') saida(d.nivel, d.texto, 'Jogo');
       if (d.tipo === 'captura' && esperaCaptura) { esperaCaptura(d.imagem); esperaCaptura = null; }
+      if (d.tipo === 'pronto') jogoPronto = true;
+      if (d.tipo === 'estado' && esperaEstado) { esperaEstado(d.estado); esperaEstado = null; }
     }
     if (d.fonte === 'as-preview' && d.tipo === 'log') saida(d.nivel === 'log' ? '' : d.nivel, d.texto, 'Prévia');
   });
-  let esperaCaptura = null;
+  let esperaCaptura = null, esperaEstado = null, jogoPronto = false;
 
   /* ===================== Projetos de arquivos ===================== */
   let selArquivo = null;
@@ -1384,6 +1439,99 @@
     exportar: () => JSON.parse(JSON.stringify({ ...proj, pasta: undefined })),
     documentacao: () => DOCS_TEXTO,
     desfazer: () => { desfazer(); return 'ok'; },
+    refazer: () => { refazer(); return 'ok'; },
+    buscar: ({ nome, classe, texto, raiz, limite = 100 } = {}) => {
+      exigirCena(); const base = raiz ? resolver(raiz) : null; if (raiz && !base) throw new Error('Objeto não encontrado: ' + raiz);
+      const out = [], nl = nome && String(nome).toLowerCase(), tl = texto && String(texto).toLowerCase();
+      N.percorrer(base ? base.no : proj.cena, n => {
+        if (out.length >= limite || n === proj.cena) return;
+        if (classe && n.ClassName !== classe && !(classe === 'BasePart' && N.EH_PARTE(n.ClassName)) && !(classe === 'GuiObject' && N.EH_UI(n.ClassName))) return;
+        if (nl && !n.Name.toLowerCase().includes(nl)) return;
+        if (tl && !JSON.stringify(n.props).toLowerCase().includes(tl)) return;
+        out.push({ id: n.id, classe: n.ClassName, nome: n.Name, caminho: N.caminhoDe(proj.cena, n.id) });
+      });
+      return out;
+    },
+    duplicar: ({ id, deslocamento, nome } = {}) => {
+      exigirCena(); const r = resolver(id); if (!r || !r.pai || (N.CLASSES[r.no.ClassName] || {}).servico) throw new Error('Objeto não encontrado (ou é um serviço): ' + id);
+      const c = N.reidentificar(N.copia(r.no)); c.Name = nome || r.no.Name;
+      if (deslocamento) moverNo(c, deslocamento);
+      r.pai.children.push(c); registrar(); reconstruirCena(); renderArvore();
+      return { id: c.id, caminho: N.caminhoDe(proj.cena, c.id) };
+    },
+    editarVarios: ({ edicoes = [] } = {}) => {
+      exigirCena(); const ok = [], erros = [];
+      for (const e of edicoes) {
+        try {
+          const r = resolver(e.id); if (!r) throw new Error('não encontrado');
+          if (e.propriedades) Object.assign(r.no.props, normalizarProps(r.no.ClassName, e.propriedades));
+          if (e.nome) r.no.Name = String(e.nome);
+          const ed = editores.get('s:' + r.no.id); if (ed && e.propriedades && 'Source' in r.no.props) ed.setValue(r.no.props.Source);
+          ok.push(r.no.id);
+        } catch (er) { erros.push({ id: e.id, erro: er.message }); }
+      }
+      registrar(); reconstruirCena(); renderArvore(); renderProps();
+      return { editados: ok.length, erros };
+    },
+    scripts: () => {
+      exigirCena(); const out = [];
+      N.percorrer(proj.cena, n => { if (n.ClassName === 'Script') { const ed = editores.get('s:' + n.id); const src = ed ? ed.getValue() : n.props.Source || ''; out.push({ id: n.id, nome: n.Name, caminho: N.caminhoDe(proj.cena, n.id), linguagem: n.props.Language, ativo: n.props.Enabled !== false, linhas: src.split('\n').length }); } });
+      return out;
+    },
+    // todos os códigos do projeto: scripts (jogo 3D) ou arquivos de texto (projeto de arquivos)
+    _codigos: () => {
+      if (!proj) throw new Error('Nenhum projeto aberto');
+      const out = [];
+      if (ehCena()) N.percorrer(proj.cena, n => { if (n.ClassName === 'Script') { const ed = editores.get('s:' + n.id); out.push({ ref: n.id, nome: N.caminhoDe(proj.cena, n.id), texto: ed ? ed.getValue() : n.props.Source || '' }); } });
+      else for (const [c, a] of Object.entries(proj.arquivos)) if (!a.b64) { const ed = editores.get('f:' + c); out.push({ ref: c, nome: c, texto: ed && ed.getValue ? ed.getValue() : a.conteudo || '' }); }
+      return out;
+    },
+    procurar: ({ texto, regex = false, maiusculas = false, limite = 200 } = {}) => {
+      if (!texto) throw new Error('Diga o texto a procurar');
+      const re = new RegExp(regex ? texto : String(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), maiusculas ? 'g' : 'gi');
+      const out = [];
+      for (const c of studio._codigos()) c.texto.split('\n').forEach((l, i) => { re.lastIndex = 0; if (out.length < limite && re.test(l)) out.push({ onde: c.nome, id: ehCena() ? c.ref : undefined, linha: i + 1, texto: l.trim().slice(0, 200) }); });
+      return { total: out.length, resultados: out };
+    },
+    substituir: ({ id, caminho, procurar, substituir = '', regex = false, todas = true } = {}) => {
+      if (procurar === undefined || procurar === '') throw new Error('Diga o texto a procurar');
+      const alvos = studio._codigos().filter(c => (!id && !caminho) || c.ref === id || c.ref === caminho || c.nome === id || c.nome === caminho);
+      if ((id || caminho) && !alvos.length) throw new Error('Script ou arquivo não encontrado: ' + (id || caminho));
+      const re = new RegExp(regex ? procurar : String(procurar).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), todas ? 'g' : '');
+      const mudou = [];
+      for (const c of alvos) {
+        const novo = c.texto.replace(re, substituir); if (novo === c.texto) continue;
+        const n = (c.texto.match(new RegExp(re.source, 'g')) || []).length;
+        if (ehCena()) { const r = acharNo(c.ref); r.no.props.Source = novo; const ed = editores.get('s:' + c.ref); if (ed) ed.setValue(novo); }
+        else { proj.arquivos[c.ref].conteudo = novo; const ed = editores.get('f:' + c.ref); if (ed && ed.setValue) ed.setValue(novo); }
+        mudou.push({ onde: c.nome, trocas: todas ? n : 1 });
+      }
+      if (mudou.length) { registrar(); if (!ehCena()) { renderArvore(); if (autoRecarregar) executarPrevia(); } }
+      return mudou.length ? mudou : 'Nada encontrado para trocar.';
+    },
+    erros: ({ linhas = 50 } = {}) => linhasSaida.filter(l => l.nivel === 'error' || l.nivel === 'warn').slice(-linhas).map(l => `[${l.h}] ${l.nivel.toUpperCase()} ${l.texto}`),
+    abrirNoEditor: ({ id, caminho } = {}) => {
+      if (!proj) throw new Error('Nenhum projeto aberto');
+      if (ehCena()) { const r = resolver(id || caminho); if (!r || r.no.ClassName !== 'Script') throw new Error('Script não encontrado: ' + (id || caminho)); abrirScript(r.no.id); return 'aberto'; }
+      if (!proj.arquivos[caminho || id]) throw new Error('Arquivo não existe: ' + (caminho || id)); abrirArquivo(caminho || id); return 'aberto';
+    },
+    // roda código dentro do jogo (como a barra de comando): liga o jogo se precisar e devolve o que apareceu na Saída
+    executarNoJogo: async ({ codigo, linguagem = 'Lua', espera = 1 } = {}) => {
+      exigirCena(); if (!String(codigo || '').trim()) throw new Error('Mande o código');
+      if (!jogando) { jogar(); }
+      for (let t = 0; !jogoPronto && t < 150; t++) await dorme(100);
+      if (!jogando || !jogoPronto) throw new Error('O jogo não ficou pronto a tempo. Veja ler_erros.');
+      const desde = totalSaida;
+      jogando.contentWindow.postMessage({ tipo: 'executar', codigo: String(codigo), linguagem }, '*');
+      await dorme(Math.min(10, Math.max(0.2, +espera || 1)) * 1000);
+      const novas = linhasSaida.filter(l => l.n > desde).map(l => `${l.nivel ? l.nivel.toUpperCase() + ' ' : ''}${l.texto}`);
+      return { saida: novas.length ? novas : ['(nada apareceu na Saída)'] };
+    },
+    estadoJogo: async () => {
+      if (!jogando) return { jogando: false };
+      const e = await new Promise(ok => { esperaEstado = ok; jogando.contentWindow.postMessage({ tipo: 'estado' }, '*'); setTimeout(() => { if (esperaEstado) { esperaEstado = null; ok(null); } }, 2000); });
+      return Object.assign({ jogando: true, pronto: jogoPronto }, e || {});
+    },
   };
 
   /* ===================== Ponte MCP ===================== */
@@ -1396,6 +1544,10 @@
     jogar: () => studio.jogar(), parar: () => studio.parar(), ler_saida: a => studio.saida(a), capturar_tela: () => studio.captura(), posicionar_camera: a => studio.camera(a),
     publicar: a => studio.publicar(a), link_do_jogo: () => studio.link(), executar_no_studio: async a => { const r = await executarCodigo(a.codigo || ''); return r === undefined ? 'ok' : r; }, documentacao: () => studio.documentacao(), desfazer: () => studio.desfazer(),
     exportar: () => studio.exportar(),
+    refazer: () => studio.refazer(), buscar_objetos: a => studio.buscar(a), duplicar_objeto: a => studio.duplicar(a), editar_varios: a => studio.editarVarios(a),
+    listar_scripts: () => studio.scripts(), procurar_no_codigo: a => studio.procurar(a), substituir_no_codigo: a => studio.substituir(a), ler_erros: a => studio.erros(a),
+    abrir_no_editor: a => studio.abrirNoEditor(a), executar_codigo: a => studio.executarNoJogo(a), estado_do_jogo: () => studio.estadoJogo(),
+    limpar_saida: () => { acao('limparSaida'); return 'ok'; },
   };
   function estadoMcp(e) { mcp.estado = e; const b = $('#btn-mcp'); b.classList.toggle('ok', e === 'ok'); b.classList.toggle('esperando', e === 'esperando'); b.querySelector('span').textContent = e === 'ok' ? 'MCP conectado' : e === 'esperando' ? 'MCP: aguardando servidor…' : 'MCP'; }
   async function loopMcp() {
@@ -1422,20 +1574,44 @@
     mcp.rodando = false;
     estadoMcp('off');
   }
+  // comando pronto para colar no cliente de IA: o caminho do servidor é calculado sozinho
+  function comandosMcp() {
+    const porta = +mcp.porta || 47823, pp = porta !== 47823 ? ' --porta ' + porta : '';
+    if (location.protocol === 'file:') {
+      let p = decodeURIComponent(location.pathname); if (/^\/[A-Za-z]:\//.test(p)) p = p.slice(1);
+      const arq = p.replace(/\/studio\/[^/]*$/, '/mcp/servidor.js'), args = [arq, ...(pp ? ['--porta', String(porta)] : [])];
+      return { local: true, claudeCode: `claude mcp add arcadia-studio -- node "${arq}"${pp}`, desktop: JSON.stringify({ mcpServers: { 'arcadia-studio': { command: 'node', args } } }, null, 2), puro: `node "${arq}"${pp}` };
+    }
+    const url = new URL('../mcp/servidor.js', location.href).href;
+    const codigo = `${pp ? `process.env.ARCADIA_PORTA='${porta}';` : ''}fetch('${url}').then(r=>r.text()).then(eval)`;
+    return { local: false, claudeCode: `claude mcp add arcadia-studio -- node -e "${codigo}"`, desktop: JSON.stringify({ mcpServers: { 'arcadia-studio': { command: 'node', args: ['-e', codigo] } } }, null, 2), puro: `node -e "${codigo}"` };
+  }
   $('#btn-mcp').addEventListener('click', () => {
     if (mcp.ativo) { mcp.ativo = false; estadoMcp('off'); saida('info', '🤖 MCP desconectado'); return; }
+    const cmd = comandosMcp();
+    const bloco = (rot, txt) => `<div class="mcp-cmd"><div class="mcp-rot">${rot}<button class="btn" data-copiar>📋 Copiar</button></div><pre>${esc(txt)}</pre></div>`;
     modal(`<div class="m-cab"><h2>🤖 Conectar uma IA (MCP)</h2><button data-fechar>✕</button></div><div class="m-corpo doc">
-      <p>Com o MCP, uma IA como o Claude consegue criar e editar jogos <b>aqui dentro do Studio</b>: inserir partes, escrever scripts, testar e publicar.</p>
-      <h3>1. Rode o servidor MCP no seu computador</h3>
-      <p>Ele está na pasta <code>mcp/</code> do projeto (precisa do Node.js). Adicione no seu cliente de IA, por exemplo no Claude Code:</p>
-      <pre>claude mcp add arcadia-studio -- node "CAMINHO/ArcadiaIA/mcp/servidor.js"</pre>
-      <p>ou no arquivo de configuração do Claude Desktop:</p>
-      <pre>{ "mcpServers": { "arcadia-studio": { "command": "node", "args": ["CAMINHO/ArcadiaIA/mcp/servidor.js"] } } }</pre>
+      <p>Com o MCP, uma IA como o Claude cria e edita jogos <b>aqui dentro do Studio</b>: insere partes, escreve scripts, roda código no jogo, testa e publica.</p>
+      <h3>1. Cole este comando no seu cliente de IA</h3>
+      <p>${cmd.local ? 'O caminho do servidor já foi calculado a partir desta pasta.' : 'Não precisa baixar nada nem achar caminho: o comando já busca o servidor sozinho.'} Só precisa do <b>Node.js 18+</b> instalado.</p>
+      ${bloco('Claude Code (terminal)', cmd.claudeCode)}
+      ${bloco('Claude Desktop (claude_desktop_config.json)', cmd.desktop)}
+      <details><summary style="cursor:pointer;color:var(--fraco)">Outro cliente MCP</summary>${bloco('Comando', cmd.puro)}</details>
       <h3>2. Conecte este Studio</h3>
-      <label class="campo" style="max-width:220px"><span>Porta</span><input id="mcp-porta" type="number" value="${mcp.porta}"></label>
-      <button class="btn-pri" id="mcp-conectar" style="height:34px">Conectar</button>
-      <p style="color:var(--fraco);font-size:12.5px">Se o navegador perguntar sobre acesso à rede local, permita: o Studio só conversa com o servidor no seu próprio computador (127.0.0.1).</p>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <label class="campo" style="max-width:160px;margin:0"><span>Porta</span><input id="mcp-porta" type="number" value="${mcp.porta}"></label>
+        <button class="btn-pri" id="mcp-conectar" style="height:34px">Conectar</button>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="mcp-auto" ${localStorage.getItem('studio.mcpAuto') === '1' ? 'checked' : ''}> Conectar sozinho sempre que eu abrir o Studio</label>
+      <p style="color:var(--fraco);font-size:12.5px">Se o navegador perguntar sobre acesso à rede local, permita: o Studio só conversa com o servidor no seu próprio computador (127.0.0.1). Ferramentas novas: executar_codigo, estado_do_jogo, buscar_objetos, duplicar_objeto, editar_varios, listar_scripts, procurar_no_codigo, substituir_no_codigo, ler_erros e mais.</p>
     </div>`);
+    $$('#modal-caixa [data-copiar]').forEach(b => b.onclick = async () => {
+      const t = b.closest('.mcp-cmd').querySelector('pre').textContent;
+      try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+      b.textContent = '✓ Copiado'; setTimeout(() => b.textContent = '📋 Copiar', 1600);
+    });
+    $('#mcp-porta').addEventListener('input', () => { const v = +$('#mcp-porta').value; if (v > 0) { mcp.porta = v; const c = comandosMcp(); const pres = $$('#modal-caixa .mcp-cmd pre'); [c.claudeCode, c.desktop, c.puro].forEach((t, k) => { if (pres[k]) pres[k].textContent = t; }); } });
+    $('#mcp-auto').onchange = e => localStorage.setItem('studio.mcpAuto', e.target.checked ? '1' : '0');
     $('#mcp-conectar').onclick = () => { mcp.porta = +$('#mcp-porta').value || 47823; localStorage.setItem('studio.mcpPorta', mcp.porta); mcp.ativo = true; fecharModal(); loopMcp(); };
   });
 

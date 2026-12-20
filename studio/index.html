@@ -23,12 +23,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/xml-fold.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
 <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
 <script>
 /* Versão e cache: o navegador e o app guardam esta página por um tempo (até ~10 min no GitHub Pages).
    Ao abrir, pergunta ao servidor (sem cache) a versão atual e, se esta página for velha, recarrega
    com ?v=versão para pegar os arquivos novos. Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.45.2";
+window.VERSAO_STUDIO = "1.46.0";
 (function () {
   fetch("../versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || ""); let tentou = "";
@@ -123,6 +125,15 @@ window.VERSAO_STUDIO = "1.45.2";
   #vista-previa iframe,#vista-jogo iframe{width:100%;height:100%;border:0;background:#000}
   .img-prev{display:flex;align-items:center;justify-content:center;height:100%;background:repeating-conic-gradient(#20232c 0 25%,#1a1c23 0 50%) 0 0/20px 20px}
   .img-prev img{max-width:90%;max-height:90%}
+  .mcp-cmd{margin:8px 0}
+  .mcp-cmd .mcp-rot{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--fraco);margin-bottom:4px}
+  .mcp-cmd .mcp-rot .btn{height:26px;padding:0 10px;font-size:12px}
+  .mcp-cmd pre{white-space:pre-wrap;word-break:break-all;margin:0}
+  #ui-cena{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+  #ui-cena .ui-tela{position:absolute;inset:0}
+  #ui-cena .ui-el{position:absolute;display:flex;align-items:center;box-sizing:border-box;padding:0 8px;font-weight:700;white-space:pre-wrap;overflow:hidden}
+  #ui-cena img.ui-el{display:block;padding:0}
+  #ui-cena .ui-el.sel{outline:2px solid #38bdf8;outline-offset:1px}
   #info-cena{position:absolute;left:8px;bottom:8px;font-size:11.5px;color:var(--fraco);background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;pointer-events:none}
   #faixa-jogo{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;display:none;gap:8px;align-items:center;background:rgba(10,12,18,.85);border:1px solid var(--linha2);padding:4px 6px 4px 12px;border-radius:9px}
   #faixa-jogo.on{display:flex}
@@ -348,12 +359,13 @@ window.VERSAO_STUDIO = "1.45.2";
 <input type="file" id="in-importar" accept=".zip,.json,.arcadia" hidden>
 <input type="file" id="in-pasta" webkitdirectory hidden>
 
-<script src="nucleo.js?v=1.45.2"></script>
-<script src="avatar.js?v=1.45.2"></script>
-<script src="personagem.js?v=1.45.2"></script>
-<script src="studio.js?v=1.45.2"></script>
-<script src="tutorial.js?v=1.45.2"></script>
-<script src="paineis.js?v=1.45.2"></script>
-<script src="../conta.js?v=1.45.2"></script>
+<script src="nucleo.js?v=1.46.0"></script>
+<script src="avatar.js?v=1.46.0"></script>
+<script src="personagem.js?v=1.46.0"></script>
+<script src="autocompletar.js?v=1.46.0"></script>
+<script src="studio.js?v=1.46.0"></script>
+<script src="tutorial.js?v=1.46.0"></script>
+<script src="paineis.js?v=1.46.0"></script>
+<script src="../conta.js?v=1.46.0"></script>
 </body>
 </html>

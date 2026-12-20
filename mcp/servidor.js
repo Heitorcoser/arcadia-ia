@@ -18,11 +18,14 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 const args = process.argv.slice(2);
 const argPorta = args.indexOf('--porta');
 const PORTA = +(argPorta >= 0 ? args[argPorta + 1] : process.env.ARCADIA_PORTA) || 47823;
-const PASTA_COMUNIDADE = path.resolve(process.env.ARCADIA_COMUNIDADE || path.join(__dirname, '..', 'comunidade'));
+// rodando pelo arquivo (node .../mcp/servidor.js) usa a pasta do repositório;
+// rodando pelo comando sem caminho (node -e "fetch(...)"), usa a pasta de onde o cliente abriu o servidor
+const PELO_ARQUIVO = typeof __filename === 'string' && /servidor\.js$/.test(__filename);
+const PASTA_COMUNIDADE = path.resolve(process.env.ARCADIA_COMUNIDADE || (PELO_ARQUIVO ? path.join(__dirname, '..', 'comunidade') : path.join(process.cwd(), 'comunidade')));
 const ESPERA_LONGA = 20000;      // quanto tempo o /aguardar fica aberto sem comando
 const LIMITE_COMANDO = 90000;    // tempo máximo para o Studio responder um comando
 const ESPERA_CONEXAO = 8000;     // quanto esperar o Studio aparecer antes de dar erro
@@ -82,6 +85,23 @@ const FERRAMENTAS = [
   ['capturar_tela', 'Tira uma foto do viewport 3D (ou do jogo rodando) e devolve a imagem.', obj()],
   ['executar_no_studio', 'Roda JavaScript dentro do Studio com acesso a "studio" (API interna), "print" e "ASN". Para casos que as outras ferramentas não cobrem.', obj({ codigo: { type: 'string' } }, ['codigo'])],
   ['desfazer', 'Desfaz a última mudança.', obj()],
+  ['refazer', 'Refaz o que foi desfeito.', obj()],
+  ['executar_codigo', 'Roda um trecho de Lua (padrão) ou JavaScript DENTRO do jogo, como a barra de comando de estúdios populares. Liga o jogo se ele estiver parado e devolve o que apareceu na Saída (print, avisos, erros). Uma expressão sozinha (ex: "workspace.Moeda.Position") já é impressa. Ótimo para testar e investigar o jogo rodando.',
+    obj({ codigo: { type: 'string' }, linguagem: { type: 'string', enum: ['Lua', 'JavaScript'] }, espera: { type: 'number', minimum: 0.2, maximum: 10, description: 'segundos esperando a Saída (padrão 1)' } }, ['codigo'])],
+  ['estado_do_jogo', 'Com o jogo rodando: tempo, posição do jogador, vida, se está no chão ou morto.', obj()],
+  ['buscar_objetos', 'Procura objetos do jogo 3D por nome (parte do nome), classe (ex: Part, Script, TextLabel, BasePart, GuiObject) e/ou texto nas propriedades. Devolve id e caminho.',
+    obj({ nome: { type: 'string' }, classe: { type: 'string' }, texto: { type: 'string' }, raiz: ID, limite: { type: 'integer', minimum: 1, maximum: 500 } })],
+  ['duplicar_objeto', 'Copia um objeto (com filhos e scripts). deslocamento move a cópia, ex: [10, 0, 0].', obj({ id: ID, deslocamento: V3, nome: { type: 'string' } }, ['id'])],
+  ['editar_varios', 'Edita vários objetos de uma vez: [{ id, propriedades, nome }].',
+    obj({ edicoes: { type: 'array', items: { type: 'object', properties: { id: ID, propriedades: { type: 'object' }, nome: { type: 'string' } }, required: ['id'] } } }, ['edicoes'])],
+  ['listar_scripts', 'Lista todos os Scripts do jogo 3D com caminho, linguagem e número de linhas.', obj()],
+  ['procurar_no_codigo', 'Procura um texto (ou regex) em todos os scripts (jogo 3D) ou arquivos de texto (projeto de arquivos). Devolve onde, linha e trecho.',
+    obj({ texto: { type: 'string' }, regex: { type: 'boolean' }, maiusculas: { type: 'boolean', description: 'diferenciar maiúsculas' }, limite: { type: 'integer', minimum: 1, maximum: 1000 } }, ['texto'])],
+  ['substituir_no_codigo', 'Troca um texto (ou regex) por outro num script (id), num arquivo (caminho) ou em todos os códigos do projeto se nenhum for dado. Mais rápido que reescrever o código inteiro.',
+    obj({ id: ID, caminho: { type: 'string' }, procurar: { type: 'string' }, substituir: { type: 'string' }, regex: { type: 'boolean' }, todas: { type: 'boolean', description: 'todas as ocorrências (padrão true)' } }, ['procurar', 'substituir'])],
+  ['ler_erros', 'Só os erros e avisos da Saída (mais rápido de ler que ler_saida).', obj({ linhas: { type: 'integer', minimum: 1, maximum: 500 } })],
+  ['limpar_saida', 'Limpa a janela Saída.', obj()],
+  ['abrir_no_editor', 'Abre um script (id) ou arquivo (caminho) numa aba do editor para o usuário ver.', obj({ id: ID, caminho: { type: 'string' } })],
 
   ['publicar', 'Publica o jogo na aba "Jogos de Players" deste navegador e devolve um link que qualquer pessoa pode abrir.', obj(META)],
   ['link_do_jogo', 'Gera o link compartilhável do jogo (o jogo inteiro vai dentro do link).', obj()],
