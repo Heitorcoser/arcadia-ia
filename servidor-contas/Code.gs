@@ -957,6 +957,23 @@ function limparVencidos() {
   } finally { lock.releaseLock(); }
 }
 
+/* ---------------------------- aceite dos Termos de uso ----------------------------
+   O site (termos.js) mostra os termos uma vez por aparelho e, quando a pessoa tem conta,
+   manda o aceite para cá. Cada versão aceita vira uma linha na aba "Termos" (comprovante:
+   conta, versão, quando aceitou no aparelho, quando chegou aqui e o aparelho). */
+TABELAS.Termos = ['id', 'email', 'versao', 'aceitoEm', 'registradoEm', 'idadeOk', 'dispositivo'];
+ACOES.aceitarTermos = function (r) {
+  var conta = contaDoToken(r.token).conta, versao = String(r.versao || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(versao)) throw erro('Versão dos termos inválida.');
+  var ja = linhas('Termos').some(function (x) { return String(x.id) === String(conta.id) && String(x.versao) === versao; });
+  if (!ja) {
+    var agora = Date.now(), em = Number(r.aceitoEm);
+    if (!isFinite(em) || em > agora + 600000 || em < agora - 400 * 86400000) em = agora;
+    inserir('Termos', { id: String(conta.id), email: conta.email, versao: versao, aceitoEm: em, registradoEm: agora, idadeOk: r.idadeOk === true, dispositivo: JSON.stringify(limparDispositivo(r.dispositivo)) });
+  }
+  return { versao: versao };
+};
+
 /* ---------------------------- perfis personalizáveis ----------------------------
    Qualquer pessoa abre o perfil de outra conta. Só o dono personaliza: banner (cores, imagem ou
    vídeo curto), cor de destaque, fundo, moldura da foto, fonte, efeito, frase, "sobre mim",
