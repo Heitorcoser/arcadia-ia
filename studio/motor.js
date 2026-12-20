@@ -172,7 +172,7 @@
       t.props[k] = v;
       if (ehParteC(t.ClassName) || t.ClassName === '__Limb') atualizarParte(t);
       if (N.EH_UI(t.ClassName) || t.ClassName === 'ScreenGui') atualizarUI(t);
-      if (t.ClassName === 'PointLight' || t.ClassName === 'BillboardText') anexos(t.pai);
+      if (t.ClassName === 'PointLight' || t.ClassName === 'BillboardText' || N.EH_GUI3D(t.ClassName)) anexos(t.pai);
       if (t.ClassName === 'Sound' && k === 'Playing') { v ? tocarSom(t) : pararSom(t); }
       if (t.ClassName === 'Humanoid' && k === 'Health') { t.props.Health = Math.max(0, Math.min(t.props.MaxHealth, v)); t.sinal('HealthChanged').Fire(t.props.Health); if (t.props.Health <= 0) morrer(t); }
       if (t.ClassName === 'Lighting') aplicarLuz();
@@ -312,8 +312,20 @@
       for (const f of parte.filhos) {
         if (f.ClassName === 'PointLight' && f.props.Enabled) { const l = new THREE.PointLight(f.props.Color, f.props.Brightness * 3, f.props.Range, 1.6); m.add(l); compensar(l, m); }
         if (f.ClassName === 'BillboardText' && f.props.Enabled) { const sp = construtor.spriteTexto(f.props); m.add(sp); compensar(sp, m, f.props.StudsOffset); }
+        if (N.EH_GUI3D(f.ClassName) && f.props.Enabled !== false) {
+          const e = construtor.superficieGui(f, parte.props.Size); m.add(e.obj); if (e.bill) compensar(e.obj, m, e.offset);
+          guis3d.set(f, e);
+        }
       }
     }
+    // BillboardGui / SurfaceGui: vídeo e Visão 3D redesenham sempre; o resto a cada 0,25 s (pega textos mudados por script)
+    const guis3d = new Map(); let tGuis = 0;
+    function tickGuis3d(dt) {
+      tGuis += dt; const tudo = tGuis > 0.25; if (tudo) tGuis = 0;
+      for (const [gui, e] of guis3d) { if (!e.obj.parent || gui.__destruido) { guis3d.delete(gui); continue; } if (e.dinamico || tudo) e.dinamico = e.desenhar(); }
+      for (const [i, el] of domUI) if (i.ClassName === 'ViewportFrame' && el.offsetParent) desenharViewportDom(i, el);
+    }
+    function desenharViewportDom(i, el) { const w = Math.max(16, el.clientWidth), h = Math.max(16, el.clientHeight); if (el.width !== w) el.width = w; if (el.height !== h) el.height = h; const c = construtor.viewportCanvas(i, w, h); if (c) { const g = el.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h); } }
     function compensar(obj, m, off = [0, 0, 0]) {
       // anexos não devem herdar a escala da parte
       obj.scale.divide(m.scale); obj.position.set(off[0] / m.scale.x, off[1] / m.scale.y, off[2] / m.scale.z);
@@ -382,7 +394,7 @@
       if (!emUI(i)) { removerUI(i); return; }
       let el = domUI.get(i);
       if (!el) {
-        el = document.createElement(i.ClassName === 'TextButton' ? 'button' : i.ClassName === 'ImageLabel' ? 'img' : 'div');
+        el = document.createElement(i.ClassName === 'TextButton' ? 'button' : i.ClassName === 'ImageLabel' ? 'img' : i.ClassName === 'ViewportFrame' ? 'canvas' : 'div');
         el.className = 'as-el as-' + i.ClassName; domUI.set(i, el);
         if (i.ClassName === 'TextButton') { el.addEventListener('click', ev => { ev.stopPropagation(); i.sinal('MouseButton1Click').Fire(); i.sinal('Activated').Fire(); }); el.addEventListener('mouseenter', () => i.sinal('MouseEnter').Fire()); el.addEventListener('mouseleave', () => i.sinal('MouseLeave').Fire()); }
       }
@@ -404,9 +416,11 @@
         if (el.textContent !== String(p.Text)) el.textContent = String(p.Text);
       }
       if (i.ClassName === 'ImageLabel' && el.getAttribute('src') !== p.Image) { if (p.Image) el.src = p.Image; st.objectFit = 'contain'; }
+      if (i.ClassName === 'VideoFrame') { const v = N.video(i); if (v) { v.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;pointer-events:none'; if (v.parentNode !== el) el.prepend(v); } else el.innerHTML = ''; st.padding = '0'; }
+      if (i.ClassName === 'ViewportFrame') { st.padding = '0'; requestAnimationFrame(() => desenharViewportDom(i, el)); }
       for (const f of i.filhos) atualizarUI(f);
     }
-    function removerUI(i) { const el = domUI.get(i); if (el) { el.remove(); domUI.delete(i); } }
+    function removerUI(i) { const el = domUI.get(i); if (el) { el.remove(); domUI.delete(i); } if (i.ClassName === 'VideoFrame') N.esquecerVideo(i.id); }
 
     /* ---------------- Tweens ---------------- */
     const tweens = new Set();
@@ -1134,12 +1148,13 @@ end
       const d = sol.userData.dir || new THREE.Vector3(0.5, 1, 0.3);
       sol.position.set(alvoCam.x + d.x * 150, alvoCam.y + d.y * 150, alvoCam.z + d.z * 150); sol.target.position.copy(alvoCam);
       atualizarHud();
+      tickGuis3d(dt);
       renderer.render(cena, camera);
     }
     requestAnimationFrame(loop);
 
     return {
-      parar() { if (rede) rede.fechar(); rodando = false; removeEventListener('keydown', onKeyDown); removeEventListener('keyup', onKeyUp); for (const i of todas) pararSom(i); renderer.dispose(); },
+      parar() { if (rede) rede.fechar(); rodando = false; N.pararVideos(); removeEventListener('keydown', onKeyDown); removeEventListener('keyup', onKeyUp); for (const i of todas) pararSom(i); renderer.dispose(); },
       captura() { renderer.render(cena, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); },
       avancar(seg, teclasTeste) { Object.assign(teclas, teclasTeste || {}); for (let i = 0; i < Math.round(seg * 60); i++) { passo(PASSO); if (rede && i % 4 === 0) passoRede(PASSO * 4); } for (const k in teclasTeste || {}) teclas[k] = false; poseCorpo(0); atualizarHud(); renderer.render(cena, camera); },
       get angulos() { return { corpo: estado.corpoYaw, camera: estado.yaw }; }, // para testes: para onde o corpo e a câmera olham

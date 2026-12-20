@@ -35,7 +35,11 @@
     Frame: { icone: '⬛', props: { ...UI_BASE }, desc: 'Caixa de interface' },
     TextLabel: { icone: '🔤', props: { ...UI_BASE, Size: [0, 240, 0, 50], BackgroundTransparency: 0.35, ...TEXTO }, desc: 'Texto na tela' },
     TextButton: { icone: '🔘', props: { ...UI_BASE, Size: [0, 200, 0, 50], BackgroundColor3: '#3b82f6', ...TEXTO, Text: 'Botão' }, desc: 'Botão clicável' },
-    ImageLabel: { icone: '🖼️', props: { ...UI_BASE, Size: [0, 100, 0, 100], BackgroundTransparency: 1, Image: '' }, desc: 'Imagem na tela (URL)' },
+    ImageLabel: { icone: '🖼️', props: { ...UI_BASE, Size: [0, 100, 0, 100], BackgroundTransparency: 1, Image: '' }, desc: 'Imagem (URL ou arquivo do aparelho)' },
+    VideoFrame: { icone: '🎬', props: { ...UI_BASE, Size: [0, 320, 0, 180], BackgroundColor3: '#000000', Video: '', Playing: true, Looped: true, Volume: 0.5 }, desc: 'Vídeo (URL ou arquivo do aparelho) dentro de uma tela, BillboardGui ou SurfaceGui' },
+    ViewportFrame: { icone: '🪟', props: { ...UI_BASE, Size: [0, 200, 0, 200], BackgroundColor3: '#1e2433', CameraPosition: [8, 6, 8], CameraFocus: [0, 0, 0], FieldOfView: 50, Ambient: '#9aa3b5' }, desc: 'Mostra partes e modelos 3D dentro da interface (coloque as partes dentro dele)' },
+    BillboardGui: { icone: '🪧', props: { Size: [4, 0, 2, 0], StudsOffset: [0, 3, 0], Enabled: true, AlwaysOnTop: false }, desc: 'Interface que flutua sobre uma parte e sempre olha para a câmera (coloque dentro de uma Part)' },
+    SurfaceGui: { icone: '📺', props: { Face: 'Front', PixelsPerStud: 50, Enabled: true, AlwaysOnTop: false }, desc: 'Interface colada numa face de uma parte, como uma tela ou placa (coloque dentro de uma Part)' },
     IntValue: { icone: '🔢', props: { Value: 0 }, desc: 'Guarda um número inteiro' },
     NumberValue: { icone: '🔢', props: { Value: 0 }, desc: 'Guarda um número' },
     StringValue: { icone: '🔤', props: { Value: '' }, desc: 'Guarda um texto' },
@@ -52,12 +56,15 @@
     Language: ['Lua', 'JavaScript'],
     Font: ['Padrão', 'Arredondada', 'Mono', 'Serifada', 'Pixel'],
     TextXAlignment: ['Left', 'Center', 'Right'],
+    Face: ['Front', 'Back', 'Top', 'Bottom', 'Left', 'Right'],
   };
   const SONS_PRONTOS = ['coin', 'jump', 'explosion', 'hit', 'win', 'lose', 'click', 'powerup', 'laser', 'music'];
   const PODE_TER_FILHOS = c => !['Script', 'ClickDetector', 'Sound', 'IntValue', 'NumberValue', 'StringValue', 'BoolValue', 'PointLight', 'BillboardText', 'RemoteEvent'].includes(c);
   const EH_PARTE = c => c === 'Part' || c === 'SpawnLocation';
-  const EH_UI = c => ['Frame', 'TextLabel', 'TextButton', 'ImageLabel'].includes(c);
-  Object.assign(ASN, { CLASSES, ENUMS, SONS_PRONTOS, PODE_TER_FILHOS, EH_PARTE, EH_UI });
+  const EH_UI = c => ['Frame', 'TextLabel', 'TextButton', 'ImageLabel', 'VideoFrame', 'ViewportFrame'].includes(c);
+  const EH_GUI3D = c => c === 'BillboardGui' || c === 'SurfaceGui'; // interface presa numa parte
+  const EH_TELA = c => c === 'ScreenGui' || EH_GUI3D(c);            // "recipientes" de interface
+  Object.assign(ASN, { CLASSES, ENUMS, SONS_PRONTOS, PODE_TER_FILHOS, EH_PARTE, EH_UI, EH_GUI3D, EH_TELA });
 
   let contador = Date.now() % 100000;
   ASN.novoId = () => (++contador).toString(36) + Math.random().toString(36).slice(2, 5);
@@ -70,6 +77,7 @@
   ASN.tipoProp = function (nome, valor) {
     for (const [e, lista] of Object.entries(ENUMS)) if (nome === e || (nome === 'Font' && e === 'Font')) return { t: 'enum', lista };
     if (nome === 'SoundId') return { t: 'som' };
+    if (nome === 'Image' || nome === 'Video') return { t: 'midia', video: nome === 'Video' };
     if (nome === 'Source') return { t: 'codigo' };
     if (typeof valor === 'boolean') return { t: 'bool' };
     if (typeof valor === 'number') return { t: 'num' };
@@ -118,6 +126,57 @@
   /* ------------------------------------------------------------------ */
   /* Malhas (three.js)                                                   */
   /* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /* Interface desenhada num canvas (BillboardGui, SurfaceGui), imagens  */
+  /* e vídeos. Serve para os nós do Studio (children) e do jogo (filhos) */
+  /* ------------------------------------------------------------------ */
+  const filhosDe = n => n.children || n.filhos || [];
+  const cacheImg = new Map(), cacheVid = new Map();
+  ASN.imagem = url => { if (!url) return null; let i = cacheImg.get(url); if (!i) { i = new Image(); if (!/^data:/.test(url)) i.crossOrigin = 'anonymous'; i.src = url; cacheImg.set(url, i); } return i.complete && i.naturalWidth ? i : null; };
+  ASN.videoMudo = false; // o editor deixa os vídeos sem som
+  ASN.video = n => {
+    const p = n.props; let v = cacheVid.get(n.id);
+    if (!p.Video) { if (v) v.pause(); return null; }
+    if (!v) { v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); cacheVid.set(n.id, v); }
+    if (v.__src !== p.Video) { v.__src = p.Video; if (!/^(data|blob):/.test(p.Video)) v.crossOrigin = 'anonymous'; v.src = p.Video; }
+    v.loop = p.Looped !== false; v.volume = Math.max(0, Math.min(1, p.Volume ?? 0.5)); v.muted = ASN.videoMudo || (p.Volume ?? 0.5) <= 0 || !!v.__mudoForcado;
+    if (p.Playing !== false) { if (v.paused && !v.__tentando) { v.__tentando = true; v.play().catch(() => { v.muted = true; v.__mudoForcado = true; return v.play(); }).catch(() => {}).finally(() => { v.__tentando = false; }); } }
+    else if (!v.paused) v.pause();
+    return v;
+  };
+  ASN.pararVideos = () => { for (const v of cacheVid.values()) { v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {} } cacheVid.clear(); };
+  ASN.esquecerVideo = id => { const v = cacheVid.get(id); if (v) { v.pause(); cacheVid.delete(id); } };
+  function desenharContido(g, img, iw, ih, x, y, w, h) { if (!iw || !ih) return; const e = Math.min(w / iw, h / ih), dw = iw * e, dh = ih * e; g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); }
+  const FONTES_CANVAS = { 'Padrão': '"Segoe UI",system-ui,sans-serif', 'Arredondada': '"Baloo 2","Comic Sans MS",system-ui,sans-serif', 'Mono': 'Consolas,monospace', 'Serifada': 'Georgia,serif', 'Pixel': '"Courier New",monospace' };
+  // desenha os filhos de interface de "cont" num canvas W×H; devolve true se precisa redesenhar sempre (vídeo, ViewportFrame, imagem carregando)
+  ASN.desenharGui = function (g, cont, W, H, opts = {}) {
+    let dinamico = false;
+    const caixa = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect && r > 0) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else g.rect(x, y, w, h); };
+    const um = (n, px, py, pw, ph) => {
+      if (!EH_UI(n.ClassName)) return; const p = n.props; if (p.Visible === false) return;
+      const [xs, xo, ys, yo] = p.Position || [0, 0, 0, 0], [ws, wo, hs, ho] = p.Size || [0, 100, 0, 40], [ax, ay] = p.AnchorPoint || [0, 0];
+      const w = ws * pw + wo, h = hs * ph + ho, x = px + xs * pw + xo - ax * w, y = py + ys * ph + yo - ay * h, r = p.CornerRadius ?? 8;
+      const bt = p.BackgroundTransparency ?? 0;
+      if (bt < 1) { g.globalAlpha = 1 - bt; g.fillStyle = p.BackgroundColor3 || '#000'; caixa(x, y, w, h, r); g.fill(); g.globalAlpha = 1; }
+      g.save(); caixa(x, y, w, h, r); g.clip();
+      if (n.ClassName === 'ImageLabel' && p.Image) { const im = ASN.imagem(p.Image); if (im) desenharContido(g, im, im.naturalWidth, im.naturalHeight, x, y, w, h); else dinamico = true; }
+      if (n.ClassName === 'VideoFrame') { const v = ASN.video(n); if (v) { dinamico = true; if (v.readyState >= 2) desenharContido(g, v, v.videoWidth, v.videoHeight, x, y, w, h); } }
+      if (n.ClassName === 'ViewportFrame' && opts.viewport) { const c = opts.viewport(n, Math.round(w), Math.round(h)); if (c) g.drawImage(c, x, y, w, h); dinamico = true; }
+      if ('Text' in p && String(p.Text) !== '') {
+        const tam = p.TextSize || 20; g.font = `bold ${tam}px ${FONTES_CANVAS[p.Font] || FONTES_CANVAS['Padrão']}`;
+        g.globalAlpha = 1 - (p.TextTransparency || 0); g.fillStyle = p.TextColor3 || '#fff'; g.textBaseline = 'middle';
+        const al = p.TextXAlignment || 'Center'; g.textAlign = al === 'Left' ? 'left' : al === 'Right' ? 'right' : 'center';
+        const linhas = []; for (const bloco of String(p.Text).split('\n')) { let atual = ''; for (const pal of bloco.split(' ')) { const t = atual ? atual + ' ' + pal : pal; if (g.measureText(t).width > w - 16 && atual) { linhas.push(atual); atual = pal; } else atual = t; } linhas.push(atual); }
+        const alt = tam * 1.2, y0 = y + h / 2 - (linhas.length - 1) * alt / 2, tx = al === 'Left' ? x + 8 : al === 'Right' ? x + w - 8 : x + w / 2;
+        linhas.forEach((l, i) => g.fillText(l, tx, y0 + i * alt)); g.globalAlpha = 1;
+      }
+      for (const f of filhosDe(n)) um(f, x, y, w, h);
+      g.restore();
+    };
+    for (const f of filhosDe(cont)) um(f, 0, 0, W, H);
+    return dinamico;
+  };
+
   ASN.construtor = function (THREE) {
     const texturas = {};
     function canvasTex(nome, desenhar) {
@@ -204,7 +263,50 @@
       const h = (props.TextSize || 28) / 28 * 1.4; sp.scale.set(h * c.width / c.height, h, 1);
       return sp;
     }
-    return { criarMalha, aplicar, material, spriteTexto, TEX };
+    /* ViewportFrame: as partes dentro dele, vistas por uma câmera própria (um só renderizador escondido para todos) */
+    let rendVp = null; const cacheVp = new Map();
+    function viewportCanvas(n, w, h) {
+      w = Math.max(16, Math.min(1024, w | 0)); h = Math.max(16, Math.min(1024, h | 0));
+      try { if (!rendVp) { rendVp = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rendVp.setPixelRatio(1); } } catch (e) { return null; }
+      let e = cacheVp.get(n.id); if (!e) { e = { canvas: document.createElement('canvas') }; cacheVp.set(n.id, e); }
+      const partes = []; const juntar = x => { for (const f of filhosDe(x)) { if (EH_PARTE(f.ClassName) || f.ClassName === '__Limb') partes.push(f); juntar(f); } }; juntar(n);
+      const p = n.props, chave = JSON.stringify([p.CameraPosition, p.CameraFocus, p.FieldOfView, p.Ambient, partes.map(x => [x.id, x.props.Position, x.props.Size, x.props.Orientation, x.props.Color, x.props.Material, x.props.Shape, x.props.Transparency])]);
+      if (e.chave !== chave) {
+        e.chave = chave; const cena = new THREE.Scene();
+        cena.add(new THREE.AmbientLight(p.Ambient || '#9aa3b5', 1.6)); const sol = new THREE.DirectionalLight('#ffffff', 2.2); sol.position.set(5, 10, 7); cena.add(sol);
+        for (const x of partes) cena.add(criarMalha(x));
+        const cam = new THREE.PerspectiveCamera(p.FieldOfView || 50, w / h, 0.1, 2000); cam.position.set(...(p.CameraPosition || [8, 6, 8])); cam.lookAt(...(p.CameraFocus || [0, 0, 0]));
+        if (e.cena) e.cena.traverse(o => { if (o.material && o.material.dispose) o.material.dispose(); });
+        e.cena = cena; e.cam = cam;
+      }
+      e.cam.aspect = w / h; e.cam.updateProjectionMatrix();
+      rendVp.setSize(w, h, false); rendVp.setClearColor(0x000000, 0); rendVp.render(e.cena, e.cam);
+      if (e.canvas.width !== w || e.canvas.height !== h) { e.canvas.width = w; e.canvas.height = h; }
+      const g = e.canvas.getContext('2d'); g.clearRect(0, 0, w, h); g.drawImage(rendVp.domElement, 0, 0, w, h);
+      return e.canvas;
+    }
+    /* BillboardGui (sprite que olha para a câmera) e SurfaceGui (placa colada numa face da parte).
+       A interface de dentro é desenhada num canvas. parteTam = Size da parte (para a SurfaceGui). */
+    const FACES = { Front: [[0, 0, -0.502], [0, Math.PI, 0]], Back: [[0, 0, 0.502], [0, 0, 0]], Top: [[0, 0.502, 0], [-Math.PI / 2, 0, 0]], Bottom: [[0, -0.502, 0], [Math.PI / 2, 0, 0]], Right: [[0.502, 0, 0], [0, Math.PI / 2, 0]], Left: [[-0.502, 0, 0], [0, -Math.PI / 2, 0]] };
+    function superficieGui(gui, parteTam) {
+      const p = gui.props, bill = gui.ClassName === 'BillboardGui', pps = bill ? 50 : Math.max(5, Math.min(200, p.PixelsPerStud || 50));
+      let wS, hS;
+      if (bill) { const t = p.Size || [4, 0, 2, 0]; wS = Math.max(0.1, t[0] + t[1] / 50); hS = Math.max(0.1, t[2] + t[3] / 50); }
+      else { const [sx, sy, sz] = parteTam || [4, 4, 1], f = p.Face || 'Front'; [wS, hS] = f === 'Top' || f === 'Bottom' ? [sx, sz] : f === 'Left' || f === 'Right' ? [sz, sy] : [sx, sy]; }
+      let W = Math.round(wS * pps), H = Math.round(hS * pps); const k = Math.min(1, 2048 / Math.max(W, H)); W = Math.max(8, Math.round(W * k)); H = Math.max(8, Math.round(H * k));
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      let obj;
+      if (bill) { obj = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: !p.AlwaysOnTop })); obj.scale.set(wS, hS, 1); }
+      else { const f = FACES[p.Face] || FACES.Front; obj = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: !p.AlwaysOnTop, toneMapped: false })); obj.position.set(...f[0]); obj.rotation.set(...f[1]); }
+      if (p.AlwaysOnTop) obj.renderOrder = 999;
+      obj.userData.gui = gui.id;
+      const desenhar = () => { g.clearRect(0, 0, W, H); const d = ASN.desenharGui(g, gui, W, H, { viewport: viewportCanvas }); tex.needsUpdate = true; return d; };
+      const ent = { obj, desenhar, dinamico: false, bill, offset: p.StudsOffset || [0, 3, 0] };
+      ent.dinamico = desenhar();
+      return ent;
+    }
+    return { criarMalha, aplicar, material, spriteTexto, TEX, viewportCanvas, superficieGui };
   };
 
   /* ------------------------------------------------------------------ */
