@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Tudo Pode** ⭐ Pro | Sandbox | Mundo aberto aleatório (faça qualquer coisa) | Livre (sem fim) |
 | **Baía Neon** | Ação | Mundo aberto (direção e perseguição) | Livre (missões de 2–6 min) |
 | **A Casa Que Lembra** | Terror | Terror Psicológico | 15–25 min |
 | **Arena dos Desejos** | Party Game | Sandbox de Palavras | Partidas de 4 min |
@@ -42,6 +43,20 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Tudo Pode ⭐ (plano Pro)
+Sandbox de mundo aberto visto de cima: uma cidade nova a cada vida, e você pode fazer qualquer coisa. Só para quem tem o plano Pro ou Pro Max (o Pro Max ganha o disco voador).
+
+- 🎲 **Aleatório**: a cidade, o começo da sua vida (12 tipos) e as situações do dado do destino (30) mudam sempre
+- 🏙️ **32 lugares e 28 carreiras**: Fundação C.O.F.R.E. de anomalias, hacker no 0xCaverna, StarDEV, streamer na LiveZão, banco, polícia, bombeiro, Lua, prefeitura e muito mais
+- 😭 **Hacks de mentirinha**: invada a live de um streamer fictício até ele chorar, ou roube o menu de trapaças da StarDEV
+- 🚗 **Carros e polícia**: dirija qualquer carro, fuja de até 5 estrelas e cave um túnel na prisão
+- 🏛️ **Prefeito**: leis como chuva de pizza, Dia do Pato e noite eterna
+- 📺 **Lives** com chat que reage ao que você faz pela cidade
+
+Todos os nomes de empresas, streamers e marcas são inventados.
+
+**Controles:** `WASD` anda (`Shift` corre) · `E` ação · `F` carro · `C` celular · no celular, analógico e botões
 
 ### Losters: Perdido
 RPG em pixel art inspirado em Undertale e Deltarune, feito por Heitorcoser (versão de navegador do repositório heitorcoser/losters).

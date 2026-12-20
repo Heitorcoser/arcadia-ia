@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0a18">
+<title>Tudo Pode: o sandbox aleatório</title>
+<meta name="claude:search" content="Sandbox de mundo aberto em que você pode fazer qualquer coisa: cidade aleatória, dezenas de carreiras, hackear lives e jogos fictícios, trabalhar numa fundação de anomalias, dirigir, virar prefeito, ir à Lua e rolar o dado do destino.">
+<style>
+:root{--bg:#0c0a18;--ink:#f4f1ff;--mut:#b9b2d6;--rosa:#ff4fa3;--ciano:#4ff3ff;--ama:#ffe066;--verde:#5dff9c;--verm:#ff5a6e;--vidro:rgba(16,12,34,.86);--linha:rgba(255,255,255,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;font-weight:800;font-size:15px;background:linear-gradient(135deg,var(--rosa),#a855f7);color:#fff;box-shadow:0 6px 18px rgba(255,79,163,.35),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .08s}
+.btn:active{transform:scale(.96)}
+.btn.sec{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px var(--linha)}
+.btn.ama{background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#2a1700;box-shadow:0 6px 18px rgba(255,190,40,.35)}
+.btn.ciano{background:linear-gradient(135deg,#22d3ee,#3b82f6)}
+.btn.verde{background:linear-gradient(135deg,#34d399,#059669)}
+.btn.verm{background:linear-gradient(135deg,#fb7185,#e11d48)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+/* HUD */
+#hud{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:5}
+.hcard{display:flex;align-items:center;gap:10px;background:var(--vidro);border:1px solid var(--linha);border-radius:14px;padding:7px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.hcard b{font-size:17px}
+#hDin{color:var(--verde)}#hFama{color:var(--ama)}
+.barra{width:86px;height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.barra i{display:block;height:100%;background:linear-gradient(90deg,#facc15,#4ade80);border-radius:5px;transition:width .3s}
+#hProc{font-size:17px;letter-spacing:1px}
+#hProc .on{color:#ff4d6d;text-shadow:0 0 8px #ff4d6d;animation:pisca .6s infinite alternate}
+#hProc .off{color:rgba(255,255,255,.2)}
+@keyframes pisca{to{color:#4d8bff;text-shadow:0 0 8px #4d8bff}}
+#hTopo{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;z-index:6;align-items:center}
+#hRelogio{pointer-events:none}
+.redondo{width:46px;height:46px;border-radius:14px;background:var(--vidro);border:1px solid var(--linha);display:grid;place-items:center;font-size:20px;backdrop-filter:blur(8px)}
+#feed{position:fixed;left:max(10px,env(safe-area-inset-left));top:150px;display:flex;flex-direction:column;gap:6px;z-index:5;pointer-events:none;max-width:min(360px,70vw)}
+.fmsg{background:var(--vidro);border-left:4px solid var(--ciano);border-radius:10px;padding:7px 11px;font-size:13.5px;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:entra .25s ease;transition:opacity .5s,transform .5s}
+.fmsg.bom{border-color:var(--verde)}.fmsg.ruim{border-color:var(--verm)}.fmsg.missao{border-color:var(--ama)}.fmsg.destino{border-color:var(--rosa)}
+.fmsg.sai{opacity:0;transform:translateX(-20px)}
+@keyframes entra{from{opacity:0;transform:translateX(-20px)}}
+#missaoBox{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 58px));right:max(10px,env(safe-area-inset-right));z-index:5;max-width:min(300px,60vw);pointer-events:auto}
+#missaoBox .hcard{flex-direction:column;align-items:stretch;gap:4px;border-color:rgba(255,224,102,.45)}
+#missaoBox small{color:var(--mut)}
+#live{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:150px;width:min(250px,46vw);z-index:4;pointer-events:none}
+#live .topo{display:flex;align-items:center;gap:8px;background:#e11d48;color:#fff;font-weight:800;border-radius:10px 10px 0 0;padding:5px 10px;font-size:13px}
+#live .chat{background:rgba(10,8,22,.8);border-radius:0 0 10px 10px;padding:6px 8px;height:150px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:12.5px}
+#live .chat b{font-weight:800}
+/* controles */
+#dica{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--vidro);border:1px solid var(--linha);border-radius:12px;padding:8px 14px;font-size:14px;z-index:5;pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#dica kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-weight:800;margin-right:4px;font-family:inherit}
+#controles{display:none}
+body.toque #controles{display:block}
+body.toque #dica{display:none}
+#joyZona{position:fixed;left:0;bottom:0;width:50vw;height:58vh;z-index:3}
+#joyBase{position:fixed;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);display:none;z-index:3;pointer-events:none}
+#joyBase.on{display:block}
+#joyBola{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#joyDica{position:fixed;left:24px;bottom:max(26px,env(safe-area-inset-bottom));z-index:2;color:rgba(255,255,255,.45);font-size:12.5px;pointer-events:none}
+.bt{position:fixed;z-index:4;border-radius:50%;display:grid;place-items:center;text-align:center;background:var(--vidro);border:2px solid rgba(255,255,255,.2);box-shadow:0 8px 22px rgba(0,0,0,.4);touch-action:none}
+#bAcao{width:92px;height:92px;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));font-size:30px;line-height:1;border-color:rgba(255,224,102,.65)}
+#bAcao small{display:block;font-size:10.5px;font-weight:700;margin-top:3px;max-width:84px;line-height:1.1;overflow:hidden;max-height:24px}
+#bAcao.vazio{opacity:.45}
+#bCarro{width:62px;height:62px;right:max(122px,calc(env(safe-area-inset-right) + 112px));bottom:max(36px,env(safe-area-inset-bottom));font-size:26px}
+#bCel{width:62px;height:62px;right:max(30px,env(safe-area-inset-right));bottom:max(136px,calc(env(safe-area-inset-bottom) + 126px));font-size:26px}
+/* painéis */
+#painel{position:fixed;inset:0;z-index:20;background:rgba(5,3,14,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.caixa{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#1b1436,#120d26);border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.6);position:relative;touch-action:pan-y;user-select:text}
+.caixa .cab{padding:18px 20px 14px;display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--linha);position:sticky;top:0;background:inherit;z-index:2;border-radius:22px 22px 0 0}
+.caixa .ico{font-size:40px;width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.08);flex:none}
+.caixa h2{margin:0;font:900 21px system-ui,sans-serif;letter-spacing:.2px}
+.caixa .sub{color:var(--mut);font-size:13.5px;margin:2px 0 0}
+.caixa .corpo{padding:14px 16px 18px;display:flex;flex-direction:column;gap:10px}
+.fechar{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);font-size:18px;z-index:3}
+.op{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid var(--linha);border-radius:16px;padding:11px 12px;transition:background .12s,transform .08s}
+.op:active{transform:scale(.985)}
+.op:hover{background:rgba(255,255,255,.1)}
+.op .oi{font-size:28px;width:44px;flex:none;text-align:center}
+.op .ot{flex:1}
+.op .ot b{display:block;font-size:15.5px}
+.op .ot small{color:var(--mut);font-size:12.5px;display:block}
+.op .tag{font-size:12px;font-weight:800;padding:4px 8px;border-radius:8px;background:rgba(93,255,156,.15);color:var(--verde);flex:none;white-space:nowrap}
+.op .tag.custo{background:rgba(255,90,110,.15);color:#ff9aa8}
+.op .tag.perigo{background:rgba(255,77,109,.2);color:#ff7a90}
+.op.bloq{opacity:.5}
+.cargo{display:flex;align-items:center;gap:10px;background:rgba(79,243,255,.08);border:1px solid rgba(79,243,255,.25);border-radius:14px;padding:9px 12px;font-size:13.5px}
+.cargo .barra{flex:1;width:auto}
+.grade2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grade3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--linha);font-size:12.5px;font-weight:700}
+.app span{font-size:30px}
+.app.bloq{opacity:.45}
+.cartao-destino{background:radial-gradient(120% 120% at 0 0,#3b1d7a,#160f2e);border:1px solid rgba(255,79,163,.4);border-radius:18px;padding:16px;text-align:center}
+.cartao-destino .grande{font-size:64px;line-height:1.1;animation:pula 1s ease infinite alternate}
+@keyframes pula{to{transform:translateY(-6px) rotate(3deg)}}
+.cartao-destino p{margin:8px 0 0;font-size:16px}
+.mutado{color:var(--mut);font-size:13px}
+.linha{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+input.txt{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--linha);background:rgba(0,0,0,.35);color:#fff;padding:0 12px;font:inherit;user-select:text}
+.cores{display:flex;flex-wrap:wrap;gap:8px}
+.cores button{width:38px;height:38px;border-radius:12px;border:2px solid transparent}
+.cores button.sel{border-color:#fff;box-shadow:0 0 0 2px var(--rosa)}
+/* minijogos */
+#mini{position:fixed;inset:0;z-index:30;background:#08060f;display:flex;flex-direction:column}
+#mini .mtopo{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:rgba(255,255,255,.04);border-bottom:1px solid var(--linha)}
+#mini .mtopo h3{margin:0;flex:1;font:900 18px system-ui,sans-serif}
+#mini .minfo{font-weight:800;color:var(--ama);font-size:16px}
+#mini .mcorpo{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+#mini canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.mfim{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,6,15,.86);text-align:center;padding:20px;z-index:5}
+.mfim h2{font:900 34px system-ui,sans-serif;margin:0}
+/* telas */
+.tela{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));text-align:center;background:radial-gradient(80% 70% at 50% 20%,rgba(255,79,163,.25),transparent),radial-gradient(70% 60% at 80% 90%,rgba(79,243,255,.18),transparent),#0c0a18;overflow:auto}
+.logo{font:900 clamp(48px,14vw,92px)/.9 system-ui,sans-serif;letter-spacing:2px;margin:0;background:linear-gradient(135deg,#ffe066,#ff4fa3 45%,#4ff3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35));transform:rotate(-3deg)}
+.slogan{font-size:17px;font-weight:700;max-width:520px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
+.chips span{background:rgba(255,255,255,.08);border:1px solid var(--linha);border-radius:999px;padding:5px 10px;font-size:13px}
+.selo-pro{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#60a5fa,#8b5cf6);color:#fff;font-weight:900;border-radius:999px;padding:5px 12px;font-size:13px;letter-spacing:.5px}
+.colunas{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.trava-caixa{max-width:460px;background:rgba(18,12,38,.9);border:1px solid rgba(139,92,246,.45);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.trava-caixa ul{text-align:left;margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:#ddd6fe}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div class="hcard"><span>💵</span><b id="hDin">$0</b><span style="width:6px"></span><span>⭐</span><b id="hFama">0</b></div>
+  <div class="hcard"><span>⚡</span><div class="barra"><i id="hEner" style="width:100%"></i></div><span id="hProc"></span></div>
+  <div class="hcard" id="hForma" style="display:none"></div>
+</div>
+<div id="hTopo" class="hide">
+  <div class="hcard" id="hRelogio"><b id="hHora">09:00</b><small id="hDia" class="mutado">Dia 1</small></div>
+  <button class="redondo" id="bCelTopo" aria-label="Abrir o celular">📱</button>
+</div>
+<div id="feed"></div>
+<div id="missaoBox" class="hide"></div>
+<div id="live" class="hide"><div class="topo">🔴 AO VIVO <span id="liveViews" style="margin-left:auto">0</span> 👁️</div><div class="chat" id="liveChat"></div></div>
+<div id="dica" class="hide"></div>
+
+<div id="controles" class="hide">
+  <div id="joyZona"></div>
+  <div id="joyBase"><div id="joyBola"></div></div>
+  <div id="joyDica">Arraste aqui para andar</div>
+  <button class="bt" id="bAcao" aria-label="Ação">✋<small>Ação</small></button>
+  <button class="bt" id="bCarro" aria-label="Carro">🚗</button>
+  <button class="bt" id="bCel" aria-label="Celular">📱</button>
+</div>
+
+<div id="painel" class="hide"></div>
+<div id="mini" class="hide"></div>
+
+<div id="inicio" class="tela hide">
+  <div class="selo-pro">⭐ PRO</div>
+  <h1 class="logo">TUDO<br>PODE</h1>
+  <p class="slogan">O sandbox aleatório. Uma cidade nova a cada vida, e você pode fazer qualquer coisa.</p>
+  <div class="chips"><span>🛸 Fundação de anomalias</span><span>💻 Hackear lives e jogos</span><span>🚗 Dirigir e fugir da polícia</span><span>🏛️ Virar prefeito</span><span>🚀 Ir à Lua</span><span>🎲 Dado do destino</span><span>+ 30 lugares</span></div>
+  <div class="colunas" id="inicioBotoes"></div>
+  <p class="mutado" id="inicioDica"></p>
+</div>
+
+<div id="trava" class="tela hide">
+  <div class="trava-caixa">
+    <div class="selo-pro" style="align-self:center">⭐ PLANO PRO</div>
+    <h1 class="logo" style="font-size:54px">TUDO PODE</h1>
+    <p class="slogan" id="travaTexto">Este jogo é do plano Pro da Arcádia.</p>
+    <ul>
+      <li>Cidade aberta que muda a cada vida</li>
+      <li>Mais de 30 lugares e 16 carreiras</li>
+      <li>Hackear lives, jogos e a cidade inteira</li>
+      <li>Dado do destino com dezenas de situações</li>
+    </ul>
+    <button class="btn ama" id="travaPlanos">⭐ Ver planos e testar grátis</button>
+    <button class="btn sec" id="travaConta">Entrar na conta</button>
+    <button class="btn sec" id="travaDeNovo">Já tenho o Pro, verificar de novo</button>
+  </div>
+</div>
+
+<script src="js/nucleo.js?v=1.0.0"></script>
+<script src="js/mundo.js?v=1.0.0"></script>
+<script src="js/telas.js?v=1.0.0"></script>
+<script src="js/minijogos.js?v=1.0.0"></script>
+<script src="js/lugares.js?v=1.0.0"></script>
+<script src="js/destino.js?v=1.0.0"></script>
+<script src="js/principal.js?v=1.0.0"></script>
+</body>
+</html>

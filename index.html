@@ -102,6 +102,8 @@
   .badge.g{left:12px;background:rgba(239,68,68,.9);color:#fff}
   .badge.new{right:12px;background:rgba(34,211,238,.95);color:#04212a}
   .badge.done{right:12px;background:rgba(34,197,94,.95);color:#052e14}
+  .badge.pro{left:12px;top:auto;bottom:12px;background:linear-gradient(135deg,#60a5fa,#8b5cf6);color:#fff;text-transform:none;letter-spacing:.3px}
+  .chip.pro{background:linear-gradient(135deg,#60a5fa,#8b5cf6);color:#fff;border-color:transparent;font-weight:800}
   .card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;flex:1}
   .card h3{font-family:"Space Grotesk";font-size:19px;margin:0}
   .genre-line{font-size:12.5px;color:var(--muted)}
@@ -359,7 +361,7 @@
 /* Versão e cache: o app (Android/Windows) e o navegador guardam arquivos antigos por um tempo.
    Aqui o site pergunta ao servidor (sem cache) qual é a versão atual, recarrega se esta página
    estiver velha e carrega jogos.js/conta.js com ?v=versão, para nunca usar um arquivo antigo. */
-const VERSAO_HTML = "1.52.7";
+const VERSAO_HTML = "1.53.0";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
@@ -456,7 +458,7 @@ window.ARCADIA_INICIAR = () => {
       <div class="hero-body">
         <span class="eyebrow"><i></i>Lançamento mais recente</span>
         <h1>${esc(j.nome)}</h1>
-        <div class="chips"><span class="chip genre" style="${chipG(j)}">${esc(j.genero)}</span><span class="chip sub">${esc(j.subgenero)}</span><span class="chip">${esc(j.duracao)}</span><span class="chip">${esc(j.classificacao)}</span></div>
+        <div class="chips">${j.plano ? `<span class="chip pro">⭐ Só ${esc(nomePlanoJ(j))}</span>` : ""}<span class="chip genre" style="${chipG(j)}">${esc(j.genero)}</span><span class="chip sub">${esc(j.subgenero)}</span><span class="chip">${esc(j.duracao)}</span><span class="chip">${esc(j.classificacao)}</span></div>
         <p>${esc(j.sinopse)}</p>
         <div class="rating-row" style="margin-bottom:20px">${estrelasHTML(nota(j.id), j.id, 22)}<span class="rating-label">${rotulo(nota(j.id))}</span></div>
         <div class="actions">
@@ -496,6 +498,7 @@ window.ARCADIA_INICIAR = () => {
       <article class="card" data-detalhes="${j.id}">
         <div class="card-cover"><img src="${capaSrc(j)}" alt="Capa de ${esc(j.nome)}" loading="lazy">
           <span class="badge g" style="background:${corG(j)}">${esc(j.genero)}</span>
+          ${j.plano ? `<span class="badge pro">⭐ ${esc(nomePlanoJ(j))}</span>` : ""}
           ${s?.concluido ? '<span class="badge done">Concluído</span>' : ehNovo(j) ? '<span class="badge new">Novo</span>' : ""}
         </div>
         <div class="card-body">
@@ -527,7 +530,7 @@ window.ARCADIA_INICIAR = () => {
       <button class="close" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="modal-cover"><img src="${capaSrc(j)}" alt=""></div>
       <div class="modal-body">
-        <div class="chips"><span class="chip genre" style="${chipG(j)}">${esc(j.genero)}</span><span class="chip sub">${esc(j.subgenero)}</span>${(j.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+        <div class="chips">${j.plano ? `<span class="chip pro">⭐ Só ${esc(nomePlanoJ(j))}</span>` : ""}<span class="chip genre" style="${chipG(j)}">${esc(j.genero)}</span><span class="chip sub">${esc(j.subgenero)}</span>${(j.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
         <h2>${esc(j.nome)}</h2>
         <div class="actions"><button class="btn primary" data-jogar="${j.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>${s.jogadas ? "Jogar de novo" : "Jogar"}</button></div>
         <div class="cols">
@@ -590,8 +593,19 @@ window.ARCADIA_INICIAR = () => {
   function abrirDetalhes(id) { jogoAberto = JOGOS.find(j => j.id === id); renderModal(); $("#detalhes").classList.add("open"); $("#detalhes").scrollTop = 0; document.body.style.overflow = "hidden"; }
   function fecharDetalhes() { $("#detalhes").classList.remove("open"); document.body.style.overflow = ""; }
 
+  // jogos só de um plano (ex.: plano: "pro"): quem não tem vê a tela de planos (com o teste grátis)
+  const nomePlanoJ = j => (window.ArcadiaConta && ArcadiaConta.nomesPlanos && ArcadiaConta.nomesPlanos[j.plano]) || { pro: "Pro", promax: "Pro Max", devpro: "Developer Pro", devpromax: "Developer Pro Max" }[j.plano] || j.plano;
+  function podeJogar(j) {
+    if (!j.plano) return true;
+    const C = window.ArcadiaConta;
+    if (C && C.temPlano && C.temPlano(j.plano)) return true;
+    if (!C || !C.logado || !C.logado()) { toast(`⭐ ${j.nome} é do plano ${nomePlanoJ(j)}. Entre na sua conta para jogar.`); if (C && C.abrir) C.abrir(); return false; }
+    toast(`⭐ ${j.nome} é do plano ${nomePlanoJ(j)}. Assine com Arcatix ou faça o teste grátis.`); if (C.planos) C.planos("loja");
+    return false;
+  }
   function jogar(id) {
     const j = JOGOS.find(x => x.id === id); if (!j) return;
+    if (!podeJogar(j)) return;
     fecharDetalhes();
     jogoAberto = j;
     st(j.id).jogadas++; gravar(LS_ST, stats);
@@ -639,6 +653,7 @@ window.ARCADIA_INICIAR = () => {
       toast("Jogo concluído! Volte à plataforma para dar sua nota.");
     }
     if (d.evento === "sair") sairDoJogo();
+    if (d.evento === "abrir-planos" || d.evento === "abrir-conta") { sairDoJogo(); fecharDetalhes(); const C = window.ArcadiaConta; if (C) setTimeout(() => d.evento === "abrir-conta" ? C.abrir && C.abrir() : C.planos && C.planos("loja"), 150); }
   });
 
   document.addEventListener("click", e => {
@@ -915,8 +930,8 @@ window.ARCADIA_INICIAR = () => {
   $i('instalar-android').onclick = async ev => { if (!pedido) return; ev.preventDefault(); ev.stopPropagation(); pedido.prompt(); try { await pedido.userChoice; } catch (e) {} pedido = null; $i('instalar-android').style.display = 'none'; };
 })();
 </script>
-<script src="filtro.js?v=1.52.7" defer></script>
-<script src="moderacao.js?v=1.52.7" defer></script>
-<script src="perfil.js?v=1.52.7" defer></script>
+<script src="filtro.js?v=1.53.0" defer></script>
+<script src="moderacao.js?v=1.53.0" defer></script>
+<script src="perfil.js?v=1.53.0" defer></script>
 </body>
 </html>
