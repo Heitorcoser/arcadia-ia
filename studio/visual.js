@@ -21,10 +21,12 @@
     'Noite de neon': { exp: 0.9, satur: 1.45, contraste: 1.1, ceu: '#0a0620', ceuForca: 0.85, ambiente: '#7c3aed', amb: 1.4, sol: 0.35, tint: '#ecd2ff', bloom: { i: 1.3, t: 0.45, r: 0.6 } },
   };
   ASN.ESTILOS_LUZ = ESTILOS;
+  // a luz "Jogo antigo" só vale no Studio antigo (plano Desenvolvedor Pro Max)
+  const estiloDe = L => { const nome = L && L.Estilo; if (nome === 'Jogo antigo' && !ASN.modoAntigo) return ESTILOS['Padrão']; return ESTILOS[nome] || ESTILOS['Padrão']; };
 
   /* junta os efeitos (filhos de Lighting) num só pedido de tela */
   ASN.calcularEfeitos = function (L, efeitos) {
-    const E = ESTILOS[L && L.Estilo] || ESTILOS['Padrão'];
+    const E = estiloDe(L);
     const r = { bri: E.brilho || 1, con: E.contraste || 1, sat: E.satur || 1, blur: 0, tints: E.tint ? [E.tint] : [], vin: E.vinheta || null, px: E.pixel || 1, bloom: E.bloom || null };
     for (const f of efeitos || []) {
       const p = f.props || {}; if (p.Enabled === false) continue;
@@ -97,7 +99,7 @@
     /* Lighting → luzes, céu, neblina e efeitos. op.editor deixa a neblina mais longe para editar melhor */
     function aplicar(L, efeitos, op = {}) {
       L = L || {};
-      const E = ESTILOS[L.Estilo] || ESTILOS['Padrão'];
+      const E = estiloDe(L);
       const h = (((+L.ClockTime || 0) % 24) + 24) % 24;
       const ang = (h - 6) / 12 * Math.PI; // 6h nasce, 18h se põe
       const dia = Math.max(0, Math.sin(ang));

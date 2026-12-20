@@ -24,6 +24,7 @@
     'Alien': { av: { pele: '#8ee6a8', camisa: '#3b2f6b', calca: '#2a2150', sapato: '#17122e', rosto: 'alien', corRosto: '#0b0b12', cabelo: 'nenhum', cabeca: 'grande', corpo: 'magro' }, extra: 'antenas', vel: 14 },
     'Aranha gigante': { aranha: true, cor: '#2b1f2a', escala: 1.2, vel: 18 },
     'Slime': { slime: true, cor: '#4ade80', vel: 9 },
+    'Floppa': { floppa: true, cor: '#c99a6b', vel: 14 },
   };
   const NOMES_MONSTROS = Object.keys(MONSTROS);
 
@@ -109,6 +110,31 @@
         const b = peca(new THREE.CylinderGeometry(0.06, 0.1, 2, 6), m); b.rotation.z = -lado * 0.5; b.position.set(lado * 1.9, -0.55, 0); j.add(b);
         pernas.push({ j, fase: (k % 2 ? Math.PI : 0) + (lado > 0 ? Math.PI : 0) });
       }
+    } else if (mon && mon.floppa) {
+      // Floppa quadrado: gato caracal de blocos, em quatro patas
+      tipo = 'floppa';
+      const pelo = mat(mon.cor, { roughness: 0.85 }), claro = mat('#e8cfa8', { roughness: 0.85 }), preto = mat('#1b1410'), rosa = mat('#d98b8b');
+      const box = (w, h, d, m) => peca(new THREE.BoxGeometry(w, h, d), m);
+      const corpo = box(2.4, 1.8, 3.6, pelo); corpo.position.y = 2.2; grupo.add(corpo); extras.push(corpo);
+      const barriga = box(2.0, 0.2, 3.0, claro); barriga.position.y = 1.32; grupo.add(barriga);
+      const cab = new THREE.Group(); cab.position.set(0, 3.3, -1.9); grupo.add(cab); extras.push(cab);
+      const cabeca = box(2.2, 1.9, 1.9, pelo); cab.add(cabeca);
+      const focinho = box(1.2, 0.8, 0.5, claro); focinho.position.set(0, -0.45, -1.1); cab.add(focinho);
+      const nariz = box(0.4, 0.25, 0.12, rosa); nariz.position.set(0, -0.15, -1.38); cab.add(nariz);
+      for (const sx of [-1, 1]) {
+        const olho = box(0.36, 0.36, 0.1, preto); olho.position.set(sx * 0.5, 0.25, -0.97); cab.add(olho);
+        const brilho = box(0.1, 0.1, 0.05, mat('#ffffff')); brilho.position.set(sx * 0.5 + 0.08, 0.33, -1.03); cab.add(brilho);
+        const orelha = box(0.5, 1.2, 0.3, pelo); orelha.position.set(sx * 0.72, 1.45, 0.1); orelha.rotation.z = -sx * 0.18; cab.add(orelha);
+        const tufo = box(0.36, 0.6, 0.32, preto); tufo.position.set(sx * 0.82, 2.25, 0.1); tufo.rotation.z = -sx * 0.18; cab.add(tufo);
+        const fora = box(0.3, 0.8, 0.06, preto); fora.position.set(sx * 0.72, 1.4, 0.27); fora.rotation.z = -sx * 0.18; cab.add(fora);
+      }
+      for (const [x, z, f] of [[-0.75, -1.3, 0], [0.75, -1.3, Math.PI], [-0.75, 1.3, Math.PI], [0.75, 1.3, 0]]) {
+        const j = new THREE.Group(); j.position.set(x, 1.4, z); grupo.add(j);
+        const pata = box(0.7, 1.4, 0.7, pelo); pata.position.y = -0.7; j.add(pata);
+        const pe = box(0.75, 0.25, 0.85, claro); pe.position.set(0, -1.3, -0.05); j.add(pe);
+        pernas.push({ j, fase: f });
+      }
+      const rabo = box(0.4, 0.4, 1.4, pelo); rabo.position.set(0, 2.6, 2.3); rabo.rotation.x = -0.5; grupo.add(rabo); extras.push(rabo);
     } else if (mon && mon.slime) {
       tipo = 'slime';
       const m = mat(mon.cor, { transparent: true, opacity: 0.78, roughness: 0.15 });
@@ -137,6 +163,7 @@
       t += dt;
       if (tipo === 'fbx' && fbx) { if (mixer) { if (acao) acao.paused = false; mixer.update(dt * (andando ? 1 : 0.35)); } return; }
       if (tipo === 'aranha') { const v = andando ? 14 : 2; for (const p of pernas) { p.j.rotation.x = Math.sin(t * v + p.fase) * (andando ? 0.35 : 0.05); p.j.rotation.y = Math.cos(t * v + p.fase) * (andando ? 0.2 : 0); } return; }
+      if (tipo === 'floppa') { const v = andando ? 11 : 0; for (const p of pernas) p.j.rotation.x = andando ? Math.sin(t * v + p.fase) * 0.55 : 0; extras[0].position.y = 2.2 + (andando ? Math.abs(Math.sin(t * v)) * 0.12 : Math.sin(t * 2) * 0.04); extras[1].rotation.z = Math.sin(t * 1.3) * 0.06; extras[2].rotation.y = Math.sin(t * (andando ? 8 : 2.5)) * 0.5; return; }
       if (tipo === 'slime') { const s = 1 + Math.sin(t * (andando ? 9 : 3)) * (andando ? 0.12 : 0.05); extras[0].scale.set(1 / Math.sqrt(s), 0.85 * s, 1 / Math.sqrt(s)); extras[0].position.y = 1.4 * s; return; }
       if (!avatar) return;
       if (mon && mon.pose === 'zumbi' && pose && pose.j) { pose.j.be = [1.45, 0, -0.08]; pose.j.bd = [1.45, 0, 0.08]; }
