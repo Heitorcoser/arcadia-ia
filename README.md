@@ -45,7 +45,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
 
 ### Tudo Pode ⭐ (plano Pro)
-Sandbox de mundo aberto visto de cima: uma cidade nova a cada vida, e você pode fazer qualquer coisa. Só para quem tem o plano Pro ou Pro Max (o Pro Max ganha o disco voador).
+Sandbox de mundo aberto, visto de cima ou em 3D: uma cidade nova a cada vida, e você pode fazer qualquer coisa. Só para quem tem o plano Pro ou Pro Max (o Pro Max ganha o disco voador).
 
 - 🎲 **Aleatório**: a cidade, o começo da sua vida (12 tipos) e as situações do dado do destino (30) mudam sempre
 - 🏙️ **32 lugares e 28 carreiras**: Fundação C.O.F.R.E. de anomalias, hacker no 0xCaverna, StarDEV, streamer na LiveZão, banco, polícia, bombeiro, Lua, prefeitura e muito mais
@@ -53,10 +53,12 @@ Sandbox de mundo aberto visto de cima: uma cidade nova a cada vida, e você pode
 - 🚗 **Carros e polícia**: dirija qualquer carro, fuja de até 5 estrelas e cave um túnel na prisão
 - 🏛️ **Prefeito**: leis como chuva de pizza, Dia do Pato e noite eterna
 - 📺 **Lives** com chat que reage ao que você faz pela cidade
+- 🧊 **Modo 3D**: a mesma cidade em 3D, com câmera atrás de você (arraste a tela para girar)
+- 🏠 **Casas e negócios**: compre casas e prédios, decore, alugue, seja dono de lugares e assalte casas pela cidade
 
 Todos os nomes de empresas, streamers e marcas são inventados.
 
-**Controles:** `WASD` anda (`Shift` corre) · `E` ação · `F` carro · `C` celular · no celular, analógico e botões
+**Controles:** `WASD` anda (`Shift` corre) · `E` ação · `F` carro · `C` celular · arrastar a tela gira a câmera no 3D · no celular, analógico e botões
 
 ### Losters: Perdido
 RPG em pixel art inspirado em Undertale e Deltarune, feito por Heitorcoser (versão de navegador do repositório heitorcoser/losters).

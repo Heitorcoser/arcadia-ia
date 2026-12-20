@@ -26,6 +26,10 @@ function telaInicial() {
   bt.push(`<button class="btn ${tem ? 'sec' : 'ama'}" id="bNova">🎲 ${tem ? 'Nova vida' : 'Começar'}</button>`);
   $('inicioBotoes').innerHTML = bt.join('');
   $('inicioDica').textContent = matchMedia('(pointer:coarse)').matches ? 'Analógico à esquerda, botões à direita.' : 'WASD anda · E faz a ação · F entra no carro · C abre o celular';
+  const vis = $('inicioVisao'), marcar = () => vis.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === '3d') === TP.preferir3D()));
+  if (!TP.tem3D || !TP.tem3D()) vis.classList.add('hide');
+  vis.querySelectorAll('button').forEach(b => b.onclick = () => { TP.som.clique(); try { localStorage.setItem('tudo-pode:visao', b.dataset.v); } catch (e) { } marcar(); });
+  marcar();
   if (tem) $('bContinuar').onclick = () => comecar(tem);
   $('bNova').onclick = () => { if (tem && !confirm('Começar uma nova vida? A vida atual será apagada.')) return; TP.apagarSave(); comecar(null); };
 }
@@ -41,6 +45,7 @@ function comecar(save) {
   TP.criarPetObj();
   for (const k of ['hud', 'hTopo', 'controles', 'dica']) $(k).classList.remove('hide');
   TP.hud();
+  if (TP.preferir3D && TP.preferir3D()) TP.ligar3D(true);
   if (!rodando) { rodando = true; requestAnimationFrame(laco); }
   TP.avisar('iniciou');
   if (!save) TP.escolherVida(() => { TP.msg('🏙️ Bem-vindo à cidade! Abra o 📱 celular para ver ideias do que fazer.', 'destino'); TP.msg('🎲 A qualquer hora, role o dado do destino no celular.', 'destino'); });
@@ -62,7 +67,8 @@ function laco(agora) {
       else if (a.buzina && TP.jogador.carro) TP.som.buzina();
     } else if (a.esc || a.celular) { if (TP.painel.aberto) TP.painel.fechar(); }
     TP.atualizar(dt);
-    TP.desenhar(tempo);
+    if (TP.modo3D && TP.desenhar3D) TP.desenhar3D(tempo, dt); else TP.desenhar(tempo);
+    const parado = TP.pausado; TP.som.motor(TP.jogador.carro && !parado ? TP.jogador.carro.vel : 0, !!TP.jogador.carro && !parado); TP.som.ambiente(!parado, TP.noite());
     TP.atualizarDica();
     tSalvarPos += dt; if (tSalvarPos > 6) { tSalvarPos = 0; TP.E.pos = { x: Math.round(TP.jogador.x), y: Math.round(TP.jogador.y) }; TP.hud(); TP.salvar(); }
   } catch (e) { console.error(e); }

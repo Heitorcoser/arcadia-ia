@@ -359,7 +359,7 @@ function acharAlvo() {
   const lista = [];
   if (J.carro) { lista.push({ tipo: 'sair', d: 0, texto: 'Sair do carro', icone: '🚪' }); }
   else {
-    for (const b of W.predios) if (b.lugar) { const d = dist(J.x, J.y, b.porta.x, b.porta.y); if (d < 58) lista.push({ tipo: 'lugar', b, d, texto: (b.lugar.id === 'casa' ? 'Entrar em ' : 'Entrar: ') + b.lugar.nome, icone: b.lugar.emoji }); }
+    for (const b of W.predios) { const d = dist(J.x, J.y, b.porta.x, b.porta.y); if (d >= 58) continue; if (b.lugar) lista.push({ tipo: 'lugar', b, d, texto: (b.lugar.id === 'casa' ? 'Entrar em ' : 'Entrar: ') + b.lugar.nome, icone: b.lugar.emoji }); else if (TP.textoResidencia) lista.push({ tipo: 'residencia', b, d: d + 5, texto: TP.textoResidencia(b), icone: TP.minhaCasa && TP.minhaCasa(b) ? '🏠' : '🚪' }); }
     if (TP.missao && TP.missao.acaoTexto) { const m = TP.missao.acaoAqui && TP.missao.acaoAqui(); if (m) lista.push({ tipo: 'missao', d: -1, texto: TP.missao.acaoTexto, icone: TP.missao.icone || '🎯' }); }
     if (W.lago) { const L = W.lago; const dx = clamp(J.x, L.x, L.x + L.w), dy = clamp(J.y, L.y, L.y + L.h); const d = dist(J.x, J.y, dx, dy); if (d < 60) lista.push({ tipo: 'pesca', d: d + 20, texto: 'Pescar no lago', icone: '🎣' }); }
     if (W.praca) { const tl = W.praca.telao; const d = dist(J.x, J.y, tl.x, tl.y + 70); if (d < 70) lista.push({ tipo: 'telao', d: d + 10, texto: 'Ver o telão da praça', icone: '📺' }); }
@@ -378,6 +378,7 @@ TP.usarAlvo = function () {
   if (a.tipo === 'npc') return TP.falarNPC(a.n);
   if (a.tipo === 'pesca') return TP.abrirPesca && TP.abrirPesca();
   if (a.tipo === 'telao') return TP.abrirTelao && TP.abrirTelao();
+  if (a.tipo === 'residencia') { TP.som.porta(); return TP.abrirResidencia(a.b); }
   if (a.tipo === 'missao') return TP.missao.acao();
 };
 TP.entrarCarro = function (c) {
@@ -519,6 +520,7 @@ TP.atualizar = function (dt) {
   // partículas
   for (let i = W.parts.length - 1; i >= 0; i--) { const p = W.parts[i]; p.t += dt; if (p.t > p.vida) { W.parts.splice(i, 1); continue; } p.x += p.vx; p.y += p.vy; p.vx *= .93; p.vy *= .93; p.vy -= p.sobe || 0; }
   for (let i = TP.flutuantes.length - 1; i >= 0; i--) { const f = TP.flutuantes[i]; f.t += dt; f.y -= dt * 30; if (f.t > 1.6) TP.flutuantes.splice(i, 1); }
+  if (TP.verRenda) TP.verRenda();
   // pet
   if (TP.petObj) { const p = TP.petObj; const d = dist(p.x, p.y, J.x, J.y); if (d > 900) { p.x = J.x - 30; p.y = J.y; } if (d > 46) { const a = Math.atan2(J.y - p.y, J.x - p.x), v = Math.min(d - 40, J.carro ? Math.abs(J.carro.vel) + 2 : 3.3); p.x += Math.cos(a) * v; p.y += Math.sin(a) * v; p.anda += .3; p.dir = a; } }
   // eventos aleatórios do destino
@@ -542,6 +544,10 @@ function padroes() {
 }
 const noite = () => { const h = TP.E.hora; if (h >= 7 && h <= 17) return 0; if (h > 17 && h < 20) return (h - 17) / 3; if (h > 4 && h < 7) return 1 - (h - 4) / 3; return 1; };
 TP.noite = noite;
+// desenha o chão da cidade inteira num canvas (o modo 3D usa como textura)
+TP.chaoEm = function (ctx, esc, ox = 0, oy = 0, lw = MUNDO, lh = MUNDO) { const old = g, pg = padraoGrama, pa = padraoAgua; g = ctx; padraoGrama = null; try { padroes(); g.setTransform(esc, 0, 0, esc, -ox * esc, -oy * esc); desenharChao(ox - T, oy - T, ox + lw + T, oy + lh + T, 0); } finally { g = old; padraoGrama = pg; padraoAgua = pa; } };
+TP.tileEm = tileEm; TP.TILE = { RUA, CALC, SOL, AGUA, PRACA, GRAMA, JARDIM };
+TP.N = N;
 
 function desenharChao(x0, y0, x1, y1, tempo) {
   const tx0 = Math.max(0, Math.floor(x0 / T)), ty0 = Math.max(0, Math.floor(y0 / T)), tx1 = Math.min(N - 1, Math.floor(x1 / T)), ty1 = Math.min(N - 1, Math.floor(y1 / T));
@@ -628,12 +634,17 @@ function desenharPredio(b, tempo, n) {
   // placa e ícone dos lugares
   if (b.lugar) {
     const L = b.lugar;
-    g.font = '40px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(L.emoji, b.x + b.w / 2, roofY + b.h / 2 + Math.sin(tempo * 2 + b.sem) * 3);
+    const bx = b.x + b.w / 2, by = roofY + b.h / 2 + Math.sin(tempo * 2 + b.sem) * 2;
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(bx + 3, by + 4, 30, 0, 7); g.fill();
+    g.fillStyle = L.corPlaca || '#fff'; g.beginPath(); g.arc(bx, by, 30, 0, 7); g.fill();
+    g.fillStyle = TP.tom(b.telhado, -.35); g.beginPath(); g.arc(bx, by, 25, 0, 7); g.fill();
+    TP.glifo(g, L.emoji, bx, by + 1, 34, '#ffffff');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'bold 13px system-ui,sans-serif'; const tw = g.measureText(L.nome).width + 16;
     g.fillStyle = 'rgba(10,10,20,.82)'; rr(b.x + b.w / 2 - tw / 2, frenteY - 11, tw, 22, 7); g.fill();
     g.fillStyle = L.corPlaca || '#fff'; g.fillText(L.nome, b.x + b.w / 2, frenteY);
   }
+  if (!b.lugar && TP.minhaCasa && TP.minhaCasa(b)) { const bx = b.x + b.w / 2, by = roofY + b.h / 2; g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(bx, by, 20, 0, 7); g.fill(); TP.glifo(g, 'home', bx, by + 1, 26, '#3b2a10'); }
   if (b.fogo) { g.fillStyle = 'rgba(40,20,10,.4)'; g.fillRect(b.x, roofY, b.w, b.h + k); }
   g.restore();
 }
