@@ -18,7 +18,7 @@
     DataModel: { icone: '🎮', props: {} },
     Workspace: { servico: true, icone: '🌐', props: { Gravity: 196.2, FallenPartsDestroyHeight: -100 }, desc: 'Tudo que existe no mundo 3D' },
     Players: { servico: true, icone: '👥', props: { RespawnTime: 3, CharacterWalkSpeed: 16, CharacterJumpPower: 50, Multiplayer: false, MaxPlayers: 10 }, desc: 'Configurações dos jogadores (Multiplayer liga o multijogador)' },
-    Lighting: { servico: true, icone: '💡', props: { ClockTime: 14, Brightness: 2, Ambient: '#7a8090', SkyColor: '#8ec5ff', FogColor: '#c9dcf0', FogEnd: 900, GlobalShadows: true }, desc: 'Luz, céu e neblina' },
+    Lighting: { servico: true, icone: '💡', props: { Estilo: 'Padrão', ClockTime: 14, Brightness: 2, ExposureCompensation: 0, Ambient: '#7a8090', SkyColor: '#8ec5ff', FogColor: '#c9dcf0', FogStart: 225, FogEnd: 900, GlobalShadows: true }, desc: 'Luz, céu e neblina. Estilo muda o visual todo (padrão, realista, futurista, jogo antigo...). Coloque efeitos dentro (ColorCorrection, Blur, Bloom, Vinheta, Pixelado)' },
     ReplicatedStorage: { servico: true, icone: '📦', props: {}, desc: 'Guarde modelos para clonar por script' },
     ServerScriptService: { servico: true, icone: '⚙️', props: {}, desc: 'Scripts que rodam quando o jogo começa' },
     StarterGui: { servico: true, icone: '🖼️', props: {}, desc: 'Interfaces (telas) copiadas para cada jogador' },
@@ -48,6 +48,19 @@
     ClickDetector: { icone: '🖱️', props: { MaxActivationDistance: 32 }, desc: 'Deixa a parte clicável (evento MouseClick)' },
     Humanoid: { icone: '🧍', props: { Health: 100, MaxHealth: 100, WalkSpeed: 16, JumpPower: 50 }, desc: 'Vida e movimento de um personagem' },
     Player: { icone: '🙂', props: { UserId: 1, DisplayName: '' }, desc: 'Um jogador' },
+    StarterCharacter: { icone: '🧑‍🎨', props: { Aparencia: 'Personalizado', Monstro: 'Zumbi', Avatar: '', ModeloFBX: '', Escala: 1 }, desc: 'Troca o personagem de todos os jogadores (coloque dentro de Players): personalizado, monstro ou modelo 3D .fbx/.glb' },
+    NPC: { icone: '🤖', props: { Position: [0, 0, 0], Orientation: [0, 0, 0], Aparencia: 'Personalizado', Monstro: 'Zumbi', Avatar: '', ModeloFBX: '', Escala: 1, Comportamento: 'Andar por aí', Velocidade: 10, Vida: 100, Dano: 10, Visao: 40, Fala: '', Renascer: false }, desc: 'Personagem controlado pelo jogo: humano, monstro ou modelo 3D. Anda, segue, ataca ou foge do jogador. Tem um Humanoid (vida) para scripts' },
+    Hint: { icone: '💬', props: { Text: 'Olá!' }, desc: 'Clássico: texto numa faixa preta no alto da tela (coloque no Workspace; mude Text por script)' },
+    Message: { icone: '📢', props: { Text: 'Bem-vindo!' }, desc: 'Clássico: mensagem grande no meio da tela com fundo escuro (coloque no Workspace)' },
+    Explosion: { icone: '💥', props: { Position: [0, 5, 0], BlastRadius: 12, BlastPressure: 500000, Visible: true }, desc: 'Clássico: explode ao entrar no Workspace, derruba quem estiver perto e arremessa as peças soltas' },
+    Fire: { icone: '🔥', props: { Enabled: true, Size: 5, Color: '#ff6a00', SecondaryColor: '#ffd000', Heat: 9 }, desc: 'Clássico: fogo saindo da parte (coloque dentro de uma Part)' },
+    Smoke: { icone: '💨', props: { Enabled: true, Color: '#9a9a9a', Opacity: 0.5, Size: 1, RiseVelocity: 2 }, desc: 'Clássico: fumaça saindo da parte (coloque dentro de uma Part)' },
+    Sparkles: { icone: '✨', props: { Enabled: true, SparkleColor: '#90a0ff' }, desc: 'Clássico: brilhinhos em volta da parte (coloque dentro de uma Part)' },
+    ColorCorrectionEffect: { icone: '🎨', props: { Enabled: true, Brightness: 0, Contrast: 0, Saturation: 0, TintColor: '#ffffff' }, desc: 'Correção de cor da tela (coloque dentro de Lighting)' },
+    BlurEffect: { icone: '🌫️', props: { Enabled: true, Size: 12 }, desc: 'Desfoca a tela toda (coloque dentro de Lighting)' },
+    BloomEffect: { icone: '✨', props: { Enabled: true, Intensity: 1, Size: 24, Threshold: 0.8 }, desc: 'Brilho em volta das coisas claras e do Neon (coloque dentro de Lighting)' },
+    VignetteEffect: { icone: '🔲', props: { Enabled: true, Intensity: 0.5, Color: '#000000' }, desc: 'Escurece as bordas da tela (coloque dentro de Lighting)' },
+    PixelateEffect: { icone: '👾', props: { Enabled: true, PixelSize: 4 }, desc: 'Deixa a tela pixelada, estilo jogo antigo (coloque dentro de Lighting)' },
     PlayerGui: { icone: '🖥️', props: {}, desc: '' },
   };
   const ENUMS = {
@@ -57,14 +70,20 @@
     Font: ['Padrão', 'Arredondada', 'Mono', 'Serifada', 'Pixel'],
     TextXAlignment: ['Left', 'Center', 'Right'],
     Face: ['Front', 'Back', 'Top', 'Bottom', 'Left', 'Right'],
+    Aparencia: ['Personalizado', 'Monstro', 'Modelo 3D (FBX)', 'Avatar do jogador'],
+    Monstro: ['Zumbi', 'Esqueleto', 'Robô', 'Demônio', 'Golem', 'Fantasma', 'Alien', 'Aranha gigante', 'Slime'],
+    Comportamento: ['Parado', 'Andar por aí', 'Seguir jogador', 'Atacar jogador', 'Fugir do jogador'],
+    Estilo: ['Padrão', 'Realista', 'Futurista', 'Jogo antigo', 'Desenho', 'Terror', 'Pôr do sol', 'Noite de neon'],
   };
   const SONS_PRONTOS = ['coin', 'jump', 'explosion', 'hit', 'win', 'lose', 'click', 'powerup', 'laser', 'music'];
-  const PODE_TER_FILHOS = c => !['Script', 'ClickDetector', 'Sound', 'IntValue', 'NumberValue', 'StringValue', 'BoolValue', 'PointLight', 'BillboardText', 'RemoteEvent'].includes(c);
+  const EH_PARTICULA = c => c === 'Fire' || c === 'Smoke' || c === 'Sparkles';
+  const EH_EFEITO = c => /^(ColorCorrection|Blur|Bloom|Vignette|Pixelate)Effect$/.test(c);
+  const PODE_TER_FILHOS = c => !['Script', 'ClickDetector', 'Sound', 'IntValue', 'NumberValue', 'StringValue', 'BoolValue', 'PointLight', 'BillboardText', 'RemoteEvent', 'StarterCharacter', 'Hint', 'Message', 'Explosion', 'Fire', 'Smoke', 'Sparkles'].includes(c) && !EH_EFEITO(c);
   const EH_PARTE = c => c === 'Part' || c === 'SpawnLocation';
   const EH_UI = c => ['Frame', 'TextLabel', 'TextButton', 'ImageLabel', 'VideoFrame', 'ViewportFrame'].includes(c);
   const EH_GUI3D = c => c === 'BillboardGui' || c === 'SurfaceGui'; // interface presa numa parte
   const EH_TELA = c => c === 'ScreenGui' || EH_GUI3D(c);            // "recipientes" de interface
-  Object.assign(ASN, { CLASSES, ENUMS, SONS_PRONTOS, PODE_TER_FILHOS, EH_PARTE, EH_UI, EH_GUI3D, EH_TELA });
+  Object.assign(ASN, { CLASSES, ENUMS, SONS_PRONTOS, PODE_TER_FILHOS, EH_PARTE, EH_UI, EH_GUI3D, EH_TELA, EH_EFEITO, EH_PARTICULA });
 
   let contador = Date.now() % 100000;
   ASN.novoId = () => (++contador).toString(36) + Math.random().toString(36).slice(2, 5);
@@ -78,6 +97,9 @@
     for (const [e, lista] of Object.entries(ENUMS)) if (nome === e || (nome === 'Font' && e === 'Font')) return { t: 'enum', lista };
     if (nome === 'SoundId') return { t: 'som' };
     if (nome === 'Image' || nome === 'Video') return { t: 'midia', video: nome === 'Video' };
+    if (nome === 'ModeloFBX') return { t: 'midia', modelo: true };
+    if (nome === 'Avatar') return { t: 'avatar' };
+    if (nome === 'Fala') return { t: 'texto' };
     if (nome === 'Source') return { t: 'codigo' };
     if (typeof valor === 'boolean') return { t: 'bool' };
     if (typeof valor === 'number') return { t: 'num' };
@@ -199,6 +221,9 @@
       Ice: () => canvasTex('ice', (g, s) => { g.fillStyle = '#fff'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(255,255,255,.6)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(Math.random() * s, Math.random() * s); g.lineTo(Math.random() * s, Math.random() * s); g.stroke(); } }),
       Marble: () => canvasTex('marble', (g, s) => { g.fillStyle = '#fff'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { g.beginPath(); let x = 0, y = Math.random() * s; g.moveTo(x, y); while (x < s) { x += 8; y += (Math.random() - .5) * 14; g.lineTo(x, y); } g.stroke(); } }),
       Slate: () => canvasTex('slate', (g, s) => { g.fillStyle = '#ddd'; g.fillRect(0, 0, s, s); for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * s, Math.random() * s, 30, 18); } }),
+      Encaixes: () => canvasTex('encaixes', (g, s) => { g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, s - 3, s - 3); const c = s / 2; g.fillStyle = 'rgba(0,0,0,.30)'; g.beginPath(); g.arc(c, c, s * 0.3, 0, 7); g.fill(); g.fillStyle = '#d6d6d6'; g.beginPath(); g.arc(c, c, s * 0.18, 0, 7); g.fill(); }),
+      // "studs" dos jogos de bloco antigos: um pino por quadrado
+      Studs: () => canvasTex('studs', (g, s) => { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, s - 3, s - 3); const c = s / 2, r = s * 0.27; const gr = g.createRadialGradient(c - r * 0.35, c - r * 0.35, r * 0.1, c, c, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#bdbdbd'); g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(c + 3, c + 4, r, 0, 7); g.fill(); g.fillStyle = gr; g.beginPath(); g.arc(c, c, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.stroke(); }),
       Fabric: () => canvasTex('fabric', (g, s) => { g.fillStyle = '#eee'; g.fillRect(0, 0, s, s); g.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < s; i += 4) { g.fillRect(i, 0, 1, s); g.fillRect(0, i, s, 1); } }),
     };
     const geoCubo = new THREE.BoxGeometry(1, 1, 1), geoEsfera = new THREE.SphereGeometry(0.5, 28, 18), geoCilindro = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
@@ -225,12 +250,24 @@
       if (m === 'Glass') { base.roughness = 0.03; base.metalness = 0.1; }
       const mat = new THREE.MeshStandardMaterial(base);
       if (m === 'Neon') { mat.emissive = cor.clone(); mat.emissiveIntensity = 1.6; mat.roughness = 1; }
-      const tf = TEX[m] || (m !== 'Neon' && m !== 'Glass' && m !== 'SmoothPlastic' ? TEX.Plastic : null);
-      if (tf) mat.map = tf().clone();
+      const tf = (ASN.modoAntigo && (m === 'Plastic' || !TEX[m]) && m !== 'Neon' && m !== 'Glass' && m !== 'SmoothPlastic') ? TEX.Studs : TEX[m] || (m !== 'Neon' && m !== 'Glass' && m !== 'SmoothPlastic' ? TEX.Plastic : null);
+      if (ASN.modoAntigo) { base.roughness = Math.max(base.roughness, 0.7); }
+      if (tf) { mat.map = tf().clone(); if (tf === TEX.Studs) mat.userData.studs = true; }
       const tr = m === 'Glass' ? Math.max(0.55, props.Transparency || 0) : (props.Transparency || 0);
       if (tr > 0) { mat.transparent = true; mat.opacity = 1 - tr; mat.depthWrite = tr < 0.5; }
-      mat.userData.chave = m + '|' + props.Color + '|' + tr;
+      mat.userData.chave = m + '|' + props.Color + '|' + tr + (ASN.modoAntigo ? '|a' : '');
       return mat;
+    }
+    // Studio antigo: bloco com pinos em cima, encaixes embaixo e lados lisos (um material por face)
+    function materialAntigo(props) {
+      const cor = new THREE.Color(props.Color || '#a3a2a5'), tr = props.Transparency || 0;
+      const faz = tex => { const m = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.75, metalness: 0 }); if (tex) m.map = tex().clone(); if (tr > 0) { m.transparent = true; m.opacity = 1 - tr; m.depthWrite = tr < 0.5; } return m; };
+      const lado = faz(TEX.Plastic), cima = faz(TEX.Studs), baixo = faz(TEX.Encaixes);
+      const lista = [lado, lado.clone(), cima, baixo, lado.clone(), lado.clone()];
+      lista[1].map = lado.map.clone(); lista[4].map = lado.map.clone(); lista[5].map = lado.map.clone();
+      lista.userData = { chave: 'antigo|' + props.Color + '|' + tr + '|a', porFace: true };
+      lista.dispose = () => lista.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      return lista;
     }
     function aplicar(malha, inst) {
       const p = inst.props, s = p.Size || [1, 1, 1];
@@ -242,12 +279,49 @@
       malha.position.set(p.Position[0], p.Position[1], p.Position[2]);
       const o = p.Orientation || [0, 0, 0], r = Math.PI / 180;
       malha.rotation.set(o[0] * r, o[1] * r, o[2] * r, 'YXZ');
-      const chave = p.Material + '|' + p.Color + '|' + (p.Material === 'Glass' ? Math.max(0.55, p.Transparency || 0) : (p.Transparency || 0));
-      if (!malha.material || malha.material.userData.chave !== chave) { if (malha.material) malha.material.dispose(); malha.material = material(p); }
-      if (malha.material.map) malha.material.map.repeat.set(Math.max(1, esc[0] / 4), Math.max(1, esc[1] / 4));
+      const chave = p.Material + '|' + p.Color + '|' + (p.Material === 'Glass' ? Math.max(0.55, p.Transparency || 0) : (p.Transparency || 0)) + (ASN.modoAntigo ? '|a' : '');
+      const porFace = ASN.modoAntigo && forma === 'Block' && (p.Material || 'Plastic') === 'Plastic';
+      const chaveF = porFace ? 'antigo|' + p.Color + '|' + (p.Transparency || 0) + '|a' : chave;
+      if (!malha.material || malha.material.userData.chave !== chaveF) { if (malha.material) malha.material.dispose(); malha.material = porFace ? materialAntigo(p) : material(p); }
+      if (malha.material.userData.porFace) { const M = malha.material, sx = Math.max(1, Math.round(esc[0])), sy = Math.max(1, Math.round(esc[1])), sz = Math.max(1, Math.round(esc[2])); M[2].map.repeat.set(sx, sz); M[3].map.repeat.set(sx, sz); M[0].map.repeat.set(Math.max(1, sz / 4), Math.max(1, sy / 4)); M[1].map.repeat.copy(M[0].map.repeat); M[4].map.repeat.set(Math.max(1, sx / 4), Math.max(1, sy / 4)); M[5].map.repeat.copy(M[4].map.repeat); }
+      else if (malha.material.map) { if (ASN.modoAntigo && malha.material.userData.studs) malha.material.map.repeat.set(Math.max(1, Math.round(esc[0])), Math.max(1, Math.round(Math.max(esc[1], esc[2])))); else malha.material.map.repeat.set(Math.max(1, esc[0] / 4), Math.max(1, esc[1] / 4)); }
       malha.visible = (p.Transparency || 0) < 1;
       malha.castShadow = p.CastShadow !== false && (p.Transparency || 0) < 0.5; malha.receiveShadow = true;
       malha.updateMatrixWorld(true);
+    }
+    // Fire / Smoke / Sparkles: partículas simples (CPU), sem depender de arquivos
+    const texParticula = {};
+    function texPart(tipo) {
+      if (texParticula[tipo]) return texParticula[tipo];
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      if (tipo === 'brilho') { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 9 : 30; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.fill(); }
+      else { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+      const t = new THREE.CanvasTexture(c); return (texParticula[tipo] = t);
+    }
+    function particulas(f) {
+      const p = f.props, tipo = f.ClassName, N_ = tipo === 'Smoke' ? 26 : tipo === 'Sparkles' ? 22 : 40;
+      const pos = new Float32Array(N_ * 3), cores = new Float32Array(N_ * 3), vida = new Float32Array(N_), vel = new Float32Array(N_ * 3);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+      const tam = tipo === 'Fire' ? Math.max(0.5, +p.Size || 5) * 0.45 : tipo === 'Smoke' ? Math.max(0.3, +p.Size || 1) * 2.2 : 0.7;
+      const mat = new THREE.PointsMaterial({ size: tam, map: texPart(tipo === 'Sparkles' ? 'brilho' : 'bola'), vertexColors: true, transparent: true, depthWrite: false, blending: tipo === 'Smoke' ? THREE.NormalBlending : THREE.AdditiveBlending, opacity: tipo === 'Smoke' ? Math.min(1, Math.max(0.05, p.Opacity ?? 0.5)) : 1 });
+      const obj = new THREE.Points(geo, mat); obj.frustumCulled = false;
+      const c1 = new THREE.Color(tipo === 'Sparkles' ? p.SparkleColor || '#90a0ff' : p.Color || '#ff6a00'), c2 = new THREE.Color(tipo === 'Fire' ? p.SecondaryColor || '#ffd000' : tipo === 'Smoke' ? p.Color || '#9a9a9a' : '#ffffff');
+      const nascer = i => { const r = tipo === 'Sparkles' ? 1.6 : 0.5; vida[i] = Math.random(); pos[i * 3] = (Math.random() - 0.5) * r; pos[i * 3 + 1] = (Math.random() - 0.5) * (tipo === 'Sparkles' ? 2 : 0.3); pos[i * 3 + 2] = (Math.random() - 0.5) * r; const sobe = tipo === 'Fire' ? (+p.Heat || 9) * 0.35 : tipo === 'Smoke' ? (+p.RiseVelocity || 2) * 0.8 + 0.5 : 0.6; vel[i * 3] = (Math.random() - 0.5) * 0.6; vel[i * 3 + 1] = sobe * (0.7 + Math.random() * 0.6); vel[i * 3 + 2] = (Math.random() - 0.5) * 0.6; };
+      for (let i = 0; i < N_; i++) nascer(i);
+      return {
+        obj,
+        passo(dt) {
+          const dur = tipo === 'Smoke' ? 2.6 : tipo === 'Sparkles' ? 1.2 : 0.9;
+          for (let i = 0; i < N_; i++) {
+            vida[i] += dt / dur; if (vida[i] >= 1) { nascer(i); vida[i] = 0; }
+            pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+            const v = vida[i], c = c1.clone().lerp(c2, tipo === 'Fire' ? Math.min(1, v * 1.4) : v), k = tipo === 'Smoke' ? 1 : (1 - v);
+            cores[i * 3] = c.r * k; cores[i * 3 + 1] = c.g * k; cores[i * 3 + 2] = c.b * k;
+          }
+          geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+        },
+        dispose() { geo.dispose(); mat.dispose(); },
+      };
     }
     function criarMalha(inst) { const m = new THREE.Mesh(geoCubo); m.userData.instId = inst.id; aplicar(m, inst); return m; }
     function spriteTexto(props) {
@@ -306,7 +380,7 @@
       ent.dinamico = desenhar();
       return ent;
     }
-    return { criarMalha, aplicar, material, spriteTexto, TEX, viewportCanvas, superficieGui };
+    return { criarMalha, aplicar, material, spriteTexto, TEX, viewportCanvas, superficieGui, particulas };
   };
 
   /* ------------------------------------------------------------------ */

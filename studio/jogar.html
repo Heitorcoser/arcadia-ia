@@ -14,7 +14,7 @@
 /* Versão e cache: o navegador e o app guardam esta página por um tempo (até ~10 min no GitHub Pages).
    Ao abrir, pergunta ao servidor (sem cache) a versão atual e, se esta página for velha, recarrega
    com ?v=versão para pegar os arquivos novos. Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.51.1";
+window.VERSAO_STUDIO = "1.52.0";
 (function () {
   // A moldura do jogo (?embed=1) recebe o jogo pronto da página de fora: recarregar ela só reinicia o
   // jogo no meio (tela piscando). Ela também roda isolada, sem sessionStorage, então a trava abaixo
@@ -44,6 +44,15 @@ window.VERSAO_STUDIO = "1.51.1";
   .as-placar-cab{font-weight:700;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:3px;padding-bottom:4px!important}
   .as-vida{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:220px;height:10px;background:rgba(0,0,0,.5);border-radius:6px;overflow:hidden}
   .as-vida i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#86efac)}
+  .as-hint{position:absolute;left:0;right:0;top:0;padding:4px 10px;background:#000;color:#fff;font:bold 15px Arial,Helvetica,sans-serif;text-align:center;z-index:7}
+  .as-message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(80,80,80,.55);color:#fff;font:bold 26px Arial,Helvetica,sans-serif;text-align:center;text-shadow:1px 1px 0 #000;z-index:7}
+  /* Studio antigo: interface do jogo com cara de jogo antigo */
+  .as-antigo .as-hud,.as-antigo .ui-el,.as-antigo .as-placar{font-family:Arial,Helvetica,sans-serif!important}
+  .as-antigo .as-placar{background:rgba(190,190,190,.75);color:#000;border:2px solid #fff;border-radius:0;backdrop-filter:none;font-weight:bold;font-size:13px}
+  .as-antigo .as-placar-cab{border-bottom:1px solid #000}
+  .as-vida-antiga{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font:bold 12px Arial,sans-serif;color:#fff;text-shadow:1px 1px 0 #000}
+  .as-vida-antiga>div{width:14px;height:120px;background:#d00;border:2px solid #000;display:flex;align-items:flex-end}
+  .as-vida-antiga i{display:block;width:100%;background:#2ecc40}
   .as-kick{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8);font-size:22px;padding:30px;text-align:center}
   .as-toque{position:absolute;inset:0;z-index:4;touch-action:none}
   .as-joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2);display:none;transform:translate(-50%,-50%)}
@@ -66,12 +75,14 @@ window.VERSAO_STUDIO = "1.51.1";
 <div id="erro"></div>
 <div id="barra"><span>🎮</span><b id="titulo"></b><span id="autor" style="color:#9aa3b8"></span><a href="../index.html">Arcádia IA ↗</a></div>
 <iframe id="moldura" sandbox="allow-scripts allow-pointer-lock allow-popups" allow="autoplay; fullscreen; gamepad"></iframe>
-<script src="nucleo.js?v=1.51.1"></script>
-<script src="avatar.js?v=1.51.1"></script>
-<script src="motor.js?v=1.51.1"></script>
-<script src="rede.js?v=1.51.1"></script>
+<script src="nucleo.js?v=1.52.0"></script>
+<script src="avatar.js?v=1.52.0"></script>
+<script src="visual.js?v=1.52.0"></script>
+<script src="personagens.js?v=1.52.0"></script>
+<script src="motor.js?v=1.52.0"></script>
+<script src="rede.js?v=1.52.0"></script>
 <script src="../salas-publicas.js?v=1"></script>
-<script src="../conta.js?v=1.51.1"></script>
+<script src="../conta.js?v=1.52.0"></script>
 <script>
 (function () {
   const params = new URLSearchParams(location.search);
@@ -107,6 +118,9 @@ window.VERSAO_STUDIO = "1.51.1";
     if (d.tipo === 'captura' && instancia) avisarPai({ tipo: 'captura', imagem: instancia.captura() });
     if (d.tipo === 'executar' && instancia) { try { instancia.executar(d.codigo, d.linguagem); } catch (er) { log('error', 'Comando: ' + (er.message || er)); } }
     if (d.tipo === 'estado' && instancia) avisarPai({ tipo: 'estado', estado: instancia.estado });
+    if (d.tipo === 'arvore' && instancia && instancia.arvoreAoVivo) avisarPai({ tipo: 'arvore', arvore: instancia.arvoreAoVivo() });
+    if (d.tipo === 'props' && instancia && instancia.propsAoVivo) avisarPai({ tipo: 'props', dados: instancia.propsAoVivo(d.id) });
+    if (d.tipo === 'definir' && instancia && instancia.definirAoVivo) { try { instancia.definirAoVivo(d.id, d.k, d.v); } catch (er) { log('error', 'Ao vivo: ' + (er.message || er)); } }
   });
 
   if (embutido) {

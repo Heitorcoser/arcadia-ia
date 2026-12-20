@@ -69,9 +69,11 @@
     if (aberto) return;
     THREE = THREE || await import('three');
     if (!document.getElementById('pz-css')) { const st = document.createElement('style'); st.id = 'pz-css'; st.textContent = CSS; document.head.appendChild(st); }
-    let av = A().lerSalvo() || A().normalizar(null);
+    // op.avatar + op.aoUsar: edita o personagem de um NPC / StarterCharacter (não salva como o seu)
+    const modoNpc = !!op.aoUsar;
+    let av = modoNpc ? A().normalizar(op.avatar || A().lerSalvo() || null) : (A().lerSalvo() || A().normalizar(null));
     const el = document.createElement('div'); el.id = 'pz';
-    el.innerHTML = `<div class="pz-topo"><h2>🧍 Meu personagem</h2><input id="pz-nome" maxlength="40" spellcheck="false"><span class="pz-sp"></span>
+    el.innerHTML = `<div class="pz-topo"><h2>${modoNpc ? '🤖 ' + (op.titulo || 'Personagem do NPC').replace(/[<>&]/g, '') : '🧍 Meu personagem'}</h2><input id="pz-nome" maxlength="40" spellcheck="false"><span class="pz-sp"></span>
       <button class="b mk" id="pz-pub">🛒 Publicar no Marketplace</button><button class="b pri" id="pz-salvar">💾 Salvar e usar nos jogos</button><button class="b" id="pz-x">✕</button></div>
       <div class="pz-corpo"><div class="pz-previa" id="pz-previa"><div class="pz-dica">Arraste para girar · roda do mouse aproxima</div><div class="pz-anims" id="pz-anims"></div></div>
       <div class="pz-lado"><div class="pz-abas" id="pz-abas"><button data-aba="aparencia" class="on">Aparência</button><button data-aba="roupas">Roupas</button><button data-aba="acessorios">Acessórios</button><button data-aba="animacoes">Animações</button></div>
@@ -228,7 +230,11 @@
       if (C && C.logado()) { try { await C.api('salvarNuvem', { chave: 'avatar', valor: JSON.stringify(av) }); return '✓ Salvo neste aparelho e na sua conta ☁️. Ele já aparece nos jogos do Studio.'; } catch (e) { return '✓ Salvo neste aparelho (a nuvem falhou: ' + e.message + ')'; } }
       return '✓ Salvo neste aparelho. Ele já aparece nos jogos do Studio. Entre numa conta para levar ele para outros aparelhos.';
     }
-    $('#pz-salvar').onclick = async () => { const b = $('#pz-salvar'); b.disabled = true; msg(await salvarTudo(), 'ok'); b.disabled = false; if (op.aoSalvar) op.aoSalvar(av); };
+    $('#pz-salvar').onclick = async () => {
+      if (modoNpc) { op.aoUsar(A().normalizar(av)); fechar(); return; }
+      const b = $('#pz-salvar'); b.disabled = true; msg(await salvarTudo(), 'ok'); b.disabled = false; if (op.aoSalvar) op.aoSalvar(av);
+    };
+    if (modoNpc) { $('#pz-salvar').textContent = '✓ Usar neste personagem'; $('#pz-pub').style.display = 'none'; }
     function fotoCapa() {
       renderer.render(cena, camera);
       const src = renderer.domElement, c2 = document.createElement('canvas'); c2.width = 400; c2.height = 225;

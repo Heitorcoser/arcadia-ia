@@ -12,7 +12,7 @@
   /* ---------------- opções ---------------- */
   const OPCOES = {
     cabeca: [['bloco', 'Bloco'], ['redonda', 'Redonda'], ['cilindro', 'Cilindro'], ['grande', 'Cabeção']],
-    rosto: [['sorriso', '🙂 Sorriso'], ['feliz', '😊 Feliz'], ['legal', '😎 Óculos escuros'], ['bravo', '😠 Bravo'], ['surpreso', '😮 Surpreso'], ['piscada', '😉 Piscada'], ['robo', '🤖 Robô'], ['emoji', '✨ Emoji']],
+    rosto: [['sorriso', '🙂 Sorriso'], ['feliz', '😊 Feliz'], ['legal', '😎 Óculos escuros'], ['bravo', '😠 Bravo'], ['surpreso', '😮 Surpreso'], ['piscada', '😉 Piscada'], ['robo', '🤖 Robô'], ['emoji', '✨ Emoji'], ['caveira', '💀 Caveira'], ['zumbi', '🧟 Zumbi'], ['alien', '👽 Alien'], ['monstro', '👹 Monstro'], ['brilho', '👁️ Olhos brilhando']],
     cabelo: [['nenhum', 'Nenhum'], ['curto', 'Curto'], ['longo', 'Longo'], ['moicano', 'Moicano'], ['coque', 'Coque'], ['afro', 'Black power']],
     chapeu: [['nenhum', 'Nenhum'], ['bone', 'Boné'], ['cartola', 'Cartola'], ['coroa', 'Coroa'], ['chifres', 'Chifres'], ['orelhas', 'Orelhas de gato'], ['aureola', 'Auréola'], ['capacete', 'Capacete']],
     acessorio: [['nenhum', 'Nenhum'], ['oculos', 'Óculos'], ['mochila', 'Mochila'], ['capa', 'Capa de herói'], ['asas', 'Asas'], ['cachecol', 'Cachecol'], ['espada', 'Espada nas costas']],
@@ -137,6 +137,11 @@
       case 'surpreso': g.beginPath(); g.arc(21, 26, 5, 0, 7); g.fill(); g.beginPath(); g.arc(43, 26, 5, 0, 7); g.fill(); g.beginPath(); g.arc(32, 44, 6, 0, 7); g.stroke(); break;
       case 'piscada': g.fillRect(18, 22, 7, 10); g.beginPath(); g.moveTo(37, 28); g.lineTo(47, 28); g.stroke(); boca(0.2, Math.PI - 0.2); break;
       case 'robo': g.fillStyle = '#22d3ee'; g.fillRect(14, 20, 12, 9); g.fillRect(38, 20, 12, 9); g.fillStyle = c; for (let i = 0; i < 5; i++) g.fillRect(17 + i * 7, 40, 4, 7); break;
+      case 'caveira': g.fillStyle = '#111'; g.beginPath(); g.ellipse(21, 27, 7, 8, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(43, 27, 7, 8, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(32, 33); g.lineTo(28, 41); g.lineTo(36, 41); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(20, 45, 24, 7); for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(20 + i * 6, 45); g.lineTo(20 + i * 6, 52); g.stroke(); } break;
+      case 'zumbi': g.fillRect(17, 24, 8, 7); g.lineWidth = 3; g.beginPath(); g.moveTo(38, 23); g.lineTo(46, 31); g.moveTo(46, 23); g.lineTo(38, 31); g.stroke(); g.fillStyle = '#3b0d0d'; g.beginPath(); g.moveTo(20, 42); g.quadraticCurveTo(32, 36, 45, 43); g.quadraticCurveTo(33, 54, 20, 42); g.fill(); break;
+      case 'alien': g.fillStyle = '#0b0b12'; g.beginPath(); g.ellipse(20, 30, 9, 5, 0.55, 0, 7); g.fill(); g.beginPath(); g.ellipse(44, 30, 9, 5, -0.55, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(16, 27, 3, 2); g.fillRect(40, 27, 3, 2); g.lineWidth = 2; g.beginPath(); g.moveTo(28, 46); g.lineTo(36, 46); g.stroke(); break;
+      case 'monstro': g.beginPath(); g.moveTo(12, 17); g.lineTo(27, 24); g.moveTo(52, 17); g.lineTo(37, 24); g.stroke(); g.fillStyle = '#ef4444'; g.fillRect(17, 25, 9, 7); g.fillRect(38, 25, 9, 7); g.fillStyle = '#1a0505'; g.fillRect(16, 39, 32, 12); g.fillStyle = '#fff'; for (const x of [17, 25, 33, 41]) { g.beginPath(); g.moveTo(x, 39); g.lineTo(x + 6, 39); g.lineTo(x + 3, 46); g.fill(); } break;
+      case 'brilho': g.shadowColor = '#ffd84a'; g.shadowBlur = 8; g.fillStyle = '#ffe680'; g.fillRect(15, 24, 12, 7); g.fillRect(37, 24, 12, 7); g.shadowBlur = 0; break;
       case 'emoji': g.restore(); g.font = `${tam * 0.82}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(av.emoji, tam / 2, tam * 0.56); return;
       default: g.fillRect(18, 22, 7, 10); g.fillRect(39, 22, 7, 10); boca(0.2, Math.PI - 0.2);
     }
