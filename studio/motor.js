@@ -14,10 +14,11 @@
   ASM.iniciar = async function (container, projeto, opcoes = {}) {
     const THREE = await import('three');
     const log = opcoes.log || ((nivel, txt) => console[nivel === 'error' ? 'error' : nivel === 'warn' ? 'warn' : 'log'](txt));
+    N.modoAntigo = !!(projeto && projeto.antigo); // Studio antigo (Desenvolvedor Pro Max): peças com pinos, visual de jogo antigo
     const construtor = N.construtor(THREE);
 
     /* ---------------- Render ---------------- */
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!opcoes.captura });
+    const renderer = new THREE.WebGLRenderer({ antialias: !N.modoAntigo, preserveDrawingBuffer: !!opcoes.captura });
     renderer.setPixelRatio(Math.min(devicePixelRatio * (opcoes.arcadia && opcoes.arcadia.hd ? 1.5 : 1), opcoes.arcadia && opcoes.arcadia.hd ? 3 : 2)); // plugin Visual HD (Pro Max)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -29,7 +30,8 @@
     const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.castShadow = true;
     sol.shadow.mapSize.set(2048, 2048); sol.shadow.camera.left = -80; sol.shadow.camera.right = 80; sol.shadow.camera.top = 80; sol.shadow.camera.bottom = -80; sol.shadow.camera.far = 400; sol.shadow.bias = -0.0005;
     cena.add(sol); cena.add(sol.target);
-    function redimensionar() { const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    let ambiente = null; // estilos de luz e efeitos de tela (visual.js)
+    function redimensionar() { const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (ambiente) ambiente.redimensionar(w, h); }
     new ResizeObserver(redimensionar).observe(container); redimensionar();
 
     /* ---------------- Tipos de valor ---------------- */
@@ -175,7 +177,9 @@
       if (t.ClassName === 'PointLight' || t.ClassName === 'BillboardText' || N.EH_GUI3D(t.ClassName)) anexos(t.pai);
       if (t.ClassName === 'Sound' && k === 'Playing') { v ? tocarSom(t) : pararSom(t); }
       if (t.ClassName === 'Humanoid' && k === 'Health') { t.props.Health = Math.max(0, Math.min(t.props.MaxHealth, v)); t.sinal('HealthChanged').Fire(t.props.Health); if (t.props.Health <= 0) morrer(t); }
-      if (t.ClassName === 'Lighting') aplicarLuz();
+      if (t.ClassName === 'Humanoid' && k === 'WalkSpeed' && t.npc) t.npc.props.Velocidade = t.props.WalkSpeed;
+      if (t.ClassName === 'Lighting' || N.EH_EFEITO(t.ClassName)) aplicarLuz();
+      if (t.ClassName === 'NPC') mudouNpc(t, k);
       if (t.sinaisProp && t.sinaisProp[k]) t.sinaisProp[k].Fire();
       if (/Value$/.test(t.ClassName) && k === 'Value') t.sinal('Changed').Fire(v);
       else if (t.sinais.Changed) t.sinal('Changed').Fire(k);
@@ -191,7 +195,10 @@
         if (ehParteC(i.ClassName)) { if (agoraMundo) garantirMalha(i); else removerMalha(i); }
         if (i.ClassName === 'Script' && (agoraMundo || emUI(i) || dentroDe(i, sss))) iniciarScript(i);
         if ((N.EH_UI(i.ClassName) || i.ClassName === 'ScreenGui')) atualizarUI(i);
+        if (i.ClassName === 'NPC') { if (agoraMundo) criarNpc(i); else removerNpc(i); }
+        if (N.EH_EFEITO(i.ClassName)) aplicarLuz();
       });
+      if (novo === lighting || (t.pai === null && N.EH_EFEITO(t.ClassName))) aplicarLuz();
       if (estavaMundo !== agoraMundo) colisaoSuja = true;
     }
     const dentroDe = (i, alvo) => { let x = i; while (x) { if (x === alvo) return true; x = x.pai; } return false; };
@@ -202,6 +209,7 @@
       for (const f of [...t.filhos]) destruir(f);
       if (t.pai) { t.pai.filhos = t.pai.filhos.filter(f => f !== t); if (ehParteC(t.pai.ClassName)) anexos(t.pai); }
       t.pai = null; t.__destruido = true; removerMalha(t); removerUI(t); pararSom(t); todas.delete(t); colisaoSuja = true;
+      if (t.ClassName === 'NPC') removerNpc(t); if (N.EH_EFEITO(t.ClassName)) aplicarLuz();
       for (const s of Object.values(t.sinais)) s.lista = [];
     }
     function clonar(t) {
@@ -238,7 +246,7 @@
       SetAttribute(n, v) { const t = inst(this); (t.attr = t.attr || {})[n] = v; },
       GetService(n) { const s = servicos[n]; if (!s) log('warn', 'Serviço desconhecido: ' + n); return s ? s.p || s : undefined; },
       // partes / modelos
-      MoveTo(v) { const t = inst(this); const b = caixaModelo(t); if (!b) return; const alvo = deJs('Position', v); const d = [alvo[0] - b.centro[0], alvo[1] - (b.min[1]) , alvo[2] - b.centro[2]]; percorrerInst(t, i => { if (ehParteC(i.ClassName)) definir(i, 'Position', i.props.Position.map((x, k) => x + d[k])); }); },
+      MoveTo(v) { const t = inst(this); if (t.ClassName === 'Humanoid' && t.npc) { const e = npcs.get(t.npc); if (e) { e.alvoScript = deJs('Position', v); e.hum.moveScript = null; } return; } if (t.ClassName === 'NPC') { const e = npcs.get(t); const a = deJs('Position', v); t.props.Position = a; if (e) { e.pos.set(a[0], a[1], a[2]); e.vel.set(0, 0, 0); } return; } const b = caixaModelo(t); if (!b) return; const alvo = deJs('Position', v); const d = [alvo[0] - b.centro[0], alvo[1] - (b.min[1]) , alvo[2] - b.centro[2]]; percorrerInst(t, i => { if (ehParteC(i.ClassName)) definir(i, 'Position', i.props.Position.map((x, k) => x + d[k])); }); },
       PivotTo(cf) { METODOS.MoveTo.call(this, cf && cf.Position ? cf.Position : cf); },
       GetPivot() { const b = caixaModelo(inst(this)); return { Position: new Vector3(...(b ? b.centro : [0, 0, 0])) }; },
       GetTouchingParts() { const t = inst(this); const a = aabbDe(t); return [...todas].filter(i => i !== t && ehParteC(i.ClassName) && emMundo(i) && sobrepoe(a, aabbDe(i), 0.05)).map(i => i.p); },
@@ -284,7 +292,7 @@
     const svc = (nome) => { const s = new Inst(nome, nome, {}); return s; };
     const runService = svc('RunService'), uis = svc('UserInputService'), tweenService = svc('TweenService'), debris = svc('Debris');
     const servicos = { Workspace: workspace, Players: players, Lighting: lighting, ReplicatedStorage: rs, ServerScriptService: sss, StarterGui: sg, SoundService: soundService, RunService: runService, UserInputService: uis, TweenService: tweenService, Debris: debris };
-    EVENTOS.MouseClick = 1;
+    EVENTOS.MouseClick = 1; EVENTOS.MoveToFinished = 1;
     EVENTOS.Heartbeat = EVENTOS.RenderStepped = EVENTOS.Stepped = EVENTOS.InputBegan = EVENTOS.InputEnded = EVENTOS.PlayerAdded = EVENTOS.PlayerRemoving = 1;
     const cameraApi = { get CFrame() { return { Position: new Vector3(camera.position.x, camera.position.y, camera.position.z) }; }, get FieldOfView() { return camera.fov; }, set FieldOfView(v) { camera.fov = v; camera.updateProjectionMatrix(); } };
     const gameApi = dm.p;
@@ -333,18 +341,15 @@
     }
 
     /* ---------------- Iluminação ---------------- */
+    const pixelBase = Math.min(devicePixelRatio * (opcoes.arcadia && opcoes.arcadia.hd ? 1.5 : 1), opcoes.arcadia && opcoes.arcadia.hd ? 3 : 2);
+    ambiente = N.ambiente ? N.ambiente(THREE, { renderer, cena, camera, hemi, amb, sol, container, pixelBase }) : null;
     function aplicarLuz() {
+      if (ambiente) { ambiente.aplicar(lighting.props, lighting.filhos.filter(f => N.EH_EFEITO(f.ClassName))); return; }
       const L = lighting.props, h = ((L.ClockTime % 24) + 24) % 24;
-      const ang = (h - 6) / 12 * Math.PI; // 6h nasce, 18h se põe
-      const dia = Math.max(0, Math.sin(ang));
-      const ceu = new THREE.Color(L.SkyColor || '#8ec5ff');
-      const noite = new THREE.Color('#0b1026');
-      const corCeu = noite.clone().lerp(ceu, Math.min(1, dia * 1.6 + 0.05));
-      if (h > 5 && h < 7.5 || h > 16.5 && h < 19) corCeu.lerp(new THREE.Color('#ff9a62'), 0.35 * (1 - Math.abs(dia - 0.25) * 2));
-      cena.background = corCeu;
-      cena.fog = new THREE.Fog(new THREE.Color(L.FogColor || '#c9dcf0').lerp(corCeu, 0.5), (L.FogEnd || 900) * 0.25, L.FogEnd || 900);
+      const ang = (h - 6) / 12 * Math.PI, dia = Math.max(0, Math.sin(ang));
+      cena.background = new THREE.Color('#0b1026').lerp(new THREE.Color(L.SkyColor || '#8ec5ff'), Math.min(1, dia * 1.6 + 0.05));
+      cena.fog = new THREE.Fog(L.FogColor || '#c9dcf0', (L.FogEnd || 900) * 0.25, L.FogEnd || 900);
       sol.intensity = (L.Brightness ?? 2) * (0.15 + dia * 1.05); sol.castShadow = L.GlobalShadows !== false;
-      hemi.intensity = 0.3 + dia * 0.7; amb.color.set(L.Ambient || '#7a8090'); amb.intensity = 0.35 + (1 - dia) * 0.2;
       sol.userData.dir = new THREE.Vector3(Math.cos(ang) * 0.8, Math.max(0.15, Math.sin(ang)), 0.45).normalize();
     }
     aplicarLuz();
@@ -467,7 +472,9 @@
     let rede = null; const remotos = new Map(); // multijogador: id na rede → jogador remoto
     const redeAtiva = () => !!(rede && rede.conectado);
     // avatar do jogador (criador de personagem do Studio): corpo com juntas e animações
-    const AV = N.avatar ? N.avatar.normalizar(opcoes.avatar || null) : null;
+    const CLASSICO = { pele: '#f5cd30', camisa: '#0d69ac', calca: '#a4bd47', sapato: '#a4bd47', cabeca: 'cilindro', rosto: 'sorriso', cabelo: 'nenhum', chapeu: 'nenhum', acessorio: 'nenhum', corpo: 'normal' };
+    const AV = N.avatar ? N.avatar.normalizar(N.modoAntigo ? CLASSICO : (opcoes.avatar || null)) : null;
+    const starterChar = () => { const sc = players.filhos.find(f => f.ClassName === 'StarterCharacter'); return sc && N.personagens && sc.props.Aparencia !== 'Avatar do jogador' ? sc : null; };
     let avatarObj = null, animAv = null;
     const corpo = {}; // partes visuais
     const estado = { pos: new THREE.Vector3(0, 5, 0), vel: new THREE.Vector3(), chao: false, plataforma: null, yaw: 0, corpoYaw: 0, morto: false, animT: 0, pulando: false };
@@ -495,7 +502,9 @@
       const cab = malhas.get(corpo.cabeca); const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#222'; g.fillRect(18, 22, 7, 10); g.fillRect(39, 22, 7, 10); g.lineWidth = 4; g.strokeStyle = '#222'; g.beginPath(); g.arc(32, 36, 12, 0.2, Math.PI - 0.2); g.stroke();
       const rosto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); rosto.position.z = -0.51; rosto.rotation.y = Math.PI; cab.add(rosto);
       if (avatarObj) { cena.remove(avatarObj.grupo); avatarObj.dispose(); avatarObj = null; }
-      if (AV) { avatarObj = N.avatar.construir(THREE, AV); cena.add(avatarObj.grupo); animAv = N.avatar.animador(AV); animAv.definir('parado'); }
+      const sc = starterChar();
+      if (sc) { avatarObj = N.personagens.criar(THREE, sc.props, { avatarJogador: AV }); cena.add(avatarObj.grupo); animAv = N.avatar.animador(N.personagens.avatarDe(sc.props, AV) || AV || {}); animAv.definir('parado'); }
+      else if (AV) { avatarObj = N.avatar.construir(THREE, AV); cena.add(avatarObj.grupo); animAv = N.avatar.animador(AV); animAv.definir('parado'); }
       estado.morto = false; estado.vel.set(0, 0, 0); estado.emote = false;
       posicionarNoSpawn();
       jogador.sinal('CharacterAdded').Fire(personagem.p);
@@ -512,6 +521,7 @@
       estado.vel.set(0, 0, 0);
     }
     function morrer(h) {
+      if (h.npc) return morrerNpc(h.npc);
       if (h !== humanoide || estado.morto) return;
       estado.morto = true; h.sinal('Died').Fire(); som('lose');
       if (avatarObj) avatarObj.grupo.visible = false; // as partes "de bloco" (com as cores do avatar) se desmontam
@@ -867,8 +877,149 @@ end
       finally { scriptAtual = null; }
     }
 
+    /* ---------------- NPCs (humanos, monstros ou modelo 3D) ---------------- */
+    const npcs = new Map(); // inst NPC -> estado
+    function criarNpc(i) {
+      if (npcs.has(i) || !N.personagens || i.__destruido) return;
+      const p = i.props;
+      let hum = i.filhos.find(f => f.ClassName === 'Humanoid');
+      if (!hum) { hum = new Inst('Humanoid', 'Humanoid', { Health: p.Vida ?? 100, MaxHealth: p.Vida ?? 100, WalkSpeed: p.Velocidade ?? 10, JumpPower: 50 }); hum.pai = i; i.filhos.push(hum); }
+      hum.npc = i;
+      // parte invisível para Touched (lava, moedas...) e para scripts lerem npc.HumanoidRootPart.Position
+      let raizN = i.filhos.find(f => f.Name === 'HumanoidRootPart' && f.ClassName === '__Limb');
+      if (!raizN) { raizN = new Inst('__Limb', 'HumanoidRootPart', { Position: [0, -1000, 0], Size: [2, 2, 1], Orientation: [0, 0, 0], Color: '#ffffff', Material: 'SmoothPlastic', Transparency: 1, Anchored: true, CanCollide: false, CanTouch: false, Shape: 'Block', CastShadow: false }); raizN.pai = i; i.filhos.push(raizN); }
+      const e = { hum, raiz: raizN, pos: new THREE.Vector3(...(p.Position || [0, 0, 0])), vel: new THREE.Vector3(), yaw: ((p.Orientation || [0, 0, 0])[1] || 0) * Math.PI / 180, chao: false, chaoAnt: false, morto: false, tMorto: 0, tPensa: Math.random() * 2, vagar: null, alvoScript: null, tAtaque: 0, atacando: 0, tFala: 0, tToque: 0, tocando: new Set() };
+      e.casa = e.pos.clone();
+      montarVisualNpc(i, e);
+      npcs.set(i, e);
+    }
+    function montarVisualNpc(i, e) {
+      if (e.vis) { cena.remove(e.vis.grupo); e.vis.dispose(); }
+      e.vis = N.personagens.criar(THREE, i.props, { avatarJogador: AV });
+      e.dim = { w: 2 * e.vis.escala, h: 5 * e.vis.escala, d: 1.4 * e.vis.escala };
+      cena.add(e.vis.grupo);
+    }
+    function removerNpc(i) { const e = npcs.get(i); if (!e) return; npcs.delete(i); cena.remove(e.vis.grupo); e.vis.dispose(); }
+    function mudouNpc(i, k) {
+      const e = npcs.get(i); if (!e) return;
+      if (k === 'Position') { const a = i.props.Position; e.pos.set(a[0], a[1], a[2]); e.vel.set(0, 0, 0); }
+      if (k === 'Orientation') e.yaw = ((i.props.Orientation || [0, 0, 0])[1] || 0) * Math.PI / 180;
+      if (['Aparencia', 'Monstro', 'Avatar', 'ModeloFBX', 'Escala'].includes(k)) montarVisualNpc(i, e);
+      if (k === 'Velocidade') e.hum.props.WalkSpeed = i.props.Velocidade;
+      if (k === 'Vida') { e.hum.props.MaxHealth = i.props.Vida; e.hum.props.Health = Math.min(e.hum.props.Health, i.props.Vida); }
+    }
+    function morrerNpc(i) {
+      const e = npcs.get(i); if (!e || e.morto) return;
+      e.morto = true; e.tMorto = 0; e.hum.sinal('Died').Fire(); som('hit');
+      agendar(3, () => {
+        if (i.__destruido) return;
+        if (i.props.Renascer) { e.morto = false; e.pos.copy(e.casa); e.vel.set(0, 0, 0); e.hum.props.Health = e.hum.props.MaxHealth; e.vis.grupo.rotation.set(0, e.yaw, 0); e.vis.grupo.visible = true; }
+        else destruir(i);
+      });
+    }
+    function moverNpcEixo(e, eixo, delta) {
+      const p = e.pos, k = eixo === 'x' ? 0 : eixo === 'y' ? 1 : 2, D = e.dim;
+      const caixa = () => ({ min: [p.x - D.w / 2, p.y, p.z - D.d / 2], max: [p.x + D.w / 2, p.y + D.h, p.z + D.d / 2] });
+      p[eixo] += delta; let c = caixa();
+      for (const s of solidos) {
+        if (s.props.Shape === 'Wedge') continue;
+        const b = aabbDe(s); if (!sobrepoe(c, b)) continue;
+        if (k === 1) { if (delta < 0) { p.y = b.max[1]; e.vel.y = 0; e.chao = true; } else { p.y = b.min[1] - D.h - 0.001; e.vel.y = 0; } }
+        else {
+          const degrau = b.max[1] - p.y;
+          if (degrau > 0 && degrau <= 1.1 && e.chaoAnt) { p.y = b.max[1] + 0.001; c = caixa(); continue; }
+          if (delta > 0) p[eixo] = b.min[k] - (k === 0 ? D.w : D.d) / 2 - 0.001; else p[eixo] = b.max[k] + (k === 0 ? D.w : D.d) / 2 + 0.001;
+          e.bloqueado = true;
+        }
+        c = caixa();
+      }
+    }
+    function passoNpcs(dt) {
+      if (!npcs.size) return;
+      const g = workspace.props.Gravity ?? 196.2;
+      const pj = personagem && !estado.morto ? estado.pos : null;
+      for (const [i, e] of npcs) {
+        if (i.__destruido) { removerNpc(i); continue; }
+        if (e.morto) continue;
+        const p = i.props, vel = e.hum.props.WalkSpeed ?? p.Velocidade ?? 10;
+        const dist = pj ? Math.hypot(pj.x - e.pos.x, pj.z - e.pos.z) : Infinity;
+        const ve = dist < (p.Visao ?? 40) && Math.abs(pj.y - e.pos.y) < 25;
+        let alvo = null;
+        if (e.alvoScript) alvo = [e.alvoScript[0], e.alvoScript[2]];
+        else switch (p.Comportamento) {
+          case 'Andar por aí':
+            e.tPensa -= dt; if (e.tPensa <= 0) { e.tPensa = 2 + Math.random() * 4; e.vagar = Math.random() < 0.35 ? null : [e.casa.x + (Math.random() - 0.5) * 30, e.casa.z + (Math.random() - 0.5) * 30]; }
+            alvo = e.vagar; break;
+          case 'Seguir jogador': if (ve && dist > 5) alvo = [pj.x, pj.z]; break;
+          case 'Atacar jogador': if (ve) alvo = dist > 2.4 * e.vis.escala ? [pj.x, pj.z] : null; else if (e.pos.distanceTo(e.casa) > 3) alvo = [e.casa.x, e.casa.z]; break;
+          case 'Fugir do jogador': if (ve) alvo = [e.pos.x + (e.pos.x - pj.x), e.pos.z + (e.pos.z - pj.z)]; break;
+        }
+        let dx = 0, dz = 0;
+        if (alvo) {
+          dx = alvo[0] - e.pos.x; dz = alvo[1] - e.pos.z; const l = Math.hypot(dx, dz);
+          if (l < 0.8) { dx = dz = 0; if (e.alvoScript) { e.alvoScript = null; e.hum.sinal('MoveToFinished').Fire(true); } else e.vagar = null; }
+          else { dx /= l; dz /= l; }
+        }
+        if (e.hum.moveScript) { const m = e.hum.moveScript, l = Math.max(1, Math.hypot(m[0], m[2])); dx = m[0] / l; dz = m[2] / l; }
+        const k = Math.min(1, dt * (e.chao ? 10 : 4));
+        e.vel.x += (dx * vel - e.vel.x) * k; e.vel.z += (dz * vel - e.vel.z) * k;
+        if (Math.hypot(dx, dz) > 0.1) { const a = Math.atan2(-dx, -dz); let d = a - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); e.yaw += d * Math.min(1, dt * 8); }
+        if (p.Comportamento === 'Atacar jogador' && ve && dist < 4 * e.vis.escala) { const a = Math.atan2(-(pj.x - e.pos.x), -(pj.z - e.pos.z)); let d = a - e.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); e.yaw += d * Math.min(1, dt * 10); }
+        e.vel.y -= g * dt;
+        e.chaoAnt = e.chao; e.chao = false; e.bloqueado = false;
+        moverNpcEixo(e, 'x', e.vel.x * dt); moverNpcEixo(e, 'z', e.vel.z * dt); moverNpcEixo(e, 'y', e.vel.y * dt);
+        if (e.bloqueado && e.chao && Math.hypot(dx, dz) > 0.1) e.vel.y = e.hum.props.JumpPower ?? 50; // pula obstáculos
+        if (e.pos.y < (workspace.props.FallenPartsDestroyHeight ?? -100)) { definir(e.hum, 'Health', 0); continue; }
+        // ataque
+        e.atacando = Math.max(0, e.atacando - dt); e.tAtaque = Math.max(0, e.tAtaque - dt);
+        if (p.Comportamento === 'Atacar jogador' && ve && dist < 3.4 * e.vis.escala && Math.abs(pj.y - e.pos.y) < 4 * e.vis.escala && e.tAtaque <= 0) {
+          e.tAtaque = 1; e.atacando = 0.45;
+          if (!personagem.ff && (p.Dano ?? 10) > 0) {
+            definir(humanoide, 'Health', humanoide.props.Health - (p.Dano ?? 10));
+            const l = Math.max(0.01, dist); estado.vel.x += (pj.x - e.pos.x) / l * 28; estado.vel.z += (pj.z - e.pos.z) / l * 28; estado.vel.y = Math.max(estado.vel.y, 22); estado.chao = false;
+            som('hit');
+          }
+        }
+        // fala quando o jogador chega perto
+        e.tFala = Math.max(0, e.tFala - dt);
+        if (p.Fala && pj && dist < 10 && e.tFala <= 0) { e.tFala = 9; balao(e.vis.grupo, String(p.Fala)); }
+        // não deixa o jogador atravessar o NPC
+        if (pj) {
+          const ox = (DIM.w + e.dim.w) / 2 - Math.abs(pj.x - e.pos.x), oz = (DIM.d + e.dim.d) / 2 - Math.abs(pj.z - e.pos.z);
+          if (ox > 0 && oz > 0 && pj.y < e.pos.y + e.dim.h - 0.5 && pj.y + DIM.h > e.pos.y + 0.3) { if (ox < oz) pj.x += Math.sign(pj.x - e.pos.x || 1) * ox; else pj.z += Math.sign(pj.z - e.pos.z || 1) * oz; }
+        }
+        // propriedades (sem disparar definir a cada passo)
+        p.Position = [Math.round(e.pos.x * 1000) / 1000, Math.round(e.pos.y * 1000) / 1000, Math.round(e.pos.z * 1000) / 1000];
+        p.Orientation = [0, Math.round(e.yaw * 180 / Math.PI * 10) / 10, 0];
+        e.raiz.props.Position = [e.pos.x, e.pos.y + e.dim.h * 0.6, e.pos.z]; e.raiz.aabb = null;
+        // toques (Touched) com as partes, a cada 0,1 s
+        e.tToque -= dt;
+        if (e.tToque <= 0) {
+          e.tToque = 0.1;
+          const c = { min: [e.pos.x - e.dim.w / 2, e.pos.y, e.pos.z - e.dim.d / 2], max: [e.pos.x + e.dim.w / 2, e.pos.y + e.dim.h, e.pos.z + e.dim.d / 2] }, agora = new Set();
+          for (const s of malhas.keys()) { if (s.ClassName === '__Limb' || s.props.CanTouch === false) continue; if (sobrepoe(c, aabbDe(s), 0.12)) agora.add(s); }
+          for (const s of agora) if (!e.tocando.has(s)) s.sinal('Touched').Fire(e.raiz.p);
+          for (const s of e.tocando) if (!agora.has(s) && !s.__destruido) s.sinal('TouchEnded').Fire(e.raiz.p);
+          e.tocando = agora;
+        }
+      }
+    }
+    function poseNpcs(dt) {
+      for (const [i, e] of npcs) {
+        const gr = e.vis.grupo; gr.visible = emMundo(i);
+        gr.position.copy(e.pos);
+        if (e.morto) { e.tMorto += dt; gr.rotation.set(-Math.min(Math.PI / 2, e.tMorto * 5), e.yaw, 0, 'YXZ'); continue; }
+        gr.rotation.set(0, e.yaw, 0);
+        const vh = Math.hypot(e.vel.x, e.vel.z);
+        e.vis.animar(dt, { andando: vh > 1, noChao: e.chao || e.chaoAnt, velocidade: vh, atacando: e.atacando > 0 });
+      }
+    }
+    // para testes: posição e vida dos NPCs
+    const infoNpcs = () => [...npcs].map(([i, e]) => ({ nome: i.Name, pos: e.pos.toArray().map(v => Math.round(v * 10) / 10), vida: e.hum.props.Health, morto: e.morto, visual: e.vis.tipo }));
+
     /* ---------------- Início ---------------- */
     percorrerInst(dm, i => { if (ehParteC(i.ClassName) && emMundo(i)) garantirMalha(i); });
+    percorrerInst(dm, i => { if (i.ClassName === 'NPC' && emMundo(i)) criarNpc(i); });
     let temLua = false; percorrerInst(dm, i => { if (i.ClassName === 'Script' && i.props.Language !== 'JavaScript' && (i.fonte || '').trim()) temLua = true; });
     if (temLua) { try { await prepararLua(); luaOk = true; } catch (e) { log('error', 'Não foi possível carregar o Lua (sem internet?): ' + e.message); } }
     // "Rodar servidor" no Studio: os scripts rodam sem nenhum jogador; a câmera voa livre
@@ -960,7 +1111,8 @@ end
       const hum = new Inst('Humanoid', 'Humanoid', { Health: 100, MaxHealth: 100, WalkSpeed: 16, JumpPower: 50 }); hum.pai = mod; mod.filhos.push(hum);
       mod.pai = workspace; workspace.filhos.push(mod);
       let av = null, anim = null; const grupo = new THREE.Group();
-      if (N.avatar) { const dados = N.avatar.normalizar((info && info.avatar) || null); av = N.avatar.construir(THREE, dados); anim = N.avatar.animador(dados); anim.definir('parado'); grupo.add(av.grupo); }
+      const scR = starterChar();
+      if (N.avatar) { const dados = N.avatar.normalizar(N.modoAntigo ? CLASSICO : ((info && info.avatar) || null)); av = scR ? N.personagens.criar(THREE, scR.props, { avatarJogador: dados }) : N.avatar.construir(THREE, dados); anim = N.avatar.animador(scR ? (N.personagens.avatarDe(scR.props, dados) || dados) : dados); anim.definir('parado'); grupo.add(av.grupo); }
       else { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 5, 1), new THREE.MeshStandardMaterial({ color: '#3b82f6' })); m.position.y = 2.5; grupo.add(m); }
       const tag = construtor.spriteTexto({ Text: nome, TextSize: 16, TextColor3: '#ffffff', BackgroundTransparency: 1 }); tag.position.y = 6.4; grupo.add(tag);
       grupo.visible = false; cena.add(grupo);
@@ -1038,7 +1190,7 @@ end
         if (r.pos.distanceTo(r.alvo) > 30) r.pos.copy(r.alvo); else r.pos.lerp(r.alvo, k); // teleporte: pula direto
         let d = r.alvoYaw - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); r.yaw += d * k;
         r.grupo.visible = !r.morto; r.grupo.position.copy(r.pos);
-        if (r.av) { r.av.grupo.rotation.y = r.yaw; r.anim.definir(r.a); r.av.aplicar(r.anim.passo(dt, r.a === 'andar' ? Math.max(0.6, r.vel / 16) : 1)); }
+        if (r.av) { r.av.grupo.rotation.y = r.yaw; r.anim.definir(r.a); r.av.aplicar(r.anim.passo(dt, r.a === 'andar' ? Math.max(0.6, r.vel / 16) : 1), dt, r.a === 'andar'); }
         r.raiz.props.Position = [r.pos.x, r.pos.y + 3, r.pos.z]; r.raiz.aabb = null;
       }
     }
@@ -1100,6 +1252,7 @@ end
         const vel = 40 * dt; frente.set(-Math.sin(estado.yaw), 0, -Math.cos(estado.yaw)); lado.set(-frente.z, 0, frente.x);
         estado.pos.x += (frente.x * iz + lado.x * ix) * vel; estado.pos.z += (frente.z * iz + lado.z * ix) * vel; estado.pos.y += iy * vel;
       }
+      passoNpcs(dt);
       fisicaSoltas(dt);
       runService.sinal('Heartbeat').Fire(dt);
     }
@@ -1128,7 +1281,7 @@ end
         animAv.definir(!estado.chao ? 'pular' : vh > 1 ? 'andar' : estado.emote ? 'emote' : 'parado');
         const pose = animAv.passo(dt, vh > 1 && estado.chao ? Math.max(0.6, vh / 16) : 1);
         avatarObj.grupo.position.set(p.x, p.y, p.z); avatarObj.grupo.rotation.y = yaw;
-        avatarObj.aplicar(pose); avatarObj.grupo.visible = vis;
+        avatarObj.aplicar(pose, dt, vh > 1); avatarObj.grupo.visible = vis;
       }
     }
     const alvoCam = new THREE.Vector3();
@@ -1149,7 +1302,8 @@ end
       sol.position.set(alvoCam.x + d.x * 150, alvoCam.y + d.y * 150, alvoCam.z + d.z * 150); sol.target.position.copy(alvoCam);
       atualizarHud();
       tickGuis3d(dt);
-      renderer.render(cena, camera);
+      poseNpcs(dt);
+      if (ambiente) ambiente.render(camera); else renderer.render(cena, camera);
     }
     requestAnimationFrame(loop);
 
@@ -1168,8 +1322,30 @@ end
         (js ? rodarJs : rodarLua)(s, fonte);
         return true;
       },
-      get estado() { return { tempo: Math.round(tempo * 100) / 100, jogadorPos: estado.pos.toArray().map(v => Math.round(v * 100) / 100), vida: humanoide ? humanoide.props.Health : null, morto: !!estado.morto, noChao: !!estado.chao }; },
+      get estado() { return { tempo: Math.round(tempo * 100) / 100, jogadorPos: estado.pos.toArray().map(v => Math.round(v * 100) / 100), vida: humanoide ? humanoide.props.Health : null, morto: !!estado.morto, noChao: !!estado.chao, npcs: infoNpcs() }; },
       get tempo() { return tempo; },
+      get npcs() { return infoNpcs(); },
+      // Explorer ao vivo do Studio: árvore do jogo rodando, propriedades e mudanças
+      arvoreAoVivo() {
+        const ser = i => ({ i: i.id, n: i.Name, c: i.ClassName === '__Limb' ? 'Part' : i.ClassName, f: i.filhos.map(ser) });
+        return dm.filhos.map(ser);
+      },
+      propsAoVivo(id) {
+        let alvo = null; for (const i of todas) if (i.id === id) { alvo = i; break; }
+        if (!alvo) return null;
+        const props = {};
+        for (const [k, v] of Object.entries(alvo.props)) { if (typeof v === 'string' && v.length > 300) props[k] = v.slice(0, 60) + '…'; else props[k] = N.copia(v); }
+        return { id, nome: alvo.Name, classe: alvo.ClassName === '__Limb' ? 'Part' : alvo.ClassName, props };
+      },
+      definirAoVivo(id, k, v) {
+        let alvo = null; for (const i of todas) if (i.id === id) { alvo = i; break; }
+        if (!alvo) return false;
+        if (k === 'Name') { alvo.Name = String(v); return true; }
+        if (!(k in alvo.props)) return false;
+        const atual = alvo.props[k];
+        if (typeof atual === 'number') v = +v || 0; else if (typeof atual === 'boolean') v = !!v; else if (Array.isArray(atual)) v = Array.isArray(v) ? v.map(x => +x || 0) : atual;
+        definir(alvo, k, v); return true;
+      },
       get rede() { return rede ? { conectado: rede.conectado, souHost: rede.souHost, meuId: rede.meuId, servidor: rede.n, remotos: [...remotos.values()].map(r => ({ id: r.id, nome: r.inst.Name, pos: r.pos.toArray().map(v => Math.round(v * 10) / 10) })) } : null; }, // para testes
     };
   };

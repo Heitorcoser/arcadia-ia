@@ -67,6 +67,8 @@ window.VERSAO_STUDIO = "1.51.0";
 <iframe id="moldura" sandbox="allow-scripts allow-pointer-lock allow-popups" allow="autoplay; fullscreen; gamepad"></iframe>
 <script src="nucleo.js?v=1.51.0"></script>
 <script src="avatar.js?v=1.51.0"></script>
+<script src="visual.js?v=1.51.0"></script>
+<script src="personagens.js?v=1.51.0"></script>
 <script src="motor.js?v=1.51.0"></script>
 <script src="rede.js?v=1.51.0"></script>
 <script src="../salas-publicas.js?v=1"></script>
@@ -106,6 +108,9 @@ window.VERSAO_STUDIO = "1.51.0";
     if (d.tipo === 'captura' && instancia) avisarPai({ tipo: 'captura', imagem: instancia.captura() });
     if (d.tipo === 'executar' && instancia) { try { instancia.executar(d.codigo, d.linguagem); } catch (er) { log('error', 'Comando: ' + (er.message || er)); } }
     if (d.tipo === 'estado' && instancia) avisarPai({ tipo: 'estado', estado: instancia.estado });
+    if (d.tipo === 'arvore' && instancia && instancia.arvoreAoVivo) avisarPai({ tipo: 'arvore', arvore: instancia.arvoreAoVivo() });
+    if (d.tipo === 'props' && instancia && instancia.propsAoVivo) avisarPai({ tipo: 'props', dados: instancia.propsAoVivo(d.id) });
+    if (d.tipo === 'definir' && instancia && instancia.definirAoVivo) { try { instancia.definirAoVivo(d.id, d.k, d.v); } catch (er) { log('error', 'Ao vivo: ' + (er.message || er)); } }
   });
 
   if (embutido) {

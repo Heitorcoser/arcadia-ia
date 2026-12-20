@@ -76,13 +76,15 @@
     const ws = caminho[0]; if (!ws || ws.ClassName !== 'Workspace') return id;
     const topo = caminho[1]; return topo && topo.ClassName === 'Model' ? topo.id : id;
   }
+  function temNpc(no) { let t = false; N.percorrer(no, n => { if (n.ClassName === 'NPC') t = true; }); return t; }
   function partesDe(no) { const r = []; N.percorrer(no, n => { if (N.EH_PARTE(n.ClassName)) r.push(n); }); return r; }
   function caixaDe(nos) {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]; let ok = false;
     for (const no of nos) for (const p of partesDe(no)) { ok = true; const P = p.props.Position, S = p.props.Size; for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], P[k] - S[k] / 2); max[k] = Math.max(max[k], P[k] + S[k] / 2); } }
+    for (const no of nos) N.percorrer(no, n => { if (n.ClassName !== 'NPC') return; ok = true; const P = n.props.Position || [0, 0, 0], e = escalaNpc(n), a = [P[0] - e, P[1], P[2] - e], b = [P[0] + e, P[1] + 5 * e, P[2] + e]; for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], a[k]); max[k] = Math.max(max[k], b[k]); } });
     return ok ? { min, max, centro: [0, 1, 2].map(k => (min[k] + max[k]) / 2) } : null;
   }
-  function moverNo(no, delta) { for (const p of partesDe(no)) p.props.Position = p.props.Position.map((v, k) => r3(v + delta[k])); }
+  function moverNo(no, delta) { for (const p of partesDe(no)) p.props.Position = p.props.Position.map((v, k) => r3(v + delta[k])); N.percorrer(no, n => { if (n.ClassName === 'NPC') n.props.Position = (n.props.Position || [0, 0, 0]).map((v, k) => r3(v + delta[k])); }); }
 
   /* ===================== Histórico e salvamento ===================== */
   const fotografia = () => JSON.stringify(ehCena() ? proj.cena : { arquivos: proj.arquivos, pastas: proj.pastas || [], entrada: proj.entrada });
@@ -142,7 +144,7 @@
       const entrada = proj.entrada && proj.arquivos[proj.entrada] ? proj.entrada : Object.keys(proj.arquivos).find(n => /\.html?$/.test(n));
       if (entrada) abrirArquivo(entrada);
     }
-    $('#nome-proj').value = proj.nome;
+    $('#nome-proj').value = proj.nome; temaAntigo();
     registrar(); $('#salvo').textContent = 'Salvo ✓';
     fecharModal(); reconstruirTudo();
     if (!ehCena()) executarPrevia();
@@ -208,11 +210,13 @@
         ['Objetos', [B('n:PointLight', '🔆', 'Luz'), B('n:BillboardText', '🏷️', 'Texto 3D'), B('n:Sound', '🎵', 'Som'), B('n:ClickDetector', '🖱️', 'Clicável'), B('n:Model', '🧩', 'Modelo'), B('n:Folder', '📁', 'Pasta')]],
         ['Scripts', [B('script:Lua', '📜', 'Script Lua'), B('script:JavaScript', '📃', 'Script JS')]],
         ['Interface', [B('ui:ScreenGui', '🖥️', 'Tela'), B('ui:TextLabel', '🔤', 'Texto'), B('ui:TextButton', '🔘', 'Botão'), B('ui:Frame', '⬛', 'Caixa'), B('ui:ImageLabel', '🖼️', 'Imagem'), B('ui:VideoFrame', '🎬', 'Vídeo'), B('ui:ViewportFrame', '🪟', 'Visão 3D'), B('n:BillboardGui', '🪧', 'Billboard'), B('n:SurfaceGui', '📺', 'Surface')]],
+        ['Personagens', [B('npc:Personalizado', '🧍', 'NPC'), B('npc:Monstro', '🧟', 'Monstro'), B('npc:FBX', '📦', 'NPC 3D (FBX)'), B('n:StarterCharacter', '🧑‍🎨', 'Personagem do jogador')]],
+        ['Efeitos de tela', [B('estiloLuz', '💡', 'Estilo de luz'), B('n:ColorCorrectionEffect', '🎨', 'Cor'), B('n:BlurEffect', '🌫️', 'Desfoque'), B('n:BloomEffect', '✨', 'Bloom'), B('n:VignetteEffect', '🔲', 'Vinheta'), B('n:PixelateEffect', '👾', 'Pixelado')]],
         ['Valores', [B('n:IntValue', '🔢', 'Número'), B('n:StringValue', '🔤', 'Texto'), B('n:BoolValue', '✅', 'Sim/Não'), B('n:RemoteEvent', '📡', 'RemoteEvent')]],
         ['Encaixe na grade', [{ html: `<div class="mini-col"><label>Mover <input type="number" id="snap-mover" step="0.25" min="0" value="${snap.mover}"></label><label>Girar° <input type="number" id="snap-girar" step="5" min="0" value="${snap.girar}"></label></div>` }]],
       ],
       testar: [['Simulação', [B('jogar', '▶', 'Jogar', { c: 'play' }), B('jogarAqui', '📍', 'Jogar aqui'), B('rodarServidor', '⚙️', 'Rodar servidor'), B('parar', '■', 'Parar', { c: 'stop' })]], ['Multijogador', [B('multi2', '👥', '2 jogadores'), B('multi3', '👨‍👩‍👦', '3 jogadores'), B('multi4', '🧑‍🤝‍🧑', '4 jogadores')]], ['Captura', [B('captura', '📸', 'Foto da cena')]], ['Saída', [B('limparSaida', '🧹', 'Limpar saída')]]],
-      exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible }), B('verUI', '🖥️', 'Mostrar interface', { on: mostrarUI })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
+      exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible }), B('verUI', '🖥️', 'Mostrar interface', { on: mostrarUI })]], ['Visual', [B('estiloLuz', '💡', 'Estilo de luz'), B('studioAntigo', '🕹️', 'Studio antigo', { on: !!(proj && proj.antigo) })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
     };
   }
   function renderFaixa() {
@@ -240,6 +244,28 @@
 
   function multiLigado() { const pl = proj && proj.cena && (proj.cena.children || []).find(c => c.ClassName === 'Players'); return !!(pl && pl.props.Multiplayer); }
 
+  /* ===================== Estilo de luz e Studio antigo ===================== */
+  const DESC_ESTILO = { 'Padrão': 'Sol, sombras e céu normais', 'Realista': 'Sombras fortes, cores mais naturais', 'Futurista': 'Brilho neon, tons azulados', 'Jogo antigo': 'Luz chapada, sem sombras, pixelado', 'Desenho': 'Cores vivas, estilo desenho animado', 'Terror': 'Escuro, neblina fechada, bordas pretas', 'Pôr do sol': 'Luz alaranjada de fim de tarde', 'Noite de neon': 'Noite roxa com muito brilho' };
+  const ICONE_ESTILO = { 'Padrão': '☀️', 'Realista': '📷', 'Futurista': '🚀', 'Jogo antigo': '🕹️', 'Desenho': '🖍️', 'Terror': '👻', 'Pôr do sol': '🌇', 'Noite de neon': '🌃' };
+  function menuEstiloLuz() {
+    if (!ehCena()) return toast('Abra um jogo 3D');
+    const L = servico('Lighting'); if (!L) return;
+    const b = document.querySelector('[data-acao="estiloLuz"]'), r = b ? b.getBoundingClientRect() : { left: 200, bottom: 120 };
+    abrirMenu(r.left, r.bottom + 2, N.ENUMS.Estilo.map(e => ({ i: ICONE_ESTILO[e] || '💡', t: (L.props.Estilo || 'Padrão') === e ? e + ' ✓' : e, k: DESC_ESTILO[e], f: () => { L.props.Estilo = e; aplicarLuzEd(); registrar(); renderProps(); toast(`${ICONE_ESTILO[e]} Estilo de luz: ${e}`); } })));
+  }
+  function temaAntigo() { document.body.classList.toggle('antigo', !!(proj && ehCena() && proj.antigo)); }
+  function alternarStudioAntigo() {
+    if (!ehCena()) return toast('O Studio antigo é para jogos 3D');
+    const nivel = nivelVideo();
+    if (!proj.antigo && nivel !== 'devpromax' && nivel !== 'dono') return toast('🕹️ O Studio antigo é do plano Desenvolvedor Pro Max', 5000);
+    proj.antigo = !proj.antigo;
+    const L = servico('Lighting');
+    if (L && proj.antigo && (!L.props.Estilo || L.props.Estilo === 'Padrão')) L.props.Estilo = 'Jogo antigo';
+    if (L && !proj.antigo && L.props.Estilo === 'Jogo antigo') L.props.Estilo = 'Padrão';
+    temaAntigo(); registrar(); marcarSujo(); reconstruirCena(); renderFaixa(); renderProps();
+    toast(proj.antigo ? '🕹️ Studio antigo: peças com pinos, boneco clássico e visual de jogo antigo' : 'Studio antigo desligado', 4500);
+  }
+
   /* ===================== Ações ===================== */
   function acao(a) {
     const [nome, arg] = a.split(':');
@@ -247,7 +273,9 @@
       novo: telaInicial, abrir: telaInicial, salvar: () => { salvar(); toast('💾 Salvo'); if (!ehCena() && autoRecarregar) executarPrevia(); },
       importar: () => $('#in-importar').click(), exportar: exportarArquivo, abrirPasta, salvarPasta, publicar: telaPublicar, link: copiarLink,
       f: () => { ferramenta = arg; atualizarGizmo(); renderFaixa(); },
-      i: () => inserirParte(arg), n: () => inserirObjeto(arg), script: () => inserirScript(arg), ui: () => inserirUI(arg),
+      i: () => inserirParte(arg), n: () => inserirObjeto(arg),
+      npc: () => inserirObjeto('NPC', null, arg === 'Monstro' ? { Aparencia: 'Monstro', Comportamento: 'Atacar jogador' } : arg === 'FBX' ? { Aparencia: 'Modelo 3D (FBX)' } : { Aparencia: 'Personalizado' }),
+      estiloLuz: () => menuEstiloLuz(), studioAntigo: alternarStudioAntigo, script: () => inserirScript(arg), ui: () => inserirUI(arg),
       colar, copiar, recortar, duplicar, excluir: () => excluirSel(), agrupar, desagrupar,
       ancorar: () => { const n = noSel(); if (!n) return; const v = !(partesDe(n.no)[0] || n.no).props.Anchored; aplicarEmSel('Anchored', v, true); toast(v ? '⚓ Ancorado' : 'Solto (cai com a gravidade)'); },
       desfazer, refazer, jogar: () => jogar(), parar: pararJogo, jogarAqui: () => jogar({ modo: 'aqui' }), rodarServidor: () => jogar({ modo: 'servidor' }),
@@ -280,6 +308,7 @@
   /* ===================== Viewport 3D ===================== */
   let THREE, renderer, cena3, camera, gizmo, grade, construtor, ray, pivo, caixaSel, solV;
   const malhas = new Map();
+  let hemiV = null, ambV = null, ambienteV = null;
   const cam = { pos: null, yaw: 0, pitch: -0.45, teclas: {}, rmb: false, mmb: false, ult: [0, 0], sobre: false };
   let arrastandoGizmo = false, inicioGizmo = null;
   async function iniciarViewport() {
@@ -293,10 +322,11 @@
     cena3 = new THREE.Scene(); cena3.background = new THREE.Color('#8ec5ff');
     camera = new THREE.PerspectiveCamera(70, 1, 0.1, 5000);
     cam.pos = new THREE.Vector3(22, 18, 26); cam.yaw = Math.atan2(22, 26); cam.pitch = -0.5;
-    cena3.add(new THREE.HemisphereLight(0xdde8ff, 0x55503f, 0.9));
+    hemiV = new THREE.HemisphereLight(0xdde8ff, 0x55503f, 0.9); cena3.add(hemiV);
     solV = new THREE.DirectionalLight(0xffffff, 2.2); solV.position.set(60, 120, 40); solV.castShadow = true; solV.shadow.mapSize.set(2048, 2048);
     Object.assign(solV.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, far: 400 }); solV.shadow.bias = -0.0005; cena3.add(solV);
-    cena3.add(new THREE.AmbientLight(0x7a8090, 0.45));
+    ambV = new THREE.AmbientLight(0x7a8090, 0.45); cena3.add(ambV);
+    ambienteV = N.ambiente ? N.ambiente(THREE, { renderer, cena: cena3, camera, hemi: hemiV, amb: ambV, sol: solV, container: el, pixelBase: () => Math.min(devicePixelRatio, 2) }) : null;
     grade = new THREE.GridHelper(512, 128, 0x6b7389, 0x485066); grade.position.y = 0.02; grade.material.transparent = true; grade.material.opacity = 0.28; grade.material.depthWrite = false; cena3.add(grade);
     gizmo = new TransformControls(camera, renderer.domElement); gizmo.setSize(0.9); cena3.add(gizmo);
     gizmo.addEventListener('dragging-changed', e => { arrastandoGizmo = e.value; if (e.value) comecarGizmo(); else terminarGizmo(); });
@@ -304,10 +334,10 @@
     pivo = new THREE.Object3D(); cena3.add(pivo);
     caixaSel = new THREE.Box3Helper(new THREE.Box3(), 0x38bdf8); caixaSel.visible = false; cena3.add(caixaSel);
     ray = new THREE.Raycaster();
-    new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }).observe(el);
+    new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (ambienteV) ambienteV.redimensionar(w, h); }).observe(el);
     eventosViewport(renderer.domElement);
     let ult = performance.now();
-    const loop = (t) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - ult) / 1000); ult = t; moverCamera(dt); tickGuis3d(); renderer.render(cena3, camera); };
+    const loop = (t) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - ult) / 1000); ult = t; moverCamera(dt); tickGuis3d(); tickNpcsEd(dt); if (ambienteV) ambienteV.render(camera); else renderer.render(cena3, camera); };
     requestAnimationFrame(loop);
     if (ehCena()) reconstruirCena();
   }
@@ -437,11 +467,12 @@
   }
   function reconstruirCena() {
     if (!cena3 || !ehCena()) return;
-    for (const m of malhas.values()) { cena3.remove(m); m.material && m.material.dispose(); }
+    for (const m of malhas.values()) { cena3.remove(m); if (m.userData.npcVis) { m.userData.npcVis.dispose(); m.geometry.dispose(); } m.material && m.material.dispose(); }
     malhas.clear();
-    const ws = servico('Workspace'); if (ws) N.percorrer(ws, n => { if (N.EH_PARTE(n.ClassName)) criarMalha(n); });
+    N.modoAntigo = !!proj.antigo;
+    const ws = servico('Workspace'); if (ws) N.percorrer(ws, n => { if (N.EH_PARTE(n.ClassName)) criarMalha(n); else if (n.ClassName === 'NPC') criarNpcEd(n); });
     agendarUI();
-    const L = servico('Lighting'); if (L) { cena3.background = new THREE.Color(L.props.SkyColor || '#8ec5ff'); cena3.fog = new THREE.Fog(L.props.FogColor || '#c9dcf0', (L.props.FogEnd || 900) * 0.4, (L.props.FogEnd || 900) * 1.5); }
+    aplicarLuzEd();
     atualizarGizmo();
   }
   /* ===================== Interface (StarterGui) no editor =====================
@@ -485,12 +516,90 @@
     };
     for (const c of sg.children) montar(c, camada);
     refazerGuis3d();
+    desenharAlcas(camada);
   }
+  /* Guis no editor: clique seleciona, arrastar move, as alças redimensionam (mouse e toque) */
+  const DIRS_ALCA = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+  function desenharAlcas(camada) {
+    const id = sel.length === 1 ? sel[0] : null, alvo = id && camada.querySelector(`.ui-el[data-id="${id}"]`);
+    if (!alvo || jogando) return;
+    const rc = camada.getBoundingClientRect(), ra = alvo.getBoundingClientRect();
+    const caixa = document.createElement('div'); caixa.className = 'ui-alcas';
+    Object.assign(caixa.style, { left: ra.left - rc.left + 'px', top: ra.top - rc.top + 'px', width: ra.width + 'px', height: ra.height + 'px' });
+    caixa.innerHTML = DIRS_ALCA.map(d => `<i class="ui-alca a-${d}" data-dir="${d}"></i>`).join('') + `<span class="ui-medida">${Math.round(ra.width)} × ${Math.round(ra.height)}</span>`;
+    camada.appendChild(caixa);
+  }
+  let arrastoUI = null;
+  function iniciarArrastoUI(e) {
+    const camada = $('#ui-cena'); if (!camada || jogando || !ehCena()) return;
+    const alca = e.target.closest('.ui-alca'), el = alca ? null : e.target.closest('.ui-el');
+    const id = alca ? sel[0] : el && el.dataset.id; if (!id) return;
+    const r = acharNo(id); if (!r || !N.EH_UI(r.no.ClassName)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!alca && !(sel.length === 1 && sel[0] === id)) { sel = [id]; aoSelecionar(); }
+    const elNo = camada.querySelector(`.ui-el[data-id="${id}"]`), paiEl = elNo && elNo.parentElement;
+    arrastoUI = { id, dir: alca ? alca.dataset.dir : null, x: e.clientX, y: e.clientY, pos: [...(r.no.props.Position || [0, 0, 0, 0])], tam: [...(r.no.props.Size || [0, 100, 0, 40])], ap: r.no.props.AnchorPoint || [0, 0], pw: Math.max(1, paiEl ? paiEl.clientWidth : 1), ph: Math.max(1, paiEl ? paiEl.clientHeight : 1), mexeu: false };
+    addEventListener('pointermove', moverArrastoUI); addEventListener('pointerup', fimArrastoUI); addEventListener('pointercancel', fimArrastoUI);
+  }
+  // muda a parte "pixels" do UDim2, ou a parte "escala" quando o objeto só usa escala
+  function somarUD(ud, i, px, total) { const out = [...ud]; if (out[i + 1] === 0 && out[i] !== 0) out[i] = r3(out[i] + px / total); else out[i + 1] = Math.round(out[i + 1] + px); return out; }
+  function moverArrastoUI(e) {
+    const a = arrastoUI; if (!a) return; const r = acharNo(a.id); if (!r) return;
+    let dx = e.clientX - a.x, dy = e.clientY - a.y; if (!a.mexeu && Math.hypot(dx, dy) < 3) return; a.mexeu = true;
+    if (e.shiftKey && !a.dir) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    let pos = [...a.pos], tam = [...a.tam];
+    if (!a.dir) { pos = somarUD(pos, 0, dx, a.pw); pos = somarUD(pos, 2, dy, a.ph); }
+    else {
+      const d = a.dir, [ax, ay] = a.ap;
+      if (d.includes('e')) { tam = somarUD(tam, 0, dx, a.pw); pos = somarUD(pos, 0, dx * ax, a.pw); }
+      if (d.includes('w')) { tam = somarUD(tam, 0, -dx, a.pw); pos = somarUD(pos, 0, dx * (1 - ax), a.pw); }
+      if (d.includes('s')) { tam = somarUD(tam, 2, dy, a.ph); pos = somarUD(pos, 2, dy * ay, a.ph); }
+      if (d.includes('n')) { tam = somarUD(tam, 2, -dy, a.ph); pos = somarUD(pos, 2, dy * (1 - ay), a.ph); }
+      if (tam[1] + tam[0] * a.pw < 4) tam[1] = Math.round(4 - tam[0] * a.pw); if (tam[3] + tam[2] * a.ph < 4) tam[3] = Math.round(4 - tam[2] * a.ph);
+    }
+    r.no.props.Position = pos; r.no.props.Size = tam; agendarUI(); atualizarCamposTransform(); marcarSujo();
+  }
+  function fimArrastoUI() {
+    removeEventListener('pointermove', moverArrastoUI); removeEventListener('pointerup', fimArrastoUI); removeEventListener('pointercancel', fimArrastoUI);
+    const a = arrastoUI; arrastoUI = null; if (a && a.mexeu) { registrar(); renderProps(); }
+  }
+  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#ui-cena')) iniciarArrastoUI(e); }, true);
   function criarMalha(n) { const m = construtor.criarMalha(n); cena3.add(m); malhas.set(n.id, m); anexos(n); return m; }
+  /* ===================== Lighting no editor (estilos e efeitos, igual ao jogo) ===================== */
+  function aplicarLuzEd() {
+    const L = servico('Lighting'); if (!L || !cena3) return;
+    if (ambienteV) {
+      ambienteV.aplicar(L.props, L.children.filter(c => N.EH_EFEITO(c.ClassName)), { editor: true });
+      const d = solV.userData.dir; if (d) { solV.position.set(d.x * 150, d.y * 150, d.z * 150); solV.target.position.set(0, 0, 0); solV.target.updateMatrixWorld(); }
+    } else { cena3.background = new THREE.Color(L.props.SkyColor || '#8ec5ff'); cena3.fog = new THREE.Fog(L.props.FogColor || '#c9dcf0', (L.props.FogEnd || 900) * 0.4, (L.props.FogEnd || 900) * 1.5); }
+  }
+  /* ===================== NPCs no editor =====================
+     Cada NPC vira uma caixa invisível (para clicar e mover) com o personagem dentro. */
+  let avatarEd;
+  const meuAvatar = () => (avatarEd !== undefined ? avatarEd : (avatarEd = (N.avatar && N.avatar.lerSalvo()) || null));
+  function escalaNpc(n) { const m = n.props.Aparencia === 'Monstro' && N.personagens ? N.personagens.MONSTROS[n.props.Monstro] : null; return Math.max(0.1, +n.props.Escala || 1) * (m && m.escala ? m.escala : 1); }
+  function criarNpcEd(n) {
+    if (!N.personagens) return null;
+    const vis = N.personagens.criar(THREE, n.props, { avatarJogador: meuAvatar() }), e = vis.escala;
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(2 * e, 5 * e, 1.4 * e), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.userData.instId = n.id; hit.userData.npcVis = vis;
+    const P = n.props.Position || [0, 0, 0], O = n.props.Orientation || [0, 0, 0];
+    hit.position.set(P[0], P[1] + 2.5 * e, P[2]); hit.rotation.set(0, (O[1] || 0) * Math.PI / 180, 0);
+    vis.grupo.position.y = -2.5 * e; hit.add(vis.grupo);
+    cena3.add(hit); malhas.set(n.id, hit); hit.updateMatrixWorld(true);
+    return hit;
+  }
+  function refazerNpcEd(n) {
+    const velho = malhas.get(n.id); if (velho) { cena3.remove(velho); velho.userData.npcVis && velho.userData.npcVis.dispose(); velho.geometry.dispose(); malhas.delete(n.id); }
+    if (emWorkspace(n.id)) criarNpcEd(n);
+    if (sel.includes(n.id) && !arrastandoGizmo) atualizarGizmo();
+  }
+  function tickNpcsEd(dt) { for (const m of malhas.values()) if (m.userData.npcVis) m.userData.npcVis.animar(dt, {}); }
   function atualizarMalha(n) {
     if (!cena3) return;
     if (N.EH_PARTE(n.ClassName)) { const m = malhas.get(n.id); if (m) { construtor.aplicar(m, n); anexos(n); } else if (emWorkspace(n.id)) criarMalha(n); }
-    else { const r = acharNo(n.id); if (r && r.pai && N.EH_PARTE(r.pai.ClassName)) anexos(r.pai); if (n.ClassName === 'Lighting') reconstruirCena(); }
+    else if (n.ClassName === 'NPC') refazerNpcEd(n);
+    else { const r = acharNo(n.id); if (r && r.pai && N.EH_PARTE(r.pai.ClassName)) anexos(r.pai); if (n.ClassName === 'Lighting' || N.EH_EFEITO(n.ClassName)) aplicarLuzEd(); }
     atualizarCaixaSel();
   }
   function anexos(parte) {
@@ -517,7 +626,7 @@
   function atualizarCaixaSel() {
     if (!caixaSel) return;
     const b = new THREE.Box3(); let ok = false;
-    for (const id of sel) { const r = acharNo(id); if (!r) continue; for (const p of partesDe(r.no)) { const m = malhas.get(p.id); if (m) { b.expandByObject(m); ok = true; } } }
+    for (const id of sel) { const r = acharNo(id); if (!r) continue; for (const p of partesDe(r.no)) { const m = malhas.get(p.id); if (m) { b.expandByObject(m); ok = true; } } N.percorrer(r.no, n => { const m = n.ClassName === 'NPC' && malhas.get(n.id); if (m) { b.expandByObject(m); ok = true; } }); }
     caixaSel.visible = ok; if (ok) caixaSel.box.copy(b.expandByScalar(0.05));
   }
   function atualizarGizmo() {
@@ -527,7 +636,8 @@
     if (!ehCena() || jogando || ferramenta === 'selecionar' || sel.length !== 1) return;
     const r = acharNo(sel[0]); if (!r) return;
     gizmo.setTranslationSnap(snap.mover > 0 ? snap.mover : null); gizmo.setRotationSnap(snap.girar > 0 ? snap.girar * Math.PI / 180 : null); gizmo.setScaleSnap(snap.escala > 0 ? snap.escala : null);
-    gizmo.setSpace(ferramenta === 'escala' ? 'local' : 'world');
+    gizmo.setSpace(ferramenta === 'escala' ? 'local' : 'world'); gizmo.showX = gizmo.showY = gizmo.showZ = true;
+    if (r.no.ClassName === 'NPC') { const m = malhas.get(r.no.id); if (!m) return; const girar = ferramenta === 'girar'; gizmo.setMode(girar ? 'rotate' : 'translate'); if (girar) { gizmo.showX = gizmo.showZ = false; } gizmo.attach(m); return; }
     if (N.EH_PARTE(r.no.ClassName)) { const m = malhas.get(r.no.id); if (!m) return; gizmo.setMode(ferramenta === 'escala' ? 'scale' : ferramenta === 'girar' ? 'rotate' : 'translate'); gizmo.attach(m); }
     else { const b = caixaDe([r.no]); if (!b || !emWorkspace(r.no.id)) return; pivo.position.set(...b.centro); pivo.rotation.set(0, 0, 0); pivo.scale.set(1, 1, 1); pivo.updateMatrixWorld(); gizmo.setMode(ferramenta === 'girar' ? 'rotate' : 'translate'); gizmo.attach(pivo); }
   }
@@ -542,6 +652,11 @@
       pivo.updateMatrixWorld(); const delta = pivo.matrixWorld.clone().multiply(inicioGizmo.pivoInv);
       const pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), eul = new THREE.Euler();
       for (const { p, m } of inicioGizmo.partes) { const nm = delta.clone().multiply(m); nm.decompose(pos, q, sc); eul.setFromQuaternion(q, 'YXZ'); p.props.Position = [r3(pos.x), r3(pos.y), r3(pos.z)]; p.props.Orientation = [r3(eul.x * grau), r3(eul.y * grau), r3(eul.z * grau)]; construtor.aplicar(malhas.get(p.id), p); }
+    } else if (r.no.ClassName === 'NPC' && gizmo.object.userData.npcVis) {
+      const m = gizmo.object, p = r.no.props, e = m.userData.npcVis.escala;
+      m.rotation.set(0, m.rotation.y, 0);
+      p.Position = [r3(m.position.x), r3(m.position.y - 2.5 * e), r3(m.position.z)];
+      p.Orientation = [0, r3(m.rotation.y * grau), 0];
     } else {
       const m = gizmo.object, p = r.no.props;
       p.Position = [r3(m.position.x), r3(m.position.y), r3(m.position.z)];
@@ -571,8 +686,81 @@
   }
 
   /* ===================== Explorer ===================== */
+  /* ===================== Explorer ao vivo (durante o teste) =====================
+     Enquanto o jogo roda, o Explorer mostra o que existe no jogo de verdade: o que nasce (verde),
+     o personagem, as Guis copiadas... Clicar mostra as propriedades ao vivo; mudar aqui muda no jogo
+     (e some quando o jogo parar, igual em estúdios populares). */
+  const vivo = { arvore: null, ids: null, novos: new Map(), exp: new Set(), selId: null, props: null, timer: null };
+  const vivoAtivo = () => !!(jogando && ehCena() && vivo.arvore);
+  function pedirVivo() {
+    if (!jogando || !jogoPronto || !ehCena()) return;
+    try { jogando.contentWindow.postMessage({ tipo: 'arvore' }, '*'); if (vivo.selId) jogando.contentWindow.postMessage({ tipo: 'props', id: vivo.selId }, '*'); } catch (e) { }
+  }
+  function receberArvore(arv) {
+    const ids = new Set(), agora = Date.now();
+    const andar = l => { for (const n of l) { ids.add(n.i); if (vivo.ids && !vivo.ids.has(n.i)) vivo.novos.set(n.i, agora); andar(n.f); } };
+    andar(arv);
+    if (!vivo.ids) for (const n of arv) if (n.c === 'Workspace' || n.c === 'Players') vivo.exp.add(n.i);
+    for (const [id, t] of vivo.novos) if (agora - t > 3000 || !ids.has(id)) vivo.novos.delete(id);
+    if (vivo.selId && !ids.has(vivo.selId)) { vivo.selId = null; vivo.props = null; renderProps(); }
+    vivo.ids = ids; vivo.arvore = arv; renderArvore();
+  }
+  function limparVivo() { vivo.arvore = null; vivo.ids = null; vivo.novos.clear(); vivo.exp.clear(); vivo.selId = null; vivo.props = null; }
+  function renderArvoreVivo() {
+    const a = $('#arvore'), f = filtro.toLowerCase();
+    const casa = n => !f || n.n.toLowerCase().includes(f) || n.c.toLowerCase().includes(f) || n.f.some(casa);
+    const linha = (n, nivel) => {
+      if (!casa(n)) return '';
+      const def = N.CLASSES[n.c] || {}, tem = n.f.length > 0, aberto = vivo.exp.has(n.i) || (f && tem);
+      let h = `<div class="no vivo ${vivo.selId === n.i ? 'sel' : ''} ${vivo.novos.has(n.i) ? 'novo' : ''}" data-vivo="${n.i}" style="padding-left:${4 + nivel * 14}px"><span class="seta">${tem ? (aberto ? '▼' : '▶') : ''}</span><span class="ico">${def.icone || (n.c === 'Model' ? '🧩' : '❔')}</span><span class="nm">${esc(n.n)}</span>${n.n !== n.c ? `<span class="cl">${esc(n.c)}</span>` : ''}</div>`;
+      if (aberto) for (const c of n.f) h += linha(c, nivel + 1);
+      return h;
+    };
+    const rolagem = a.scrollTop;
+    a.innerHTML = `<div class="vivo-cab">🔴 Ao vivo: o que existe no jogo agora</div>` + vivo.arvore.map(n => linha(n, 0)).join('');
+    a.scrollTop = rolagem;
+  }
+  function renderPropsVivo() {
+    const el = $('#props');
+    if (!vivo.selId || !vivo.props) { el.innerHTML = `<div class="p-vazio">🔴 Jogo rodando. Clique em algo no Explorer ao vivo para ver as propriedades de agora.<br><br>Mudanças feitas aqui valem só até o jogo parar.</div>`; return; }
+    if (el.contains(document.activeElement) && document.activeElement.matches('input,select')) return; // não atrapalha quem está digitando
+    const d = vivo.props, def = N.CLASSES[d.classe] || {};
+    let h = `<div class="p-desc"><b>${def.icone || ''} ${esc(d.classe)}</b> · 🔴 ao vivo (some quando o jogo parar)</div><div class="p-sec">Dados</div>`;
+    h += `<div class="p-lin"><label>Nome</label><div><input type="text" data-vivo-k="Name" value="${esc(d.nome)}"></div></div><div class="p-sec">Propriedades</div>`;
+    for (const k of Object.keys(d.props).sort((a, b) => (ORDEM.indexOf(a) + 1 || 99) - (ORDEM.indexOf(b) + 1 || 99))) {
+      const v = d.props[k], t = N.tipoProp(k, v), rot = NOMES_PT[k] || k; let c;
+      if (t.t === 'bool') c = `<input type="checkbox" data-vivo-k="${k}" ${v ? 'checked' : ''}>`;
+      else if (t.t === 'num') c = `<input type="number" step="any" data-vivo-k="${k}" value="${r3(v)}">`;
+      else if (Array.isArray(v)) c = v.map((x, i) => `<input type="number" step="any" data-vivo-k="${k}" data-i="${i}" value="${r3(x)}">`).join('');
+      else if (t.t === 'cor') c = `<input type="color" data-vivo-k="${k}" value="${v}">`;
+      else if (t.t === 'enum') c = `<select data-vivo-k="${k}">${t.lista.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      else if (k === 'Source') c = `<span style="color:var(--fraco2);font-size:11.5px">(código)</span>`;
+      else c = `<input type="text" data-vivo-k="${k}" value="${esc(v)}">`;
+      h += `<div class="p-lin"><label title="${esc(k)}">${esc(rot)}</label><div>${c}</div></div>`;
+    }
+    el.innerHTML = h;
+  }
+  function mudarVivo(inp) {
+    if (!vivo.props || !jogando) return;
+    const k = inp.dataset.vivoK; let v;
+    if (inp.type === 'checkbox') v = inp.checked;
+    else if (inp.dataset.i !== undefined) { v = [...vivo.props.props[k]]; v[+inp.dataset.i] = +inp.value || 0; }
+    else v = inp.type === 'number' ? +inp.value || 0 : inp.value;
+    if (k !== 'Name') vivo.props.props[k] = v; else vivo.props.nome = v;
+    jogando.contentWindow.postMessage({ tipo: 'definir', id: vivo.selId, k, v }, '*');
+  }
+  $('#props').addEventListener('change', e => { const inp = e.target.closest('[data-vivo-k]'); if (inp) { mudarVivo(inp); inp.blur(); } }, true);
+  for (const tipo of ['click', 'dblclick', 'contextmenu', 'dragstart', 'pointerdown']) $('#arvore').addEventListener(tipo, e => {
+    if (!vivoAtivo()) return;
+    e.stopImmediatePropagation(); if (tipo !== 'click' && tipo !== 'pointerdown') e.preventDefault();
+    if (tipo !== 'click') return;
+    const row = e.target.closest('.no.vivo'); if (!row) return; const id = row.dataset.vivo;
+    if (e.target.classList.contains('seta')) { vivo.exp.has(id) ? vivo.exp.delete(id) : vivo.exp.add(id); renderArvore(); return; }
+    vivo.selId = id; vivo.props = null; renderArvore(); renderPropsVivo(); pedirVivo();
+  }, true);
   function renderArvore() {
     const a = $('#arvore'); if (!proj) { a.innerHTML = ''; return; }
+    if (vivoAtivo()) return renderArvoreVivo();
     if (!ehCena()) return renderArvoreArquivos();
     const f = filtro.toLowerCase();
     const casa = n => !f || n.Name.toLowerCase().includes(f) || n.ClassName.toLowerCase().includes(f) || n.children.some(casa);
@@ -653,6 +841,12 @@
       ui('ScreenGui', 'Tela (ScreenGui)', 'interface gui hud'), ui('Frame', 'Caixa (Frame)', 'quadro painel interface gui'), ui('TextLabel', 'Texto (TextLabel)', 'rotulo label interface gui'), ui('TextButton', 'Botão (TextButton)', 'button interface gui'),
       ui('ImageLabel', 'Imagem (ImageLabel)', 'foto figura picture interface gui'), ui('VideoFrame', 'Vídeo (VideoFrame)', 'video filme clipe mp4 interface gui'), ui('ViewportFrame', 'Visão 3D (ViewportFrame)', 'viewport modelo 3d preview interface gui'),
       it('BillboardGui', 'Interface flutuante (BillboardGui)', 'billboard gui placa 3d acima'), it('SurfaceGui', 'Interface na superfície (SurfaceGui)', 'surface gui tela tv parede placa'), '-',
+      { i: '🧍', t: 'NPC humano', busca: 'NPC bot personagem humano pessoa', f: () => inserirObjeto('NPC', null, { Aparencia: 'Personalizado' }) },
+      { i: '🧟', t: 'Monstro (NPC)', busca: 'NPC monstro inimigo zumbi esqueleto robo demonio golem fantasma alien aranha slime', f: () => inserirObjeto('NPC', null, { Aparencia: 'Monstro', Comportamento: 'Atacar jogador' }) },
+      { i: '📦', t: 'NPC de modelo 3D (FBX)', busca: 'NPC fbx glb modelo 3d importar', f: () => inserirObjeto('NPC', null, { Aparencia: 'Modelo 3D (FBX)' }) },
+      it('StarterCharacter', 'Personagem do jogador (StarterCharacter)', 'startercharacter personagem jogador avatar customizar skin'), '-',
+      it('ColorCorrectionEffect', 'Correção de cor (ColorCorrection)', 'cor brilho contraste saturacao efeito lighting'), it('BlurEffect', 'Desfoque (Blur)', 'blur borrado efeito lighting'), it('BloomEffect', 'Brilho (Bloom)', 'bloom brilho neon efeito lighting'),
+      it('VignetteEffect', 'Vinheta (bordas escuras)', 'vinheta vignette efeito lighting'), it('PixelateEffect', 'Pixelado (retrô)', 'pixel retro antigo efeito lighting'), '-',
       it('IntValue', 'IntValue (número inteiro)', 'valor numero'), it('NumberValue', 'NumberValue (número)', 'valor numero'), it('StringValue', 'StringValue (texto)', 'valor texto'), it('BoolValue', 'BoolValue (sim/não)', 'valor booleano'), it('RemoteEvent', 'RemoteEvent (multijogador)', 'rede evento remoto'),
     ];
   }
@@ -675,18 +869,21 @@
   /* ===================== Inserir / editar objetos ===================== */
   function paiPadrao(classe) {
     const r = noSel();
-    if (r && N.PODE_TER_FILHOS(r.no.ClassName) && !N.EH_PARTE(classe)) return r.no;
+    if (classe === 'NPC') return r && (r.no.ClassName === 'Model' || r.no.ClassName === 'Folder') && emWorkspace(r.no.id) ? r.no : servico('Workspace');
+    if (r && N.PODE_TER_FILHOS(r.no.ClassName) && !N.EH_PARTE(classe) && classe !== 'StarterCharacter' && !N.EH_EFEITO(classe)) return r.no;
     if (N.EH_PARTE(classe) || classe === 'Model' || classe === 'Folder') return servico('Workspace');
     if (classe === 'Script') return servico('ServerScriptService');
     if (N.EH_GUI3D(classe)) return r && N.EH_PARTE(r.no.ClassName) ? r.no : servico('Workspace');
     if (N.EH_UI(classe) || classe === 'ScreenGui') return servico('StarterGui');
     if (classe === 'Sound') return servico('SoundService');
+    if (classe === 'StarterCharacter') return servico('Players');
+    if (N.EH_EFEITO(classe)) return servico('Lighting');
     return servico('Workspace');
   }
   function adicionar(no, pai, selecionar = true) {
     pai = pai || servico('Workspace'); pai.children.push(no); expandidos.add(pai.id);
     if (selecionar) sel = [no.id];
-    registrar(); if (N.EH_PARTE(no.ClassName) || partesDe(no).length) reconstruirCena(); else if (N.EH_PARTE(pai.ClassName)) anexos(pai);
+    registrar(); if (N.EH_PARTE(no.ClassName) || partesDe(no).length || temNpc(no)) reconstruirCena(); else if (N.EH_PARTE(pai.ClassName)) anexos(pai); else if (N.EH_EFEITO(no.ClassName)) aplicarLuzEd();
     aoSelecionar(true); return no;
   }
   function inserirParte(forma) {
@@ -698,13 +895,15 @@
     const cor = $('#f-cor') ? $('#f-cor').value : '#a3a2a5';
     return adicionar(N.criar('Part', { Position: pos, Size: tam, Shape: forma, Color: cor === '#a3a2a5' ? '#a3a2a5' : cor, Material: $('#f-mat') ? $('#f-mat').value : 'Plastic' }, forma === 'Block' ? 'Part' : forma === 'Ball' ? 'Bola' : forma === 'Cylinder' ? 'Cilindro' : 'Rampa'), servico('Workspace'));
   }
-  function inserirObjeto(classe, paiId) {
+  function inserirObjeto(classe, paiId, extra) {
     if (!ehCena()) return;
     const pai = paiId ? acharNo(paiId).no : paiPadrao(classe);
     if (['PointLight', 'BillboardText', 'ClickDetector', 'BillboardGui', 'SurfaceGui'].includes(classe) && !N.EH_PARTE(pai.ClassName)) toast('Dica: coloque esse objeto dentro de uma parte (Part)');
     if (N.EH_UI(classe)) return inserirUI(classe);
-    const no = N.criar(classe, {}, classe);
+    const no = N.criar(classe, extra || {}, classe);
     if (classe === 'Model') { no.Name = 'Modelo'; }
+    if (classe === 'NPC') { const p = pontoDeInsercao(); no.props.Position = [r3(p[0]), r3(p[1]), r3(p[2])]; no.Name = no.props.Aparencia === 'Monstro' ? no.props.Monstro : no.props.Aparencia === 'Modelo 3D (FBX)' ? 'NPC 3D' : 'NPC'; }
+    if (classe === 'StarterCharacter') { const ja = servico('Players').children.find(c => c.ClassName === 'StarterCharacter'); if (ja) { sel = [ja.id]; aoSelecionar(); return toast('Já existe um StarterCharacter em Players'); } }
     return adicionar(no, pai);
   }
   const SCRIPT_LUA = `-- Script em Lua. Ele roda quando o jogo começa.\n-- Dica: script.Parent é o objeto onde este script está.\n\nprint("Olá do script " .. script.Name)\n`;
@@ -759,17 +958,19 @@
   }
 
   /* ===================== Propriedades ===================== */
-  const ORDEM = ['Text', 'Source', 'Language', 'Enabled', 'Position', 'Size', 'Orientation', 'AnchorPoint', 'Shape', 'Color', 'Material', 'Transparency', 'Reflectance', 'Anchored', 'CanCollide', 'CanTouch', 'CastShadow', 'BackgroundColor3', 'BackgroundTransparency', 'TextColor3', 'TextSize', 'TextTransparency', 'Font', 'TextXAlignment', 'CornerRadius', 'Visible', 'ZIndex', 'Image', 'SoundId', 'Volume', 'Looped', 'Playing', 'PlaybackSpeed', 'Brightness', 'Range', 'StudsOffset', 'Value', 'MaxActivationDistance'];
-  const NOMES_PT = { Multiplayer: 'Multijogador', MaxPlayers: 'Máx. jogadores', Position: 'Posição', Size: 'Tamanho', Orientation: 'Rotação', Color: 'Cor', Material: 'Material', Transparency: 'Transparência', Reflectance: 'Reflexo', Anchored: 'Ancorado', CanCollide: 'Colide', CanTouch: 'Detecta toque', Shape: 'Forma', CastShadow: 'Faz sombra', Language: 'Linguagem', Source: 'Código', Enabled: 'Ativo', Text: 'Texto', TextColor3: 'Cor do texto', TextSize: 'Tamanho do texto', BackgroundColor3: 'Cor de fundo', BackgroundTransparency: 'Transp. do fundo', Visible: 'Visível', AnchorPoint: 'Ponto de âncora', CornerRadius: 'Arredondar', SoundId: 'Som', Volume: 'Volume', Looped: 'Repetir', Playing: 'Tocando', Gravity: 'Gravidade', ClockTime: 'Hora do dia', SkyColor: 'Cor do céu', FogEnd: 'Neblina (distância)', FogColor: 'Cor da neblina', Ambient: 'Luz ambiente', Brightness: 'Brilho', Range: 'Alcance', StudsOffset: 'Deslocamento', Value: 'Valor', RespawnTime: 'Tempo p/ renascer', CharacterWalkSpeed: 'Velocidade', CharacterJumpPower: 'Força do pulo', TextTransparency: 'Transp. do texto', Font: 'Fonte', TextXAlignment: 'Alinhamento', ZIndex: 'Camada', Image: 'Imagem (URL)', ImageId: 'Imagem', PlaybackSpeed: 'Velocidade', GlobalShadows: 'Sombras', FallenPartsDestroyHeight: 'Altura de queda', MaxActivationDistance: 'Distância máx.', ResetOnSpawn: 'Reinicia ao renascer', Volume2: '' };
+  const ORDEM = ['Text', 'Source', 'Language', 'Enabled', 'Position', 'Size', 'Orientation', 'AnchorPoint', 'Shape', 'Color', 'Material', 'Transparency', 'Reflectance', 'Anchored', 'CanCollide', 'CanTouch', 'CastShadow', 'BackgroundColor3', 'BackgroundTransparency', 'TextColor3', 'TextSize', 'TextTransparency', 'Font', 'TextXAlignment', 'CornerRadius', 'Visible', 'ZIndex', 'Image', 'SoundId', 'Volume', 'Looped', 'Playing', 'PlaybackSpeed', 'Brightness', 'Range', 'StudsOffset', 'Value', 'MaxActivationDistance', 'Estilo', 'ClockTime', 'Aparencia', 'Monstro', 'Avatar', 'ModeloFBX', 'Escala', 'Comportamento', 'Velocidade', 'Vida', 'Dano', 'Visao', 'Fala', 'Renascer'];
+  const NOMES_PT = { Multiplayer: 'Multijogador', MaxPlayers: 'Máx. jogadores', Position: 'Posição', Size: 'Tamanho', Orientation: 'Rotação', Color: 'Cor', Material: 'Material', Transparency: 'Transparência', Reflectance: 'Reflexo', Anchored: 'Ancorado', CanCollide: 'Colide', CanTouch: 'Detecta toque', Shape: 'Forma', CastShadow: 'Faz sombra', Language: 'Linguagem', Source: 'Código', Enabled: 'Ativo', Text: 'Texto', TextColor3: 'Cor do texto', TextSize: 'Tamanho do texto', BackgroundColor3: 'Cor de fundo', BackgroundTransparency: 'Transp. do fundo', Visible: 'Visível', AnchorPoint: 'Ponto de âncora', CornerRadius: 'Arredondar', SoundId: 'Som', Volume: 'Volume', Looped: 'Repetir', Playing: 'Tocando', Gravity: 'Gravidade', ClockTime: 'Hora do dia', SkyColor: 'Cor do céu', FogEnd: 'Neblina (distância)', FogColor: 'Cor da neblina', Ambient: 'Luz ambiente', Brightness: 'Brilho', Range: 'Alcance', StudsOffset: 'Deslocamento', Value: 'Valor', RespawnTime: 'Tempo p/ renascer', CharacterWalkSpeed: 'Velocidade', CharacterJumpPower: 'Força do pulo', TextTransparency: 'Transp. do texto', Font: 'Fonte', TextXAlignment: 'Alinhamento', ZIndex: 'Camada', Image: 'Imagem (URL)', ImageId: 'Imagem', PlaybackSpeed: 'Velocidade', GlobalShadows: 'Sombras', FallenPartsDestroyHeight: 'Altura de queda', MaxActivationDistance: 'Distância máx.', ResetOnSpawn: 'Reinicia ao renascer', Aparencia: 'Aparência', Monstro: 'Monstro', Avatar: 'Personagem', ModeloFBX: 'Modelo 3D', Escala: 'Escala', Comportamento: 'Comportamento', Vida: 'Vida', Dano: 'Dano', Visao: 'Visão', Fala: 'Fala', Renascer: 'Renasce', Estilo: 'Estilo de luz', ExposureCompensation: 'Exposição', FogStart: 'Neblina começa', FogEnd: 'Neblina termina', FogColor: 'Cor da neblina', SkyColor: 'Cor do céu', ClockTime: 'Hora do dia', Ambient: 'Luz ambiente', Contrast: 'Contraste', Saturation: 'Saturação', TintColor: 'Tom (cor)', Intensity: 'Intensidade', Threshold: 'Limite', PixelSize: 'Tamanho do pixel', Volume2: '' };
   function renderProps() {
     const el = $('#props'); if (!proj) { el.innerHTML = ''; return; }
+    if (vivoAtivo()) return renderPropsVivo();
     if (!ehCena()) return renderPropsArquivo();
     if (!sel.length) { el.innerHTML = `<div class="p-vazio">Selecione um objeto na cena ou no Explorer para ver as propriedades.<br><br><b>Dica:</b> ${TOQUE ? 'segure o dedo' : 'clique com o botão direito'} no Explorer para inserir objetos.</div>`; return; }
     if (sel.length > 1) { el.innerHTML = `<div class="p-vazio">${sel.length} objetos selecionados.<br>Use a faixa “Início” para mudar cor e material de todos.</div>`; return; }
     const r = acharNo(sel[0]); if (!r) { el.innerHTML = ''; return; }
     const n = r.no, def = N.CLASSES[n.ClassName] || {};
     if (def.servico) for (const [k, v] of Object.entries(def.props || {})) if (!(k in n.props)) n.props[k] = N.copia(v); // projetos antigos ganham as propriedades novas (ex.: Multiplayer)
-    const chaves = Object.keys(n.props).sort((a, b) => (ORDEM.indexOf(a) + 1 || 99) - (ORDEM.indexOf(b) + 1 || 99));
+    const ocultas = (n.ClassName === 'NPC' || n.ClassName === 'StarterCharacter') ? { Monstro: n.props.Aparencia !== 'Monstro', Avatar: n.props.Aparencia !== 'Personalizado', ModeloFBX: n.props.Aparencia !== 'Modelo 3D (FBX)' } : {};
+    const chaves = Object.keys(n.props).filter(k => !ocultas[k]).sort((a, b) => (ORDEM.indexOf(a) + 1 || 99) - (ORDEM.indexOf(b) + 1 || 99));
     let h = `<div class="p-desc"><b>${def.icone || ''} ${esc(n.ClassName)}</b>${def.desc ? ' · ' + esc(def.desc) : ''}</div><div class="p-sec">Dados</div>`;
     h += `<div class="p-lin"><label>Nome</label><div><input type="text" data-nome value="${esc(n.Name)}" ${def.servico ? 'disabled' : ''}></div></div>`;
     h += `<div class="p-lin"><label>Caminho</label><div style="color:var(--fraco2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis">${esc(N.caminhoDe(proj.cena, n.id) || '')}</div></div>`;
@@ -791,7 +992,8 @@
     else if (t.t === 'enum') c = `<select data-p="${k}">${t.lista.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
     else if (t.t === 'codigo') c = `<button class="p-btn" data-abrir-script="${n.id}">📝 Abrir script (${(v || '').split('\n').length} linhas)</button>`;
     else if (t.t === 'som') c = `<select data-p="${k}" data-som>${N.SONS_PRONTOS.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}<option value="__url" ${N.SONS_PRONTOS.includes(v) ? '' : 'selected'}>URL…</option></select>${N.SONS_PRONTOS.includes(v) ? '' : `<input type="text" data-p="${k}" value="${esc(v)}">`}`;
-    else if (t.t === 'midia') { const arq = /^data:/.test(v || ''); c = `<input type="text" data-p="${k}" value="${arq ? '' : esc(v)}" placeholder="${arq ? '📎 arquivo do aparelho (' + Math.round(v.length * 0.75 / 1024) + ' KB)' : 'URL ou 📁'}"><button class="p-btn" style="flex:0 0 auto;width:auto;padding:0 8px" data-midia="${k}" title="Escolher ${t.video ? 'vídeo' : 'imagem'} do aparelho">📁</button>`; }
+    else if (t.t === 'avatar') c = `<button class="p-btn" data-avatar="${k}">🎨 ${v ? 'Mudar personagem' : 'Criar personagem'}</button>`;
+    else if (t.t === 'midia') { const arq = /^data:/.test(v || ''); c = `<input type="text" data-p="${k}" value="${arq ? '' : esc(v)}" placeholder="${arq ? '📎 arquivo do aparelho (' + Math.round(v.length * 0.75 / 1024) + ' KB)' : 'URL ou 📁'}"><button class="p-btn" style="flex:0 0 auto;width:auto;padding:0 8px" data-midia="${k}" title="Escolher ${t.modelo ? 'modelo 3D (.fbx, .glb, .obj)' : t.video ? 'vídeo' : 'imagem'} do aparelho">📁</button>`; }
     else c = `<input type="text" data-p="${k}" value="${esc(v)}">`;
     return `<div class="p-lin">${lbl}<div>${c}</div></div>`;
   }
@@ -807,7 +1009,6 @@
     if (k === 'Orientation' || k === 'Position' || k === 'Size') v = v.map(x => r3(x));
     if (k === 'Language' && editores.has('s:' + n.id)) editores.get('s:' + n.id).setOption('mode', v === 'Lua' ? 'lua' : 'javascript');
     n.props[k] = v; atualizarMalha(n); agendarUI();
-    if (k === 'SkyColor' || k === 'FogEnd' || k === 'FogColor') reconstruirCena();
     atualizarGizmoPos();
   }
   function atualizarGizmoPos() { if (gizmo && gizmo.object === pivo) { const r = noSel(); const b = r && caixaDe([r.no]); if (b) pivo.position.set(...b.centro); } }
@@ -828,10 +1029,30 @@
   $('#props').addEventListener('click', e => {
     const b = e.target.closest('[data-abrir-script]'); if (b) abrirScript(b.dataset.abrirScript);
     const m = e.target.closest('[data-midia]'); if (m) escolherMidia(m.dataset.midia);
+    const av = e.target.closest('[data-avatar]'); if (av) editarAvatarNo();
   });
   // imagem: diminui para no máximo 1024 px (WebP). vídeo: mesmas regras dos planos dos projetos de arquivos
+  function editarAvatarNo() {
+    const r = noSel(); if (!r || !window.ASPersonagem) return; const n = r.no;
+    let atual = null; try { atual = n.props.Avatar ? JSON.parse(n.props.Avatar) : null; } catch (e) { }
+    window.ASPersonagem.abrir({ avatar: atual || meuAvatar(), titulo: n.ClassName === 'StarterCharacter' ? 'Personagem dos jogadores' : 'Personagem de ' + n.Name, aoUsar(av) { delete av.custom; aplicarProp(n, 'Avatar', JSON.stringify(av)); registrar(); renderProps(); toast('🎨 Personagem atualizado'); } });
+  }
+  function escolherModelo3D(k, r) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.fbx,.glb,.gltf,.obj';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      if (f.size > 15 * 1024 * 1024) return toast('📦 Modelo grande demais (máx. 15 MB)', 5000);
+      const ext = (f.name.split('.').pop() || '').toLowerCase(), mime = ext === 'glb' ? 'model/gltf-binary' : ext === 'gltf' ? 'model/gltf+json' : ext === 'obj' ? 'model/obj' : 'model/fbx';
+      const fr = new FileReader();
+      fr.onload = () => { const url = 'data:' + mime + ';base64,' + String(fr.result).split(',')[1]; aplicarProp(r.no, k, url); registrar(); renderProps(); toast('📦 Modelo 3D colocado'); };
+      fr.onerror = () => toast('📦 Não deu para ler o arquivo');
+      fr.readAsDataURL(f);
+    };
+    inp.click();
+  }
   function escolherMidia(k) {
     const r = noSel(); if (!r) return; const video = k === 'Video';
+    if (k === 'ModeloFBX') return escolherModelo3D(k, r);
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = video ? 'video/*' : 'image/*';
     inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
@@ -955,15 +1176,15 @@
         if (i === 0) jogando = f; else testeExtras.push(f);
       }
     } else { const f = novoQuadroJogo(base); vista.appendChild(f); jogando = f; }
-    jogoPronto = false;
+    jogoPronto = false; limparVivo(); clearInterval(vivo.timer); vivo.timer = setInterval(pedirVivo, 700);
     $('#faixa-jogo').classList.add('on'); gizmo && gizmo.detach(); mostrarVista();
     saida('info', { normal: '▶ Jogo iniciado', aqui: '📍 Jogo iniciado a partir da câmera', servidor: '⚙️ Servidor rodando sem jogador', multijogador: `👥 Teste com ${n} jogadores: o Jogador 1 é o anfitrião (servidor)` }[modo] || '▶ Jogo iniciado');
     marcarBarra();
     const alvo = jogando; setTimeout(() => alvo && alvo.focus(), 400);
   }
   function pararJogo() {
-    if (!jogando) return; jogando.remove(); jogando = null; testeExtras = []; testeAtual = null; $('#vista-jogo').innerHTML = ''; $('#vista-jogo').classList.remove('multi', 'n2', 'n3', 'n4');
-    $('#faixa-jogo').classList.remove('on'); mostrarVista(); atualizarGizmo(); saida('info', '■ Jogo parado'); marcarBarra();
+    if (!jogando) return; clearInterval(vivo.timer); limparVivo(); jogando.remove(); jogando = null; testeExtras = []; testeAtual = null; $('#vista-jogo').innerHTML = ''; $('#vista-jogo').classList.remove('multi', 'n2', 'n3', 'n4');
+    $('#faixa-jogo').classList.remove('on'); mostrarVista(); atualizarGizmo(); saida('info', '■ Jogo parado'); marcarBarra(); renderArvore(); renderProps();
   }
   $('#btn-parar-jogo').addEventListener('click', pararJogo);
   window.addEventListener('message', e => {
@@ -978,6 +1199,8 @@
       if (d.tipo === 'captura' && esperaCaptura) { esperaCaptura(d.imagem); esperaCaptura = null; }
       if (d.tipo === 'pronto') jogoPronto = true;
       if (d.tipo === 'estado' && esperaEstado) { esperaEstado(d.estado); esperaEstado = null; }
+      if (d.tipo === 'arvore' && Array.isArray(d.arvore)) receberArvore(d.arvore);
+      if (d.tipo === 'props' && d.dados && d.dados.id === vivo.selId) { vivo.props = d.dados; renderPropsVivo(); }
     }
     if (d.fonte === 'as-preview' && d.tipo === 'log') saida(d.nivel === 'log' ? '' : d.nivel, d.texto, 'Prévia');
   });
@@ -1895,7 +2118,10 @@ MÉTODOS: FindFirstChild(nome), WaitForChild(nome), GetChildren(), GetDescendant
 EVENTOS (:Connect(função)): part.Touched / TouchEnded (recebe a parte que tocou; hit.Parent é o personagem), ClickDetector.MouseClick (jogador), TextButton.MouseButton1Click, Players.PlayerAdded (jogador), player.CharacterAdded, Humanoid.Died, valor.Changed, RunService.Heartbeat (dt), UserInputService.InputBegan (input.KeyCode.Name).
 PERSONAGEM: player.Character contém HumanoidRootPart, Head, Torso, braços, pernas e Humanoid (Health, MaxHealth, WalkSpeed, JumpPower). player.RespawnLocation = parte (checkpoint). Placar: crie uma Folder "leaderstats" dentro do jogador com IntValue dentro.
 MULTIJOGADOR: ligue Players.Multiplayer (botão 👥 Multijogador na faixa Início) e escolha Players.MaxPlayers. Quem abrir o jogo entra num servidor com outras pessoas e vê os outros jogadores andando, com nome, placar (leaderstats) e chat (Enter). Cada jogador roda o mundo no próprio aparelho; o que precisa ser igual para todos você manda com RemoteEvent (coloque em ReplicatedStorage): remote:FireServer(...) chega em remote.OnServerEvent (jogador, ...) no anfitrião; remote:FireAllClients(...) chega em remote.OnClientEvent (...) em todos; remote:FireClient(jogador, ...) só nele. Os argumentos podem ser números, textos, true/false, Vector3, Color3, jogadores e partes. Players:GetPlayers() lista todos, Players.PlayerAdded/PlayerRemoving avisam quem entra e sai, player.Chatted recebe as mensagens do chat e RunService:IsServer() é true só no anfitrião. Para testar no Studio, use Testar → 2, 3 ou 4 jogadores: abre todos lado a lado na mesma sala (o Jogador 1 é o anfitrião).
-TESTAR: Jogar (F5); Jogar aqui (nasce onde a câmera do editor olha); Rodar servidor (scripts sem jogador, câmera livre); 2 a 4 jogadores (multijogador lado a lado).
+TESTAR: Jogar (F5); Jogar aqui (nasce onde a câmera do editor olha); Rodar servidor (scripts sem jogador, câmera livre); 2 a 4 jogadores (multijogador lado a lado). Durante o teste o Explorer fica AO VIVO: mostra tudo que existe no jogo (o que nasce pisca em verde); clique para ver e mudar propriedades na hora (some quando o jogo parar).
+PERSONAGENS: NPC (no Workspace) tem Aparencia (Personalizado, Monstro, Modelo 3D (FBX), Avatar do jogador), Monstro (Zumbi, Esqueleto, Robô, Demônio, Golem, Fantasma, Alien, Aranha gigante, Slime), Avatar (criador de personagem), ModeloFBX (.fbx, .glb ou .obj), Escala, Comportamento (Parado, Andar por aí, Seguir jogador, Atacar jogador, Fugir do jogador), Velocidade, Vida, Dano, Visao, Fala, Renascer. Cada NPC ganha um Humanoid (npc.Humanoid.Health, npc.Humanoid.Died, npc.Humanoid:MoveTo(Vector3), MoveToFinished) e um HumanoidRootPart. StarterCharacter (dentro de Players) troca o personagem de todos os jogadores.
+LIGHTING: Estilo (Padrão, Realista, Futurista, Jogo antigo, Desenho, Terror, Pôr do sol, Noite de neon), ClockTime, Brightness, ExposureCompensation, Ambient, SkyColor, FogColor, FogStart, FogEnd, GlobalShadows. Efeitos dentro de Lighting: ColorCorrectionEffect (Brightness, Contrast, Saturation, TintColor), BlurEffect (Size), BloomEffect (Intensity, Size, Threshold), VignetteEffect (Intensity, Color), PixelateEffect (PixelSize).
+INTERFACE NO EDITOR: clique numa Gui na tela para selecionar, arraste para mover e use as alças para mudar o tamanho (Shift trava na horizontal ou vertical).
 SONS PRONTOS (Sound.SoundId): coin, jump, explosion, hit, win, lose, click, powerup, laser, music, ou uma URL de áudio.
 Em JavaScript use "await wait(1)" e "obj.Touched.Connect(hit => {...})".
 
