@@ -1323,7 +1323,7 @@ function origemFora(m) { if (!m || !m.origem) return false; var x = moderacaoDe(
    Nenhum plano pula a verificação de imagens. O dono tem tudo, sem limites.
    Cada conta mostra até 2 selos no nome e no perfil (escolhe em ⭐ Planos).
    ========================================================================= */
-TABELAS.Carteira = ['id', 'saldo', 'minutos', 'planos', 'selos', 'seloProprio', 'seloPendente', 'seloEstado', 'videos', 'atualizadoEm'];
+TABELAS.Carteira = ['id', 'saldo', 'minutos', 'planos', 'selos', 'seloProprio', 'seloPendente', 'seloEstado', 'videos', 'atualizadoEm', 'testes'];
 TABELAS.Extrato = ['id', 'quando', 'tipo', 'valor', 'saldo', 'texto', 'por'];
 TABELAS.TempoJogo = ['chave', 'minutos', 'dia'];
 var PLANOS = {
@@ -1356,7 +1356,7 @@ function mesBR(t) { return diaBR(t).slice(0, 7); }
 function linhaCarteira(contaId) { return achar('Carteira', 'id', cid(contaId)); }
 function garantirCarteira(conta) {
   var l = linhaCarteira(conta.id); if (l) return l;
-  inserir('Carteira', { id: cid(conta.id), saldo: 0, minutos: 0, planos: '{}', selos: '', seloProprio: '', seloPendente: '', seloEstado: '', videos: '', atualizadoEm: Date.now() });
+  inserir('Carteira', { id: cid(conta.id), saldo: 0, minutos: 0, planos: '{}', selos: '', seloProprio: '', seloPendente: '', seloEstado: '', videos: '', atualizadoEm: Date.now(), testes: '' });
   return linhaCarteira(conta.id);
 }
 function registrarExtrato(conta, tipo, valor, saldo, texto, por) {
@@ -1367,7 +1367,7 @@ function planosAtivos(conta, l) {
   var out = {}, agora = Date.now();
   if (ehCriador(conta)) { Object.keys(PLANOS).forEach(function (p) { out[p] = { ate: -1, renovar: '', dono: true }; }); return out; }
   var linha = l === undefined ? linhaCarteira(conta.id) : l, m = linha ? jsonOu(linha.planos, {}) : {};
-  Object.keys(m).forEach(function (p) { var x = m[p]; if (PLANOS[p] && x && (Number(x.ate) === -1 || Number(x.ate) > agora)) out[p] = { ate: Number(x.ate), renovar: String(x.renovar || ''), dado: !!x.dado }; });
+  Object.keys(m).forEach(function (p) { var x = m[p]; if (PLANOS[p] && x && (Number(x.ate) === -1 || Number(x.ate) > agora)) out[p] = { ate: Number(x.ate), renovar: String(x.renovar || ''), dado: !!x.dado, teste: !!x.teste }; });
   return out;
 }
 function temPlanoPago(conta, l) { return ehCriador(conta) || Object.keys(planosAtivos(conta, l)).length > 0; }
@@ -1451,9 +1451,9 @@ function beneficiosHtml(p) {
   return '<ul style="padding-left:20px;margin:10px 0">' + b.map(function (x) { return '<li style="margin:4px 0">' + x + '</li>'; }).join('') + '</ul>';
 }
 function enviarPlanoEmail(conta, p, info, como, extra) {
-  var P = PLANOS[p], titulo = como === 'presente' ? '🎁 Você ganhou o ' + P.nome + '!' : como === 'renovado' ? '🔁 Seu ' + P.nome + ' foi renovado' : '🎉 Bem-vindo ao ' + P.nome + '!';
+  var P = PLANOS[p], titulo = como === 'presente' ? '🎁 Você ganhou o ' + P.nome + '!' : como === 'renovado' ? '🔁 Seu ' + P.nome + ' foi renovado' : como === 'teste' ? '🧪 Seu teste do ' + P.nome + ' começou!' : '🎉 Bem-vindo ao ' + P.nome + '!';
   var corpo = '<p>Oi, <b>' + escHtml(conta.nome) + '</b>!</p>' +
-    (como === 'presente' ? '<p>O dono da ' + CONFIG.NOME + ' te deu um presente:</p>' : como === 'renovado' ? '<p>Seu plano continua valendo. Os Arcatix da renovação saíram do seu saldo.</p>' : '<p>Sua compra deu certo. Aproveite!</p>') +
+    (como === 'presente' ? '<p>O dono da ' + CONFIG.NOME + ' te deu um presente:</p>' : como === 'teste' ? '<p>Aproveite o teste grátis. Quando ele acabar, você pode pegar o plano com Arcatix em ⭐ Planos.</p>' : como === 'renovado' ? '<p>Seu plano continua valendo. Os Arcatix da renovação saíram do seu saldo.</p>' : '<p>Sua compra deu certo. Aproveite!</p>') +
     cartaoPlanoHtml(p, info) + (extra ? '<p style="background:#2a1a4a;border-radius:12px;padding:12px 14px;margin:12px 0"><i>"' + escHtml(extra) + '"</i></p>' : '') + '<p><b>O que você ganhou:</b></p>' + beneficiosHtml(p) +
     '<p style="text-align:center;margin-top:20px"><a href="' + CONFIG.SITE + '" style="display:inline-block;background:#8b5cf6;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:800">Abrir a ' + CONFIG.NOME + '</a></p>';
   enviar(conta.email, titulo + ' · ' + CONFIG.NOME, moldura(titulo, corpo));
@@ -1478,7 +1478,7 @@ function resumoCarteira(conta) {
     selos: selosVisiveis(conta, l), selosDisponiveis: selosDisponiveis(conta, l), escolhidos: l ? (jsonOu(l.selos, null) || []) : [],
     seloProprio: l ? jsonOu(l.seloProprio, null) : null, seloPendente: l ? jsonOu(l.seloPendente, null) : null, seloEstado: l ? String(l.seloEstado || '') : '',
     videos: { usados: vids.mes === mesBR() ? Number(vids.n || 0) : 0, limite: n === 'dono' ? 0 : n ? DEV[n].videosMes : 0, nivel: n },
-    extrato: extrato, dono: ehCriador(conta), semAnuncios: temPlanoPago(conta, l), usuario: publico(conta),
+    extrato: extrato, dono: ehCriador(conta), semAnuncios: temPlanoPago(conta, l), usuario: publico(conta), testes: infoTestes(conta, l),
   };
 }
 ACOES.minhaCarteira = function (r) { return resumoCarteira(contaDoToken(r.token).conta); };
@@ -1491,6 +1491,7 @@ ACOES.comprarPlano = function (r) {
   var planos = jsonOu(l.planos, {}), atual = planos[p];
   if (atual && Number(atual.ate) === -1) throw erro('Você já tem o ' + P.nome + ' para sempre.');
   var base = atual && Number(atual.ate) > agora ? Number(atual.ate) : agora;
+  if (atual && atual.teste) base = Math.max(agora, Math.min(base, agora)); // compra durante o teste: o plano pago começa agora (o resto do teste não soma)
   planos[p] = { ate: per === 'vitalicio' ? -1 : base + PERIODOS[per] * 86400000, renovar: per === 'vitalicio' ? '' : per, desde: (atual && atual.desde) || agora };
   atualizar('Carteira', l, { saldo: saldo - preco, planos: JSON.stringify(planos), atualizadoEm: agora });
   registrarExtrato(conta, 'compra', -preco, saldo - preco, 'Plano ' + P.nome + ' (' + NOME_PERIODO[per] + ')');
@@ -1537,6 +1538,33 @@ function renovarPlanos() {
     esquecerSelos();
   } finally { lock.releaseLock(); }
 }
+
+/* ---- teste grátis: Pro e Developer Pro 7 dias; Pro Max e Developer Pro Max 3 dias.
+   Cada conta testa no máximo 2 planos na vida, um de cada vez, e não testa o mesmo plano duas vezes. ---- */
+var TESTE = { DIAS: { pro: 7, devpro: 7, promax: 3, devpromax: 3 }, MAX: 2 };
+function infoTestes(conta, l) {
+  var usados = l ? (jsonOu(l.testes, null) || []) : [], at = planosAtivos(conta, l), ativo = Object.keys(at).filter(function (p) { return at[p].teste; })[0] || '';
+  if (!Array.isArray(usados)) usados = [];
+  return { usados: usados.map(function (x) { return x.plano; }), restantes: Math.max(0, TESTE.MAX - usados.length), ativo: ativo, dias: TESTE.DIAS };
+}
+ACOES.testarPlano = function (r) {
+  var conta = contaDoToken(r.token).conta, p = String(r.plano || '');
+  if (!PLANOS[p]) throw erro('Plano inválido.');
+  if (ehCriador(conta)) throw erro('Você é o dono: já tem todos os planos.');
+  var l = garantirCarteira(conta), t = infoTestes(conta, l), at = planosAtivos(conta, l);
+  if (at[p]) throw erro('Você já tem o ' + PLANOS[p].nome + '.');
+  if (t.usados.indexOf(p) >= 0) throw erro('Você já testou o ' + PLANOS[p].nome + '.');
+  if (t.restantes < 1) throw erro('Você já usou os ' + TESTE.MAX + ' testes grátis da sua conta.');
+  if (t.ativo) throw erro('Você já está testando o ' + PLANOS[t.ativo].nome + '. Um teste de cada vez.');
+  var agora = Date.now(), planos = jsonOu(l.planos, {}), usados = jsonOu(l.testes, null) || [];
+  planos[p] = { ate: agora + TESTE.DIAS[p] * 86400000, renovar: '', teste: true, desde: agora };
+  usados.push({ plano: p, inicio: agora });
+  atualizar('Carteira', l, { planos: JSON.stringify(planos), testes: JSON.stringify(usados), atualizadoEm: agora });
+  registrarExtrato(conta, 'teste', 0, Number(l.saldo || 0), 'Teste grátis do ' + PLANOS[p].nome + ' (' + TESTE.DIAS[p] + ' dias)');
+  esquecerSelos();
+  try { enviarPlanoEmail(conta, p, planos[p], 'teste'); } catch (e) { console.error(e); }
+  var res = resumoCarteira(conta); res.texto = 'Seu teste do ' + PLANOS[p].nome + ' começou! Vale por ' + TESTE.DIAS[p] + ' dias.'; return res;
+};
 
 /* ---- ganhar Arcatix: tempo de jogadores nos seus jogos ---- */
 ACOES.tempoJogo = function (r) {
@@ -1818,6 +1846,10 @@ function limparVisual(o) {
   v.icones = { pack: umDe(i.pack, VISUAL.ICONES), logo: /^data:image\/(png|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo) && logo.length <= VISUAL.MAX_LOGO ? logo : '' };
   var p = o.plugins || {}; v.plugins = {}; VISUAL.PLUGINS.forEach(function (k) { v.plugins[k] = !!p[k]; });
   v.particulas = umDe(o.particulas, VISUAL.PARTICULAS);
+  var k = o.cards || {}, n = function (x, a, b, p) { x = Number(x); return isFinite(x) ? Math.max(a, Math.min(b, Math.round(x))) : p; };
+  v.cards = { estilo: umDe(k.estilo, ['padrao', 'vidro', 'neon', 'minimal', 'retro', 'holo', 'poster']), borda: /^#[0-9a-fA-F]{6}$/.test(String(k.borda || '')) ? String(k.borda).toLowerCase() : '',
+    fundo: /^#[0-9a-fA-F]{6}$/.test(String(k.fundo || '')) ? String(k.fundo).toLowerCase() : '', larguraBorda: n(k.larguraBorda, 0, 4, 1), brilho: n(k.brilho, 0, 30, 0), cantos: n(k.cantos, 0, 30, 18),
+    tamanho: n(k.tamanho, 200, 420, 285), titulo: n(k.titulo, 14, 26, 19), capa: umDe(k.capa, ['16/9', '4/3', '1/1', '3/4']), efeito: umDe(k.efeito, ['levantar', 'zoom', 'inclinar', 'brilho', 'nenhum']), descricao: k.descricao !== false };
   return v;
 }
 (function () {
