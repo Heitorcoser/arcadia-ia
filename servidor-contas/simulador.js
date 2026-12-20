@@ -40,7 +40,7 @@ const ctx = {
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => ({ texto: t }) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
   CacheService: { getScriptCache: () => ({ get: k => memoria.has(k) && memoria.get(k).ate > Date.now() ? memoria.get(k).v : null, put: (k, v, s = 600) => { memoria.set(k, { v: String(v), ate: Date.now() + s * 1000 }); }, remove: k => { memoria.delete(k); } }) },
-  ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }) }) }) },
+  ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyDays: () => ({ atHour: () => ({ create() {} }) }), everyHours: () => ({ create() {} }) }) }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { openById: () => ss, create: () => ss },
   Utilities: {
