@@ -218,7 +218,7 @@
         ['Encaixe na grade', [{ html: `<div class="mini-col"><label>Mover <input type="number" id="snap-mover" step="0.25" min="0" value="${snap.mover}"></label><label>Girar° <input type="number" id="snap-girar" step="5" min="0" value="${snap.girar}"></label></div>` }]],
       ],
       testar: [['Simulação', [B('jogar', '▶', 'Jogar', { c: 'play' }), B('jogarAqui', '📍', 'Jogar aqui'), B('rodarServidor', '⚙️', 'Rodar servidor'), B('parar', '■', 'Parar', { c: 'stop' })]], ['Multijogador', [B('multi2', '👥', '2 jogadores'), B('multi3', '👨‍👩‍👦', '3 jogadores'), B('multi4', '🧑‍🤝‍🧑', '4 jogadores')]], ['Captura', [B('captura', '📸', 'Foto da cena')]], ['Saída', [B('limparSaida', '🧹', 'Limpar saída')]]],
-      exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible }), B('verUI', '🖥️', 'Mostrar interface', { on: mostrarUI })]], ['Visual', [B('estiloLuz', '💡', 'Estilo de luz'), B('studioAntigo', '🕹️', 'Studio antigo', { on: !!(proj && proj.antigo) })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
+      exibir: [['Painéis', [B('pEsq', '🧰', 'Caixa'), B('pDir', '🌳', 'Explorer'), B('pBaixo', '📟', 'Saída')]], ['Câmera', [B('focar', '🎯', 'Focar (F)'), B('camInicio', '🏠', 'Câmera inicial')]], ['Grade', [B('grade', '#️⃣', 'Mostrar grade', { on: !grade || grade.visible }), B('verUI', '🖥️', 'Mostrar interface', { on: mostrarUI })]], ['Visual', [B('estiloLuz', '💡', 'Estilo de luz'), B('studioAntigo', '🕹️', 'Studio antigo', { on: antigoAtivo() })]], ['Ajuda', [B('tutorial', '🎓', 'Tutorial'), B('docs', '📘', 'Documentação'), B('atalhos', '⌨️', 'Atalhos')]]],
     };
   }
   function renderFaixa() {
@@ -253,13 +253,17 @@
     if (!ehCena()) return toast('Abra um jogo 3D');
     const L = servico('Lighting'); if (!L) return;
     const b = document.querySelector('[data-acao="estiloLuz"]'), r = b ? b.getBoundingClientRect() : { left: 200, bottom: 120 };
-    abrirMenu(r.left, r.bottom + 2, N.ENUMS.Estilo.map(e => { const tranca = e === 'Jogo antigo' && !proj.antigo; return { i: tranca ? '🔒' : ICONE_ESTILO[e] || '💡', t: (L.props.Estilo || 'Padrão') === e ? e + ' ✓' : e, k: tranca ? 'Só no Studio antigo (Desenvolvedor Pro Max)' : DESC_ESTILO[e], f: () => { if (tranca) return toast('🕹️ A luz de jogo antigo é do Studio antigo (plano Desenvolvedor Pro Max)', 5000); L.props.Estilo = e; aplicarLuzEd(); registrar(); renderProps(); toast(`${ICONE_ESTILO[e]} Estilo de luz: ${e}`); } }; }));
+    abrirMenu(r.left, r.bottom + 2, N.ENUMS.Estilo.map(e => { const tranca = e === 'Jogo antigo' && !antigoAtivo(); return { i: tranca ? '🔒' : ICONE_ESTILO[e] || '💡', t: (L.props.Estilo || 'Padrão') === e ? e + ' ✓' : e, k: tranca ? 'Só no Studio antigo (Desenvolvedor Pro Max)' : DESC_ESTILO[e], f: () => { if (tranca) return toast('🕹️ A luz de jogo antigo é do Studio antigo (plano Desenvolvedor Pro Max)', 5000); L.props.Estilo = e; aplicarLuzEd(); registrar(); renderProps(); toast(`${ICONE_ESTILO[e]} Estilo de luz: ${e}`); } }; }));
   }
-  function temaAntigo() { document.body.classList.toggle('antigo', !!(proj && ehCena() && proj.antigo)); }
+  // o Studio antigo só vale com o plano Desenvolvedor Pro Max (ou dono): ao sair ou trocar de conta, ele desliga na hora
+  const podeAntigo = () => ['devpromax', 'dono'].includes(nivelVideo());
+  const antigoAtivo = () => !!(proj && ehCena() && proj.antigo && podeAntigo());
+  function temaAntigo() { document.body.classList.toggle('antigo', antigoAtivo()); }
+  addEventListener('arcadia-conta', () => { const antes = N.modoAntigo; temaAntigo(); if (proj && ehCena() && antes !== antigoAtivo()) reconstruirCena(); renderFaixa(); });
   function alternarStudioAntigo() {
     if (!ehCena()) return toast('O Studio antigo é para jogos 3D');
     const nivel = nivelVideo();
-    if (!proj.antigo && nivel !== 'devpromax' && nivel !== 'dono') return toast('🕹️ O Studio antigo é do plano Desenvolvedor Pro Max', 5000);
+    if (nivel !== 'devpromax' && nivel !== 'dono') return toast('🕹️ O Studio antigo é do plano Desenvolvedor Pro Max', 5000);
     proj.antigo = !proj.antigo;
     const L = servico('Lighting');
     if (L && proj.antigo && (!L.props.Estilo || L.props.Estilo === 'Padrão')) L.props.Estilo = 'Jogo antigo';
@@ -471,7 +475,7 @@
     if (!cena3 || !ehCena()) return;
     for (const m of malhas.values()) { cena3.remove(m); if (m.userData.npcVis) { m.userData.npcVis.dispose(); m.geometry.dispose(); } m.material && m.material.dispose(); }
     malhas.clear();
-    N.modoAntigo = !!proj.antigo;
+    N.modoAntigo = antigoAtivo();
     const ws = servico('Workspace'); if (ws) N.percorrer(ws, n => { if (N.EH_PARTE(n.ClassName)) criarMalha(n); else if (n.ClassName === 'NPC') criarNpcEd(n); });
     agendarUI();
     aplicarLuzEd();
@@ -920,7 +924,7 @@
   function inserirScript(ling, paiId, codigo, nome) {
     if (!ehCena()) return;
     const pai = paiId ? (acharNo(paiId) || {}).no : paiPadrao('Script');
-    const s = N.criar('Script', { Language: ling, Source: codigo ?? (ling === 'Lua' ? (proj.antigo ? SCRIPT_LUA_ANTIGO : SCRIPT_LUA) : SCRIPT_JS) }, nome || 'Script');
+    const s = N.criar('Script', { Language: ling, Source: codigo ?? (ling === 'Lua' ? (antigoAtivo() ? SCRIPT_LUA_ANTIGO : SCRIPT_LUA) : SCRIPT_JS) }, nome || 'Script');
     adicionar(s, pai); abrirScript(s.id); return s;
   }
   function inserirUI(classe) {
@@ -1015,7 +1019,7 @@
     return el.value;
   }
   function aplicarProp(n, k, v) {
-    if (k === 'Estilo' && v === 'Jogo antigo' && !proj.antigo) { toast('🕹️ A luz de jogo antigo é do Studio antigo (plano Desenvolvedor Pro Max)', 5000); renderProps(); return; }
+    if (k === 'Estilo' && v === 'Jogo antigo' && !antigoAtivo()) { toast('🕹️ A luz de jogo antigo é do Studio antigo (plano Desenvolvedor Pro Max)', 5000); renderProps(); return; }
     if (k === 'Orientation' || k === 'Position' || k === 'Size') v = v.map(x => r3(x));
     if (k === 'Language' && editores.has('s:' + n.id)) editores.get('s:' + n.id).setOption('mode', v === 'Lua' ? 'lua' : 'javascript');
     n.props[k] = v; atualizarMalha(n); agendarUI();
@@ -1202,7 +1206,7 @@
     const quadro = d.fonte === 'as-jogo' && jogando ? [jogando, ...testeExtras].find(f => f.contentWindow === e.source) : null;
     if (quadro) {
       const extra = quadro.__opcoes || {};
-      if (d.tipo === 'aguardando') quadro.contentWindow.postMessage({ tipo: 'carregar', projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined })), opcoes: Object.assign({ studio: true, sala: 'studio-' + proj.id, avatar: N.avatar.lerSalvo(), nomeJogador: ((Conta() && Conta().usuario()) || {}).nome || localStorage.getItem('studio.autor') || 'Jogador' }, extra) }, '*');
+      if (d.tipo === 'aguardando') quadro.contentWindow.postMessage({ tipo: 'carregar', projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined, antigo: antigoAtivo() })), opcoes: Object.assign({ studio: true, sala: 'studio-' + proj.id, avatar: N.avatar.lerSalvo(), nomeJogador: ((Conta() && Conta().usuario()) || {}).nome || localStorage.getItem('studio.autor') || 'Jogador' }, extra) }, '*');
       if (d.tipo === 'log') saida(d.nivel, d.texto, extra.rotulo || 'Jogo');
     }
     if (d.fonte === 'as-jogo' && jogando && e.source === jogando.contentWindow) {
@@ -1516,7 +1520,7 @@
       try {
         const C = Conta(), meta = { ...metaTela(), autor: C.usuario().nome };
         Object.assign(proj, { nome: meta.nome, genero: meta.genero, subgenero: meta.subgenero, descricao: meta.descricao, autor: meta.autor });
-        const pedido = async id => C.api('publicarConteudo', { tipo: 'jogo', id, nome: meta.nome, descricao: meta.descricao, genero: meta.genero, subgenero: meta.subgenero, capa: await miniCapa(capa), dados: JSON.stringify({ ...proj, pasta: undefined, capa: '' }) });
+        const pedido = async id => C.api('publicarConteudo', { tipo: 'jogo', id, nome: meta.nome, descricao: meta.descricao, genero: meta.genero, subgenero: meta.subgenero, capa: await miniCapa(capa), dados: JSON.stringify({ ...proj, pasta: undefined, antigo: antigoAtivo(), capa: '' }) });
         let r; try { r = await pedido(proj.nuvemId || ''); } catch (e) { if (!proj.nuvemId || !/outra pessoa|não existe/.test(e.message)) throw e; r = await pedido(''); } // projeto importado de outra pessoa: vira um novo
         proj.nuvemId = r.conteudo.id; await publicar({ ...meta, capa });
         const link = new URL('jogar.html?nuvem=' + encodeURIComponent(proj.nuvemId), location.href).href;
@@ -1548,7 +1552,7 @@
     Object.assign(proj, { nome: meta.nome || proj.nome, genero: meta.genero || proj.genero || 'Outro', subgenero: meta.subgenero || '', descricao: meta.descricao || '', autor: meta.autor || proj.autor || 'Anônimo' });
     $('#nome-proj').value = proj.nome; await salvar();
     const capa = meta.capa ?? (ehCena() ? captura() : '');
-    const registro = { id: 'pub-' + proj.id, nuvemId: proj.nuvemId || '', nome: proj.nome, autor: proj.autor, genero: proj.genero, subgenero: proj.subgenero, descricao: proj.descricao, capa, tipo: proj.tipo, publicadoEm: Date.now(), projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined, capa: '' })) };
+    const registro = { id: 'pub-' + proj.id, nuvemId: proj.nuvemId || '', nome: proj.nome, autor: proj.autor, genero: proj.genero, subgenero: proj.subgenero, descricao: proj.descricao, capa, tipo: proj.tipo, publicadoEm: Date.now(), projeto: JSON.parse(JSON.stringify({ ...proj, pasta: undefined, antigo: antigoAtivo(), capa: '' })) };
     await N.salvarDb('publicados', registro);
     const link = await gerarLink();
     saida('ok', `🚀 Publicado: ${proj.nome}`);
