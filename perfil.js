@@ -246,7 +246,7 @@
       <div class="pf-cont">
         <div class="pf-banner" style="--b1:${esc(p.banner.cor1)};--b2:${esc(p.banner.cor2)}">${mid ? '<span class="pf-tag" id="pf-carrega-midia">Carregando banner…</span>' : ''}${efeitoHTML(p.efeito)}${pend ? '<span class="pf-tag" style="left:auto;right:12px">🛡️ Só você vê: em verificação</span>' : ''}</div>
         <div class="pf-cab"><span class="pf-avw"><span class="pf-av m-${esc(p.moldura)} e-${esc(p.molduraCores.estilo)} ${f.cls}" style="${f.estilo};--m1:${esc(p.molduraCores.cor1)};--m2:${esc(p.molduraCores.cor2)};--me:${Number(p.molduraCores.espessura) || 6}px">${esc(f.txt)}</span></span>
-          <div class="pf-nome"><h1>${esc(u.nome)} ${selo(u.selo, 24)}</h1>${p.frase ? `<p class="pf-frase">${esc(p.frase)}</p>` : ''}<div class="pf-chips">${chips.join('')}</div></div></div>
+          <div class="pf-nome"><h1>${esc(u.nome)} ${u.selos && u.selos.length && C() && C().selos ? C().selos(u.selos, 24) : selo(u.selo, 24)}</h1>${p.frase ? `<p class="pf-frase">${esc(p.frase)}</p>` : ''}<div class="pf-chips">${chips.join('')}</div></div></div>
         <div class="pf-acoes">${acoes}</div>${avisos}${secoes || (d.dono ? '<div class="pf-sec"><p class="pf-vazio">Todas as seções estão escondidas. Mostre alguma em Personalizar → Seções.</p></div>' : '')}
       </div></div>`;
     if (mid && antigo && antigo.dataset.chave === chaveMidia(mid)) { const ban = fundo.querySelector('.pf-banner'); ban.insertBefore(antigo, ban.firstChild); const t = fundo.querySelector('#pf-carrega-midia'); if (t) t.remove(); if (antigo.tagName === 'VIDEO') antigo.play().catch(() => {}); }

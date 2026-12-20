@@ -13,7 +13,7 @@
 /* Versão e cache: o navegador e o app guardam esta página por um tempo (até ~10 min no GitHub Pages).
    Ao abrir, pergunta ao servidor (sem cache) a versão atual e, se esta página for velha, recarrega
    com ?v=versão para pegar os arquivos novos. Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.47.0";
+window.VERSAO_STUDIO = "1.50.0";
 (function () {
   // A moldura do jogo (?embed=1) recebe o jogo pronto da página de fora: recarregar ela só reinicia o
   // jogo no meio (tela piscando). Ela também roda isolada, sem sessionStorage, então a trava abaixo
@@ -65,12 +65,12 @@ window.VERSAO_STUDIO = "1.47.0";
 <div id="erro"></div>
 <div id="barra"><span>🎮</span><b id="titulo"></b><span id="autor" style="color:#9aa3b8"></span><a href="../index.html">Arcádia IA ↗</a></div>
 <iframe id="moldura" sandbox="allow-scripts allow-pointer-lock allow-popups" allow="autoplay; fullscreen; gamepad"></iframe>
-<script src="nucleo.js?v=1.47.0"></script>
-<script src="avatar.js?v=1.47.0"></script>
-<script src="motor.js?v=1.47.0"></script>
-<script src="rede.js?v=1.47.0"></script>
+<script src="nucleo.js?v=1.50.0"></script>
+<script src="avatar.js?v=1.50.0"></script>
+<script src="motor.js?v=1.50.0"></script>
+<script src="rede.js?v=1.50.0"></script>
 <script src="../salas-publicas.js?v=1"></script>
-<script src="../conta.js?v=1.47.0"></script>
+<script src="../conta.js?v=1.50.0"></script>
 <script>
 (function () {
   const params = new URLSearchParams(location.search);
@@ -86,7 +86,7 @@ window.VERSAO_STUDIO = "1.47.0";
     try {
       if (projeto.tipo === 'arquivos') {
         $('#msg').textContent = 'Montando projeto…';
-        const html = await ASN.construirHTML(projeto, t => { $('#msg').textContent = t; });
+        const html = await ASN.construirHTML(projeto, t => { $('#msg').textContent = t; }, { arcadia: opcoes.arcadia || {} });
         avisarPai({ tipo: 'pronto' });
         document.open(); document.write(html); document.close();
         return;
@@ -108,7 +108,12 @@ window.VERSAO_STUDIO = "1.47.0";
     if (d.tipo === 'estado' && instancia) avisarPai({ tipo: 'estado', estado: instancia.estado });
   });
 
-  if (embutido) { avisarPai({ tipo: 'aguardando' }); return; }
+  if (embutido) {
+    // avisa a página de fora que tem alguém jogando de verdade (conta o tempo para o Arcatix do criador)
+    let ultimoAviso = 0; const mexeu = () => { const t = Date.now(); if (t - ultimoAviso > 15000) { ultimoAviso = t; avisarPai({ tipo: 'atividade' }); } };
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(n => addEventListener(n, mexeu, true));
+    avisarPai({ tipo: 'aguardando' }); return;
+  }
 
   // página aberta diretamente: carrega por link (#p=…) ou arquivo (?arquivo=…) dentro de uma moldura isolada
   (async () => {
@@ -131,7 +136,18 @@ window.VERSAO_STUDIO = "1.47.0";
     // dentro da plataforma (que já tem a própria barra) o jogo ocupa a tela toda
     let naPlataforma = false; try { naPlataforma = window.top !== window; } catch (e) { naPlataforma = true; }
     if (naPlataforma) { f.style.top = '0'; f.style.height = '100%'; } else $('#barra').style.display = 'flex';
-    window.addEventListener('message', e => { if (e.source === f.contentWindow && e.data && e.data.tipo === 'aguardando') f.contentWindow.postMessage({ tipo: 'carregar', projeto, opcoes: { sala: 'jogo-' + (projeto.id || projeto.nome || 'sem-nome') + '-' + (projeto.atualizado || 0), avatar: ASN.avatar.lerSalvo(), nomeJogador: ((window.ArcadiaConta && ArcadiaConta.usuario()) || {}).nome || 'Jogador' } }, '*'); });
+    const C = window.ArcadiaConta, arcadia = C && C.infoJogo ? C.infoJogo() : {};
+    window.addEventListener('message', e => { if (e.source === f.contentWindow && e.data && e.data.tipo === 'aguardando') f.contentWindow.postMessage({ tipo: 'carregar', projeto, opcoes: { sala: 'jogo-' + (projeto.id || projeto.nome || 'sem-nome') + '-' + (projeto.atualizado || 0), avatar: ASN.avatar.lerSalvo(), nomeJogador: ((C && C.usuario()) || {}).nome || 'Jogador', arcadia } }, '*'); });
+    // Arcatix: a cada 5 minutos jogando de verdade (aba aberta e alguém mexendo), avisa o servidor.
+    // 1 jogador jogando 1 hora = 1 Arcatix para quem criou o jogo (o servidor confere e limita).
+    if (params.get('nuvem') && C && C.logado()) {
+      let ultimaAtividade = Date.now(), ativos = 0;
+      window.addEventListener('message', e => { if (e.source === f.contentWindow && e.data && e.data.tipo === 'atividade') ultimaAtividade = Date.now(); });
+      ['pointerdown', 'keydown', 'touchstart'].forEach(n => addEventListener(n, () => { ultimaAtividade = Date.now(); }, true));
+      const avisar = () => C.api('tempoJogo', { id: params.get('nuvem') }).catch(() => {});
+      avisar();
+      setInterval(() => { if (document.hidden || Date.now() - ultimaAtividade > 120000) return; ativos += 30; if (ativos >= 300) { ativos = 0; avisar(); } }, 30000);
+    }
     f.src = 'jogar.html?embed=1';
   })();
 })();

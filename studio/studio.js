@@ -1023,10 +1023,56 @@
   }
   let destinoUpload = '';
   const lerArquivoLocal = f => new Promise(ok => { const r = new FileReader(); const texto = N.ehTexto(f.name) && f.size < 3e6; r.onload = () => ok(texto ? { conteudo: r.result } : { conteudo: String(r.result).split(',')[1] || '', b64: true }); texto ? r.readAsText(f) : r.readAsDataURL(f); });
+  /* vídeos nos jogos: benefício dos planos Developer Pro (até 20 s, 720p, 10 por mês) e Developer Pro Max (até 1 min, HD, 50 por mês).
+     O Studio regrava o vídeo no tamanho do plano (WebM); o servidor confere a quantidade do mês ao publicar. */
+  const EXT_VIDEO = /\.(mp4|webm|ogv|mov|m4v)$/i;
+  const LIM_VIDEO = { devpro: { seg: 20, alt: 720, kbps: 1000, max: 4200000, nome: 'Developer Pro' }, devpromax: { seg: 60, alt: 1080, kbps: 1300, max: 16000000, nome: 'Developer Pro Max' } };
+  function nivelVideo() {
+    const C = window.ArcadiaConta, u = C && C.usuario && C.usuario(); if (!u) return '';
+    if (u.dono || u.selo === 'criador') return 'dono';
+    const p = u.planos || []; return p.includes('devpromax') ? 'devpromax' : p.includes('devpro') ? 'devpro' : '';
+  }
+  async function prepararVideo(f) {
+    const nivel = nivelVideo();
+    if (!nivel) throw new Error('Vídeos nos jogos são dos planos Developer Pro e Developer Pro Max (veja ⭐ Planos em Minha conta).');
+    if (nivel === 'dono') return { nome: f.name, arq: await lerArquivoLocal(f) };
+    const lim = LIM_VIDEO[nivel], url = URL.createObjectURL(f), v = document.createElement('video');
+    v.muted = false; v.volume = 0; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    try {
+      await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error('Não deu para abrir o vídeo ' + f.name + '.')); });
+      if (v.duration > lim.seg + 0.5) throw new Error(`O vídeo ${f.name} tem ${Math.round(v.duration)} s. No ${lim.nome} o limite é ${lim.seg} s.`);
+      const menor = Math.min(v.videoWidth, v.videoHeight) || lim.alt;
+      if (menor <= lim.alt && f.size * 1.34 <= lim.max && /\.(mp4|webm)$/i.test(f.name)) return { nome: f.name, arq: await lerArquivoLocal(f) }; // já cabe no plano
+      const esc = Math.min(1, lim.alt / menor), w = Math.max(2, Math.round(v.videoWidth * esc / 2) * 2), h = Math.max(2, Math.round(v.videoHeight * esc / 2) * 2);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+      const fluxo = cv.captureStream(30), som = (v.captureStream || v.mozCaptureStream) ? (v.captureStream || v.mozCaptureStream).call(v) : null;
+      if (som) som.getAudioTracks().forEach(t => fluxo.addTrack(t));
+      const tipo = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+      if (!tipo) throw new Error('Este navegador não consegue ajustar o vídeo. Tente no Chrome ou no Edge.');
+      const rec = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: lim.kbps * 1000, audioBitsPerSecond: 96000 }), partes = [];
+      rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
+      const fim = new Promise(ok => { rec.onstop = ok; });
+      toast(`🎬 Ajustando ${f.name} para ${h}p (leva ${Math.ceil(v.duration)} s)…`);
+      let rodando = true; const desenhar = () => { if (!rodando) return; g.drawImage(v, 0, 0, w, h); requestAnimationFrame(desenhar); };
+      rec.start(1000); await v.play(); desenhar();
+      await new Promise(ok => { v.onended = ok; });
+      rodando = false; rec.stop(); await fim; fluxo.getTracks().forEach(t => t.stop());
+      const blob = new Blob(partes, { type: 'video/webm' }), dados = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(blob); });
+      if (dados.length > lim.max) throw new Error(`O vídeo ${f.name} ficou grande demais mesmo ajustado. Use um mais curto.`);
+      return { nome: f.name.replace(/\.[^.]+$/, '') + '.webm', arq: { conteudo: dados, b64: true } };
+    } finally { URL.revokeObjectURL(url); }
+  }
   async function importarArquivosSoltos(lista, pasta = '') {
     if (!proj || ehCena()) { toast('Arquivos só podem ser adicionados em projetos de arquivos'); return; }
     let n = 0;
-    for (const f of lista) { const c = (pasta ? pasta + '/' : '') + (f.webkitRelativePath || f.caminhoRelativo || f.name); proj.arquivos[c] = await lerArquivoLocal(f); n++; }
+    for (const f of lista) {
+      let c = (pasta ? pasta + '/' : '') + (f.webkitRelativePath || f.caminhoRelativo || f.name);
+      if (EXT_VIDEO.test(f.name)) {
+        try { const r = await prepararVideo(f); c = c.slice(0, c.length - f.name.length) + r.nome; proj.arquivos[c] = r.arq; n++; } catch (e) { toast('🎬 ' + e.message); }
+        continue;
+      }
+      proj.arquivos[c] = await lerArquivoLocal(f); n++;
+    }
     registrar(); renderArvore(); toast(`⬆️ ${n} arquivo(s) adicionados`); if (autoRecarregar) executarPrevia();
   }
   $('#in-arquivos').addEventListener('change', e => { importarArquivosSoltos([...e.target.files], destinoUpload || pastaAtual()); destinoUpload = ''; e.target.value = ''; });

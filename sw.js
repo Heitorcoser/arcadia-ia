@@ -9,7 +9,7 @@
    ========================================================================= */
 'use strict';
 const VERSAO = 'arcadia-v1';
-const BASE = ['./', './index.html', './jogos.js', './conta.js', './foto.js', './salas-publicas.js', './offline.html', './manifest.webmanifest', './img/app/icone-192.png', './img/app/apple-touch-icon.png'];
+const BASE = ['./', './index.html', './jogos.js', './conta.js', './planos.js', './visual.js', './foto.js', './salas-publicas.js', './offline.html', './manifest.webmanifest', './img/app/icone-192.png', './img/app/apple-touch-icon.png'];
 const CDNS = /^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//;
 
 self.addEventListener('install', e => {
