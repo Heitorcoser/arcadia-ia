@@ -964,7 +964,7 @@ function limparVencidos() {
 TABELAS.Termos = ['id', 'email', 'versao', 'aceitoEm', 'registradoEm', 'idadeOk', 'dispositivo'];
 ACOES.aceitarTermos = function (r) {
   var conta = contaDoToken(r.token).conta, versao = String(r.versao || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(versao)) throw erro('Versão dos termos inválida.');
+  if (!/^\d{4}-\d{2}-\d{2}[a-z]?$/.test(versao)) throw erro('Versão dos termos inválida.');
   var ja = linhas('Termos').some(function (x) { return String(x.id) === String(conta.id) && String(x.versao) === versao; });
   if (!ja) {
     var agora = Date.now(), em = Number(r.aceitoEm);
@@ -972,6 +972,59 @@ ACOES.aceitarTermos = function (r) {
     inserir('Termos', { id: String(conta.id), email: conta.email, versao: versao, aceitoEm: em, registradoEm: agora, idadeOk: r.idadeOk === true, dispositivo: JSON.stringify(limparDispositivo(r.dispositivo)) });
   }
   return { versao: versao };
+};
+
+/* ---------------------------- data de nascimento ----------------------------
+   Pedida uma vez: no cadastro e, para contas antigas, numa tela que o site abre ao entrar.
+   Depois de salva, a pessoa não muda mais (só o dono, editando a aba "Idades" na planilha).
+   A data não vai para o perfil público: o site só recebe se ela existe e a faixa de idade.
+   Menor de 12 anos: o responsável precisa confirmar que está junto (LGPD, art. 14). */
+TABELAS.Idades = ['email', 'nascimento', 'responsavelOk', 'definidoEm'];
+function lerNascimento(txt) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(txt || '').trim());
+  if (!m) throw erro('Informe a sua data de nascimento.');
+  var a = +m[1], me = +m[2], d = +m[3], dt = new Date(Date.UTC(a, me - 1, d));
+  if (dt.getUTCFullYear() !== a || dt.getUTCMonth() !== me - 1 || dt.getUTCDate() !== d) throw erro('Data de nascimento inválida.');
+  var hoje = diaBR(), anos = idadeEm(m[0], hoje);
+  if (m[0] > hoje) throw erro('A data de nascimento não pode ser no futuro.');
+  if (anos > 120) throw erro('Confira o ano de nascimento.');
+  return m[0];
+}
+function idadeEm(nasc, hoje) { var a = +hoje.slice(0, 4) - +nasc.slice(0, 4); if (hoje.slice(5) < nasc.slice(5)) a--; return a; }
+function faixaIdade(nasc) { if (!nasc) return ''; var i = idadeEm(String(nasc), diaBR()); return i < 12 ? 'crianca' : i < 18 ? 'adolescente' : 'adulto'; }
+// a data vai com ' na frente para a planilha não transformar em data; se transformar mesmo assim, volta para texto
+function textoNascimento(v) {
+  if (v instanceof Date) { try { return Utilities.formatDate(v, 'America/Sao_Paulo', 'yyyy-MM-dd'); } catch (e) { return ''; } }
+  v = String(v || '').replace(/^'/, ''); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+}
+function linhaIdade(email) { return achar('Idades', 'email', String(email || '').toLowerCase()); }
+function gravarNascimento(email, nasc, responsavelOk, podeTrocar) {
+  if (idadeEm(nasc, diaBR()) < 12 && responsavelOk !== true) throw erro('Menores de 12 anos precisam do pai, mãe ou responsável junto. Peça para ele confirmar.');
+  var l = linhaIdade(email), dados = { email: String(email).toLowerCase(), nascimento: "'" + nasc, responsavelOk: responsavelOk === true, definidoEm: Date.now() };
+  if (l && textoNascimento(l.nascimento)) { if (!podeTrocar) throw erro('A data de nascimento já foi salva e não pode ser mudada.'); atualizar('Idades', l, dados); }
+  else if (l) atualizar('Idades', l, dados);
+  else inserir('Idades', dados);
+}
+(function () {
+  var publico1 = publico;
+  publico = function (c) {
+    var u = publico1(c), l = linhaIdade(c.email), n = l ? textoNascimento(l.nascimento) : '';
+    u.temNascimento = !!n; u.faixaIdade = faixaIdade(n);
+    return u;
+  };
+  var cadastrar0 = ACOES.cadastrar;
+  ACOES.cadastrar = function (r) {
+    var nasc = lerNascimento(r.nascimento), email = limparEmail(r.email);
+    if (idadeEm(nasc, diaBR()) < 12 && r.responsavelOk !== true) throw erro('Menores de 12 anos precisam do pai, mãe ou responsável junto. Peça para ele confirmar.');
+    var res = cadastrar0(r);
+    gravarNascimento(email, nasc, r.responsavelOk === true, true); // conta ainda não confirmada: pode trocar se cadastrar de novo
+    return res;
+  };
+})();
+ACOES.definirNascimento = function (r) {
+  var conta = contaDoToken(r.token).conta, nasc = lerNascimento(r.nascimento);
+  gravarNascimento(conta.email, nasc, r.responsavelOk === true, false);
+  return { usuario: publico(conta) };
 };
 
 /* ---------------------------- perfis personalizáveis ----------------------------
