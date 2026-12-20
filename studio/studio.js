@@ -178,6 +178,7 @@
   const B = (a, i, t, extra = {}) => ({ a, i, t, ...extra });
   function faixas() {
     const arq = [
+      ['IA', [B('mcp', '🤖', 'Conectar IA (MCP)')]],
       ['Projeto', [B('novo', '📄', 'Novo'), B('abrir', '📂', 'Abrir'), B('salvar', '💾', 'Salvar'), B('importar', '📥', 'Importar'), B('exportar', '📤', 'Exportar')]],
       ['Pasta do computador', [B('abrirPasta', '🗂️', 'Abrir pasta'), B('salvarPasta', '💽', 'Salvar na pasta', { desab: !proj || !proj.pasta })]],
       ['Compartilhar', [B('publicar', '🚀', 'Publicar'), B('link', '🔗', 'Link do jogo')]],
@@ -295,6 +296,7 @@
       personagem: () => window.ASPersonagem.abrir({ aoSalvar: () => saida('ok', '🧍 Personagem salvo: ele aparece quando você aperta Jogar') }),
       marketplace: () => telaMarketplace(),
       molduras: () => { location.href = 'molduras.html'; },
+      mcp: () => $('#btn-mcp').click(),
       multi: () => {
         const pl = proj && proj.cena && (proj.cena.children || []).find(c => c.ClassName === 'Players'); if (!pl) return toast('Só jogos 3D têm multijogador');
         pl.props.Multiplayer = !pl.props.Multiplayer; if (!pl.props.MaxPlayers) pl.props.MaxPlayers = 10;
