@@ -30,7 +30,7 @@
 /* Versão e cache: o navegador e o app guardam esta página por um tempo (até ~10 min no GitHub Pages).
    Ao abrir, pergunta ao servidor (sem cache) a versão atual e, se esta página for velha, recarrega
    com ?v=versão para pegar os arquivos novos. Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.46.0";
+window.VERSAO_STUDIO = "1.47.0";
 (function () {
   fetch("../versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || ""); let tentou = "";
@@ -129,6 +129,17 @@ window.VERSAO_STUDIO = "1.46.0";
   .mcp-cmd .mcp-rot{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--fraco);margin-bottom:4px}
   .mcp-cmd .mcp-rot .btn{height:26px;padding:0 10px;font-size:12px}
   .mcp-cmd pre{white-space:pre-wrap;word-break:break-all;margin:0}
+  #vista-jogo.multi{display:none;gap:4px;background:#000;padding:4px;grid-template-columns:1fr 1fr}
+  #vista-jogo.multi.on{display:grid}
+  #vista-jogo.multi.n2{grid-template-rows:1fr}
+  #vista-jogo.multi.n3,#vista-jogo.multi.n4{grid-template-rows:1fr 1fr}
+  .celula-jogo{position:relative;min-width:0;min-height:0;border-radius:6px;overflow:hidden;background:#000}
+  .celula-jogo iframe{width:100%;height:100%;border:0}
+  .rot-jogo{position:absolute;right:6px;top:6px;z-index:2;font-size:11.5px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:6px;pointer-events:none}
+  body.movel #vista-jogo.multi{grid-template-columns:1fr}
+  body.movel #vista-jogo.multi.n2{grid-template-rows:1fr 1fr}
+  body.movel #vista-jogo.multi.n3{grid-template-rows:1fr 1fr 1fr}
+  body.movel #vista-jogo.multi.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
   #ui-cena{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
   #ui-cena .ui-tela{position:absolute;inset:0}
   #ui-cena .ui-el{position:absolute;display:flex;align-items:center;box-sizing:border-box;padding:0 8px;font-weight:700;white-space:pre-wrap;overflow:hidden}
@@ -359,13 +370,13 @@ window.VERSAO_STUDIO = "1.46.0";
 <input type="file" id="in-importar" accept=".zip,.json,.arcadia" hidden>
 <input type="file" id="in-pasta" webkitdirectory hidden>
 
-<script src="nucleo.js?v=1.46.0"></script>
-<script src="avatar.js?v=1.46.0"></script>
-<script src="personagem.js?v=1.46.0"></script>
-<script src="autocompletar.js?v=1.46.0"></script>
-<script src="studio.js?v=1.46.0"></script>
-<script src="tutorial.js?v=1.46.0"></script>
-<script src="paineis.js?v=1.46.0"></script>
-<script src="../conta.js?v=1.46.0"></script>
+<script src="nucleo.js?v=1.47.0"></script>
+<script src="avatar.js?v=1.47.0"></script>
+<script src="personagem.js?v=1.47.0"></script>
+<script src="autocompletar.js?v=1.47.0"></script>
+<script src="studio.js?v=1.47.0"></script>
+<script src="tutorial.js?v=1.47.0"></script>
+<script src="paineis.js?v=1.47.0"></script>
+<script src="../conta.js?v=1.47.0"></script>
 </body>
 </html>

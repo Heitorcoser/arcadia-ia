@@ -252,7 +252,7 @@
       GetPlayers() { return jogador ? [jogador, ...[...remotos.values()].map(r => r.inst)].map(p => p.p) : []; },
       GetPlayerFromCharacter(c) { const m = inst(c); if (jogador && m === jogador.personagem) return jogador.p; for (const r of remotos.values()) if (r.inst.personagem === m) return r.inst.p; return undefined; },
       // RemoteEvent (multijogador): FireServer vai para o anfitrião, FireAllClients para todos, FireClient para um jogador
-      FireServer(...a) { const t = inst(this); if (!t) return; if (!redeAtiva() || rede.souHost) { agendar(0, () => t.sinal('OnServerEvent').Fire(jogador.p, ...a.map(clonarArg))); return; } rede.remoto('srv', caminhoDe(t), a.map(serArg)); },
+      FireServer(...a) { const t = inst(this); if (!t) return; if (!redeAtiva() || rede.souHost) { agendar(0, () => t.sinal('OnServerEvent').Fire(jogador && jogador.p, ...a.map(clonarArg))); return; } rede.remoto('srv', caminhoDe(t), a.map(serArg)); },
       FireAllClients(...a) { const t = inst(this); if (!t) return; agendar(0, () => t.sinal('OnClientEvent').Fire(...a.map(clonarArg))); if (redeAtiva()) rede.remoto('todos', caminhoDe(t), a.map(serArg)); },
       FireClient(pl, ...a) { const t = inst(this), alvo = inst(pl); if (!t || !alvo) return; if (alvo === jogador) agendar(0, () => t.sinal('OnClientEvent').Fire(...a.map(clonarArg))); else if (alvo.netId && redeAtiva()) rede.remoto('um', caminhoDe(t), a.map(serArg), alvo.netId); },
       // som
@@ -487,7 +487,10 @@
       jogador.sinal('CharacterAdded').Fire(personagem.p);
       personagem.ff = true; agendar(2, () => { if (personagem) personagem.ff = false; });
     }
+    let usouPosInicial = false;
     function posicionarNoSpawn() {
+      // "Jogar aqui" no Studio: a primeira vez nasce onde a câmera do editor estava olhando
+      if (opcoes.posInicial && !usouPosInicial) { usouPosInicial = true; const q = opcoes.posInicial; estado.pos.set(+q[0] || 0, +q[1] || 0, +q[2] || 0); estado.vel.set(0, 0, 0); return; }
       let sp = jogador.respawn && emMundo(jogador.respawn) ? jogador.respawn : null;
       if (!sp) { const lista = [...todas].filter(i => i.ClassName === 'SpawnLocation' && emMundo(i)); sp = lista[0]; }
       if (sp) estado.pos.set(sp.props.Position[0], sp.props.Position[1] + sp.props.Size[1] / 2 + 0.05, sp.props.Position[2]);
@@ -846,12 +849,14 @@ end
     percorrerInst(dm, i => { if (ehParteC(i.ClassName) && emMundo(i)) garantirMalha(i); });
     let temLua = false; percorrerInst(dm, i => { if (i.ClassName === 'Script' && i.props.Language !== 'JavaScript' && (i.fonte || '').trim()) temLua = true; });
     if (temLua) { try { await prepararLua(); luaOk = true; } catch (e) { log('error', 'Não foi possível carregar o Lua (sem internet?): ' + e.message); } }
-    criarJogador(); criarPersonagem(); copiarGui(false);
+    // "Rodar servidor" no Studio: os scripts rodam sem nenhum jogador; a câmera voa livre
+    const soServidor = !!opcoes.semJogador;
+    if (!soServidor) { criarJogador(); criarPersonagem(); copiarGui(false); }
+    else { const q = opcoes.posInicial || [0, 12, 30]; estado.pos.set(+q[0] || 0, +q[1] || 0, +q[2] || 0); distCam = 18; log('log', '⚙️ Rodando só o servidor (sem jogador). WASD move a câmera, Espaço sobe, Q ou Shift desce, arraste para olhar.'); }
     percorrerInst(dm, i => { if (i.ClassName === 'Script' && (emMundo(i) || dentroDe(i, sss))) iniciarScript(i); });
-    for (const g of jogador.gui.filhos) percorrerInst(g, i => { if (i.ClassName === 'Script') iniciarScript(i); });
-    agendar(0.05, () => players.sinal('PlayerAdded').Fire(jogador.p));
+    if (jogador) { for (const g of jogador.gui.filhos) percorrerInst(g, i => { if (i.ClassName === 'Script') iniciarScript(i); }); agendar(0.05, () => players.sinal('PlayerAdded').Fire(jogador.p)); }
     // multijogador: só quando o criador liga Players.Multiplayer e o jogo tem uma sala (aberto pelo jogar.html)
-    if (players.props.Multiplayer && opcoes.sala && window.ASR) iniciarRede();
+    if ((players.props.Multiplayer || opcoes.forcarMultiplayer) && opcoes.sala && window.ASR && !soServidor) iniciarRede();
 
     // HUD: placar (leaderstats) e vida
     const hud = document.createElement('div'); hud.className = 'as-hud'; container.appendChild(hud);
@@ -1064,6 +1069,14 @@ end
         raiz.props.Position = [estado.pos.x, estado.pos.y + 3, estado.pos.z];
         estado.animT += dt * Math.hypot(estado.vel.x, estado.vel.z) * 0.45;
         toques();
+      } else if (opcoes.semJogador) {
+        // câmera livre do modo servidor
+        let ix = 0, iz = 0, iy = 0;
+        if (teclas.W || teclas.Up) iz += 1; if (teclas.S || teclas.Down) iz -= 1; if (teclas.A || teclas.Left) ix -= 1; if (teclas.D || teclas.Right) ix += 1;
+        if (teclas.Space || teclas.E) iy += 1; if (teclas.Q || teclas.LeftShift) iy -= 1;
+        ix += joy.x; iz -= joy.y;
+        const vel = 40 * dt; frente.set(-Math.sin(estado.yaw), 0, -Math.cos(estado.yaw)); lado.set(-frente.z, 0, frente.x);
+        estado.pos.x += (frente.x * iz + lado.x * ix) * vel; estado.pos.z += (frente.z * iz + lado.z * ix) * vel; estado.pos.y += iy * vel;
       }
       fisicaSoltas(dt);
       runService.sinal('Heartbeat').Fire(dt);
