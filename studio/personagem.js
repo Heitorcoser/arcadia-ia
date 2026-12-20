@@ -130,24 +130,30 @@
     let aba = 'aparencia';
     $('#pz-nome').value = av.nome; $('#pz-nome').oninput = e => { av.nome = e.target.value.slice(0, 40) || 'Meu personagem'; };
     $('#pz-abas').onclick = e => { const b = e.target.closest('[data-aba]'); if (!b) return; aba = b.dataset.aba; editando = null; [...$('#pz-abas').children].forEach(x => x.classList.toggle('on', x === b)); render(); };
-    const chips = (campo, lista) => `<div class="chips">${lista.map(([v, t]) => `<button data-campo="${campo}" data-v="${v}" class="${av[campo] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    const cores = (campo, lista) => `<div class="cores">${lista.map(c => `<i style="background:${c}" data-cor="${campo}" data-v="${c}" title="${c}"></i>`).join('')}<input type="color" data-corlivre="${campo}" value="${av[campo]}"></div>`;
+    // plano grátis: só rosto e cores; o resto aparece com cadeado (plano Pro)
+    const livre = campo => A().temPro() || A().LIVRES_GRATIS.includes(campo);
+    const cadeado = campo => livre(campo) ? '' : ' style="opacity:.45" title="Plano Pro"';
+    const chips = (campo, lista) => `<div class="chips"${cadeado(campo)}>${lista.map(([v, t]) => `<button data-campo="${campo}" data-v="${v}" class="${av[campo] === v ? 'on' : ''}">${t}${!livre(campo) && av[campo] !== v ? ' 🔒' : ''}</button>`).join('')}</div>`;
+    const cores = (campo, lista) => `<div class="cores"${cadeado(campo)}>${lista.map(c => `<i style="background:${c}" data-cor="${campo}" data-v="${c}" title="${c}"></i>`).join('')}<input type="color" data-corlivre="${campo}" value="${av[campo]}"${livre(campo) ? '' : ' disabled'}></div>`;
+    const avisoPro = () => A().temPro() ? '' : '<div style="background:#2a1a4a;border:1px solid #6d4bc4;border-radius:10px;padding:9px 11px;margin:6px 0 10px;font-size:12.5px;line-height:1.45">🔒 No plano grátis você muda o <b>rosto</b> e as <b>cores</b>. Cabeça, corpo, cabelo, chapéu, acessórios e animações são do <b>plano Pro</b>. <button class="b" data-ir-planos style="height:26px;margin-left:4px">⭐ Ver planos</button></div>';
+    const bloqueado = () => { msg('🔒 Isso é do plano Pro. No grátis dá para mudar o rosto e as cores.', 'err'); };
     function render() {
       const O = A().OPCOES, c = $('#pz-cont'); botoesAnim();
-      if (aba === 'aparencia') c.innerHTML = `<h4>Corpo</h4>${chips('corpo', O.corpo)}<h4>Cabeça</h4>${chips('cabeca', O.cabeca)}<h4>Pele</h4>${cores('pele', PELES)}
+      if (aba === 'aparencia') c.innerHTML = `${avisoPro()}<h4>Corpo</h4>${chips('corpo', O.corpo)}<h4>Cabeça</h4>${chips('cabeca', O.cabeca)}<h4>Pele</h4>${cores('pele', PELES)}
         <h4>Rosto</h4>${chips('rosto', O.rosto)}${av.rosto === 'emoji' ? `<div class="linha"><label>Emoji do rosto</label><input class="campo" style="width:90px;font-size:20px;text-align:center" id="pz-emoji" maxlength="8" value="${esc(av.emoji)}"></div>` : `<div class="linha"><label>Cor dos olhos e boca</label>${cores('corRosto', ['#222222', '#ffffff', '#1e3a8a', '#7c2d12'])}</div>`}`;
-      if (aba === 'roupas') c.innerHTML = `<h4>Camisa</h4>${cores('camisa', CORES)}<h4>Calça</h4>${cores('calca', CORES)}<h4>Sapato</h4>${cores('sapato', CORES)}
+      if (aba === 'roupas') c.innerHTML = `${avisoPro()}<h4>Camisa</h4>${cores('camisa', CORES)}<h4>Calça</h4>${cores('calca', CORES)}<h4>Sapato</h4>${cores('sapato', CORES)}
         <h4>Cabelo</h4>${chips('cabelo', O.cabelo)}${cores('corCabelo', ['#111111', '#4a2c17', '#8b5a2b', '#e8c170', '#f97316', '#ef4444', '#3b82f6', '#a855f7', '#ec4899', '#ffffff'])}
         <h4>Chapéu</h4>${chips('chapeu', O.chapeu)}${cores('corChapeu', CORES)}`;
-      if (aba === 'acessorios') c.innerHTML = `<h4>Acessório</h4>${chips('acessorio', O.acessorio)}<h4>Cor do acessório</h4>${cores('corAcessorio', CORES)}`;
-      if (aba === 'animacoes') renderAnims(c);
+      if (aba === 'acessorios') c.innerHTML = `${avisoPro()}<h4>Acessório</h4>${chips('acessorio', O.acessorio)}<h4>Cor do acessório</h4>${cores('corAcessorio', CORES)}`;
+      if (aba === 'animacoes') { if (!A().temPro()) c.innerHTML = avisoPro() + '<p style="color:#8b93ab;font-size:13px">Com o plano Pro você escolhe e cria animações para o seu personagem e usa as do Marketplace.</p>'; else renderAnims(c); }
       if ($('#pz-emoji')) $('#pz-emoji').oninput = e => { av.emoji = e.target.value || '😎'; mudou(); };
     }
     $('#pz-cont').addEventListener('click', e => {
-      const ch = e.target.closest('[data-campo]'); if (ch) { av[ch.dataset.campo] = ch.dataset.v; mudou(); render(); return; }
-      const co = e.target.closest('[data-cor]'); if (co) { av[co.dataset.cor] = co.dataset.v; mudou(); render(); return; }
+      if (e.target.closest('[data-ir-planos]')) { const C = Conta(); if (C && C.planos) C.planos('loja'); return; }
+      const ch = e.target.closest('[data-campo]'); if (ch) { if (!livre(ch.dataset.campo)) return bloqueado(); av[ch.dataset.campo] = ch.dataset.v; mudou(); render(); return; }
+      const co = e.target.closest('[data-cor]'); if (co) { if (!livre(co.dataset.cor)) return bloqueado(); av[co.dataset.cor] = co.dataset.v; mudou(); render(); return; }
     });
-    $('#pz-cont').addEventListener('input', e => { const cl = e.target.closest('[data-corlivre]'); if (cl) { av[cl.dataset.corlivre] = cl.value; mudou(); } });
+    $('#pz-cont').addEventListener('input', e => { const cl = e.target.closest('[data-corlivre]'); if (cl) { if (!livre(cl.dataset.corlivre)) return bloqueado(); av[cl.dataset.corlivre] = cl.value; mudou(); } });
 
     /* ---------- animações ---------- */
     function renderAnims(c) {
@@ -217,7 +223,7 @@
 
     /* ---------- salvar e publicar ---------- */
     async function salvarTudo() {
-      av = A().salvar(av);
+      av = A().salvar(A().paraPlano(av));
       const C = Conta();
       if (C && C.logado()) { try { await C.api('salvarNuvem', { chave: 'avatar', valor: JSON.stringify(av) }); return '✓ Salvo neste aparelho e na sua conta ☁️. Ele já aparece nos jogos do Studio.'; } catch (e) { return '✓ Salvo neste aparelho (a nuvem falhou: ' + e.message + ')'; } }
       return '✓ Salvo neste aparelho. Ele já aparece nos jogos do Studio. Entre numa conta para levar ele para outros aparelhos.';

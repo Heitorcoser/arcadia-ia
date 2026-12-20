@@ -1745,8 +1745,25 @@ ACOES.seloImagem = function (r) {
 /* ---- vídeos nos jogos (Developer Pro: 10 por mês; Developer Pro Max: 50 por mês) ---- */
 function videosDoJogo(dados) {
   var o = null; try { o = typeof dados === 'string' ? JSON.parse(dados) : dados; } catch (e) { o = null; }
-  var a = o && o.arquivos, out = []; if (!a || typeof a !== 'object') return out;
-  Object.keys(a).forEach(function (n) { var f = a[n]; if (f && f.b64 && EXT_VIDEO_JOGO.test(n)) out.push({ nome: n, tam: String(f.conteudo || '').length }); });
+  var a = o && o.arquivos, out = []; if (!o || typeof o !== 'object') return out;
+  // projetos de arquivos: arquivos .mp4/.webm/... do projeto
+  if (a && typeof a === 'object') Object.keys(a).forEach(function (n) { var f = a[n]; if (f && f.b64 && EXT_VIDEO_JOGO.test(n)) out.push({ nome: n, tam: String(f.conteudo || '').length }); });
+  // jogos 3D (cenas): vídeo enviado do aparelho fica dentro da cena como data:video (VideoFrame.Video, por exemplo)
+  var vistos = {};
+  (function andar(x, prof) {
+    if (prof > 60 || x == null) return;
+    if (typeof x === 'string') {
+      if (x.length > 200 && /^data:video\/[\w.+-]+;base64,/.test(x.slice(0, 60))) {
+        var id = 'cena:' + x.length + ':' + sha256(x.slice(0, 3000) + x.slice(-3000)).slice(0, 16);
+        if (!vistos[id]) { vistos[id] = 1; out.push({ nome: id, tam: x.length - x.indexOf(',') - 1 }); }
+      }
+      return;
+    }
+    if (typeof x !== 'object') return;
+    if (x === a) return; // os arquivos já foram contados acima
+    if (Array.isArray(x)) { for (var i = 0; i < x.length; i++) andar(x[i], prof + 1); return; }
+    for (var k in x) andar(x[k], prof + 1);
+  })(o, 0);
   return out;
 }
 (function () {
@@ -1936,5 +1953,22 @@ function limparVisual(o) {
     var ant = r.id ? achar('Conteudos', 'id', String(r.id)) : null; if (ant && ant.tipo !== 'visual') r.id = '';
     r.dados = JSON.stringify(limparVisual(o));
     return publicar(r);
+  };
+})();
+
+/* ---- personagem no plano grátis: só rosto e cores (cabeça, corpo, cabelo, chapéu, acessórios e animações são do Pro).
+   A nuvem guarda o personagem já limitado, para não dar para montar skins do Marketplace e levar para outros aparelhos. ---- */
+var AVATAR_LIVRES = ['formato', 'versao', 'nome', 'pele', 'camisa', 'calca', 'sapato', 'rosto', 'emoji', 'corRosto', 'atualizado'];
+(function () {
+  var salvarN = ACOES.salvarNuvem;
+  ACOES.salvarNuvem = function (r) {
+    if (String(r.chave || '') === 'avatar') {
+      var conta = contaDoToken(r.token).conta, a = planosAtivos(conta);
+      if (!(a.pro || a.promax)) {
+        var o = jsonOu(r.valor, null);
+        if (o) { var limpo = {}; AVATAR_LIVRES.forEach(function (k) { if (o[k] !== undefined) limpo[k] = o[k]; }); limpo.formato = 'arcadia-avatar'; r.valor = JSON.stringify(limpo); }
+      }
+    }
+    return salvarN(r);
   };
 })();
