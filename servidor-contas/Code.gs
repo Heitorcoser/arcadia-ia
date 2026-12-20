@@ -1745,8 +1745,25 @@ ACOES.seloImagem = function (r) {
 /* ---- vídeos nos jogos (Developer Pro: 10 por mês; Developer Pro Max: 50 por mês) ---- */
 function videosDoJogo(dados) {
   var o = null; try { o = typeof dados === 'string' ? JSON.parse(dados) : dados; } catch (e) { o = null; }
-  var a = o && o.arquivos, out = []; if (!a || typeof a !== 'object') return out;
-  Object.keys(a).forEach(function (n) { var f = a[n]; if (f && f.b64 && EXT_VIDEO_JOGO.test(n)) out.push({ nome: n, tam: String(f.conteudo || '').length }); });
+  var a = o && o.arquivos, out = []; if (!o || typeof o !== 'object') return out;
+  // projetos de arquivos: arquivos .mp4/.webm/... do projeto
+  if (a && typeof a === 'object') Object.keys(a).forEach(function (n) { var f = a[n]; if (f && f.b64 && EXT_VIDEO_JOGO.test(n)) out.push({ nome: n, tam: String(f.conteudo || '').length }); });
+  // jogos 3D (cenas): vídeo enviado do aparelho fica dentro da cena como data:video (VideoFrame.Video, por exemplo)
+  var vistos = {};
+  (function andar(x, prof) {
+    if (prof > 60 || x == null) return;
+    if (typeof x === 'string') {
+      if (x.length > 200 && /^data:video\/[\w.+-]+;base64,/.test(x.slice(0, 60))) {
+        var id = 'cena:' + x.length + ':' + sha256(x.slice(0, 3000) + x.slice(-3000)).slice(0, 16);
+        if (!vistos[id]) { vistos[id] = 1; out.push({ nome: id, tam: x.length - x.indexOf(',') - 1 }); }
+      }
+      return;
+    }
+    if (typeof x !== 'object') return;
+    if (x === a) return; // os arquivos já foram contados acima
+    if (Array.isArray(x)) { for (var i = 0; i < x.length; i++) andar(x[i], prof + 1); return; }
+    for (var k in x) andar(x[k], prof + 1);
+  })(o, 0);
   return out;
 }
 (function () {
