@@ -109,3 +109,9 @@ Para voltar ao servidor de verdade: `localStorage.removeItem('arcadia.contasUrl'
 - **O dono** (`CONFIG.CRIADORES`) tem tudo, sem limites.
 - **E-mails:** o Gmail de conta comum manda uns 100 por dia; o painel do dono mostra quantos ainda dá para mandar.
 - Abas novas na planilha: `Carteira`, `Extrato` e `TempoJogo` (essa é limpa todo dia).
+
+## Teste grátis, cards e trocar de conta (1.49.0)
+
+- **Teste grátis** (`testarPlano`): Pro e Developer Pro por 7 dias, Pro Max e Developer Pro Max por 3 dias. Cada conta testa até 2 planos na vida, um de cada vez, e não repete o mesmo. A coluna `testes` entra sozinha na aba `Carteira`. Comprar durante o teste começa o plano pago na hora.
+- **Cards dos jogos** nos visuais (`cards` em `limparVisual`).
+- **Trocar de conta** é só no site (até 5 contas salvas no aparelho); o servidor não muda.

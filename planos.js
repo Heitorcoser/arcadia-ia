@@ -198,12 +198,15 @@
   }
   function planosHtml() {
     const e = estado;
-    return `<div class="pl-grade">${Object.keys(PLANOS).map(p => {
+    const T0 = e.testes;
+    return `${T0 && !e.dono ? `<div class="pl-bloco" style="margin:0 0 14px"><b>🎁 Teste grátis</b> <span class="pl-aviso">Pro e Developer Pro: 7 dias. Pro Max e Developer Pro Max: 3 dias. Cada conta testa até 2 planos, um de cada vez. ${T0.ativo ? 'Testando agora: <b>' + PLANOS[T0.ativo].nome + '</b>.' : 'Restam <b>' + T0.restantes + '</b>.'}</span></div>` : ''}<div class="pl-grade">${Object.keys(PLANOS).map(p => {
       const P = PLANOS[p], at = e.planos[p], precos = (e.precos && e.precos[p]) || PRECOS[p];
-      const ativo = at ? `<div class="pl-ativo">✅ ${at.dono ? 'Você é o dono' : Number(at.ate) === -1 ? 'Seu para sempre' : 'Ativo até ' + data(at.ate)}${at.dado ? ' · presente do dono' : ''}
-        ${!at.dono && Number(at.ate) !== -1 && !at.dado ? `<label><input type="checkbox" data-renovar="${p}" ${at.renovar ? 'checked' : ''}> Renovar sozinho (${at.renovar ? precos[at.renovar] + ' 🪙 por ' + NOME_PER[at.renovar] : 'desligado'})</label>` : ''}</div>` : '';
+      const T = e.testes || { usados: [], restantes: 0, ativo: '', dias: {} }, podeTestar = !at && !e.dono && T.restantes > 0 && !T.ativo && !T.usados.includes(p);
+      const ativo = at ? `<div class="pl-ativo">${at.teste ? '🧪 Testando grátis até ' + data(at.ate) : '✅ ' + (at.dono ? 'Você é o dono' : Number(at.ate) === -1 ? 'Seu para sempre' : 'Ativo até ' + data(at.ate))}${at.dado ? ' · presente do dono' : ''}
+        ${!at.dono && Number(at.ate) !== -1 && !at.dado && !at.teste ? `<label><input type="checkbox" data-renovar="${p}" ${at.renovar ? 'checked' : ''}> Renovar sozinho (${at.renovar ? precos[at.renovar] + ' 🪙 por ' + NOME_PER[at.renovar] : 'desligado'})</label>` : ''}</div>` : '';
       const botoes = e.dono ? '' : `<div class="pl-precos">${PERIODOS.map(([k, n]) => { const v = precos[k], falta = v - e.saldo; return `<button data-comprar="${p}" data-periodo="${k}" ${falta > 0 || (at && Number(at.ate) === -1) ? 'disabled' : ''} title="${falta > 0 ? 'Faltam ' + num(falta) + ' Arcatix' : ''}">${n}<b>${num(v)} 🪙</b>${falta > 0 ? `<small style="color:#fca5a5">faltam ${num(falta)}</small>` : k === 'ano' ? `<small style="color:#86efac">economize ${num(precos.mes * 12 - v)}</small>` : ''}</button>`; }).join('')}</div>`;
-      return `<div class="pl-card"><div class="cab" style="background:${P.cor}"><span class="tag">${at ? 'SEU' : p.indexOf('dev') === 0 ? 'CRIADORES' : 'JOGADORES'}</span><span class="em">${selo(p, 34)}</span><h3>${P.nome}</h3><small>${P.frase}</small></div><ul>${P.itens.map(i => `<li>${i}</li>`).join('')}</ul>${ativo}${botoes}</div>`;
+      const teste = podeTestar ? `<div style="padding:12px 12px 0"><button class="pl-btn ouro" style="width:100%" data-testar="${p}">🎁 Testar grátis por ${T.dias[p] || (p.indexOf('max') > 0 ? 3 : 7)} dias</button></div>` : '';
+      return `<div class="pl-card"><div class="cab" style="background:${P.cor}"><span class="tag">${at ? (at.teste ? 'TESTE' : 'SEU') : p.indexOf('dev') === 0 ? 'CRIADORES' : 'JOGADORES'}</span><span class="em">${selo(p, 34)}</span><h3>${P.nome}</h3><small>${P.frase}</small></div><ul>${P.itens.map(i => `<li>${i}</li>`).join('')}</ul>${ativo}${teste}${botoes}</div>`;
     }).join('')}</div>
     <div class="pl-bloco"><h4>💳 Pix e cartão</h4><p class="pl-aviso" style="margin:0">Comprar Arcatix com Pix ou cartão: <b>em breve</b>. Por enquanto, ganhe Arcatix com jogos seus que tenham jogadores (veja 🪙 Ganhar Arcatix).</p></div>`;
   }
@@ -238,6 +241,11 @@
       b.disabled = true;
       try { estado = await c.api('comprarPlano', { plano: p, periodo: per }); c.atualizarUsuario(estado.usuario); render(); msg('🎉 ' + estado.texto + ' Mandamos um e-mail para você.', true); }
       catch (er) { msg(er.message); b.disabled = false; }
+    });
+    document.querySelectorAll('[data-testar]').forEach(b => b.onclick = async () => {
+      const p = b.dataset.testar; if (!confirm(`Começar o teste grátis do ${PLANOS[p].nome}? Cada conta testa só 2 planos.`)) return;
+      b.disabled = true;
+      try { estado = await c.api('testarPlano', { plano: p }); c.atualizarUsuario(estado.usuario); render(); msg('🧪 ' + estado.texto, true); } catch (er) { msg(er.message); b.disabled = false; }
     });
     document.querySelectorAll('[data-renovar]').forEach(i => i.onchange = async () => {
       try { estado = await c.api('renovacaoPlano', { plano: i.dataset.renovar, ligar: i.checked }); render(); msg(i.checked ? 'Renovação automática ligada.' : 'Renovação automática desligada.', true); } catch (er) { msg(er.message); i.checked = !i.checked; }
@@ -433,7 +441,7 @@
     const s = SLIDES[Math.floor(Math.random() * SLIDES.length)];
     const a = document.createElement('div'); a.className = 'pl-anuncio compacto';
     a.innerHTML = `<div class="box">${videoHtml(s)}<div class="txt">${esc(s.texto)}</div>
-      <div class="pe"><button class="pl-btn ouro" data-arc-planos-ad="loja">Ver planos</button><button class="pl-btn sec" data-arc-planos-ad="comparar">📊 Comparar</button><button class="pl-btn sec" id="pl-ad-fechar" disabled>Fechar (5)</button></div></div>`;
+      <div class="pe"><button class="pl-btn ouro" data-arc-planos-ad="loja">🎁 Testar grátis</button><button class="pl-btn sec" data-arc-planos-ad="comparar">📊 Comparar</button><button class="pl-btn sec" id="pl-ad-fechar" disabled>Fechar (5)</button></div></div>`;
     player.appendChild(a);
     let n = 5; const b = a.querySelector('#pl-ad-fechar');
     const tm = setInterval(() => { n--; if (n > 0) b.textContent = `Fechar (${n})`; else { clearInterval(tm); b.disabled = false; b.textContent = 'Fechar ✕'; } }, 1000);
