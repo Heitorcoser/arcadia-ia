@@ -1123,6 +1123,16 @@ end
       avancar(seg, teclasTeste) { Object.assign(teclas, teclasTeste || {}); for (let i = 0; i < Math.round(seg * 60); i++) { passo(PASSO); if (rede && i % 4 === 0) passoRede(PASSO * 4); } for (const k in teclasTeste || {}) teclas[k] = false; poseCorpo(0); atualizarHud(); renderer.render(cena, camera); },
       get angulos() { return { corpo: estado.corpoYaw, camera: estado.yaw }; }, // para testes: para onde o corpo e a câmera olham
       get jogadorPos() { return estado.pos.toArray().map(v => Math.round(v * 100) / 100); },
+      // barra de comando (MCP executar_codigo): roda um trecho de Lua ou JavaScript dentro do jogo que está rodando
+      executar(codigo, linguagem) {
+        const js = /^j/i.test(linguagem || ''), c = String(codigo || '');
+        const umaExpr = !c.includes('\n') && !/^\s*(local|for|if|while|function|return|print|warn|repeat|do|const|let|var|await|async|class|throw|try|switch)\b/.test(c) && !/(^|[^=~<>!])=([^=]|$)/.test(c) && !/;\s*\S/.test(c);
+        const fonte = umaExpr && c.trim() ? (js ? `print(${c.replace(/;\s*$/, '')})` : `print(${c})`) : c;
+        const s = new Inst('Script', 'Comando', { Language: js ? 'JavaScript' : 'Lua', Enabled: true, Source: fonte }); s.fonte = fonte;
+        (js ? rodarJs : rodarLua)(s, fonte);
+        return true;
+      },
+      get estado() { return { tempo: Math.round(tempo * 100) / 100, jogadorPos: estado.pos.toArray().map(v => Math.round(v * 100) / 100), vida: humanoide ? humanoide.props.Health : null, morto: !!estado.morto, noChao: !!estado.chao }; },
       get tempo() { return tempo; },
       get rede() { return rede ? { conectado: rede.conectado, souHost: rede.souHost, meuId: rede.meuId, servidor: rede.n, remotos: [...remotos.values()].map(r => ({ id: r.id, nome: r.inst.Name, pos: r.pos.toArray().map(v => Math.round(v * 10) / 10) })) } : null; }, // para testes
     };
