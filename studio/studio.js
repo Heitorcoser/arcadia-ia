@@ -1587,15 +1587,43 @@
       return `✓ Animação guardada. Escolha ela em 🧍 Meu personagem → Animações.`;
     }
   }
+  /* Personagens prontos da Arcádia: viram o StarterCharacter (personagem de todos) ou um NPC */
+  const PRONTOS_PERS = [
+    { k: 'floppa', i: '🐱', t: 'Floppa quadrado', d: 'Gato caracal de blocos, anda em quatro patas', props: { Aparencia: 'Monstro', Monstro: 'Floppa' } },
+    { k: 'cavaleiro', i: '🛡️', t: 'Cavaleiro', d: 'Armadura e espada', props: { Aparencia: 'Personalizado', Avatar: JSON.stringify({ nome: 'Cavaleiro', pele: '#ffcf9e', camisa: '#9ca3af', calca: '#4b5563', sapato: '#374151', chapeu: 'capacete', corChapeu: '#9ca3af', acessorio: 'espada', corAcessorio: '#78350f', rosto: 'bravo', cabelo: 'nenhum', corpo: 'forte' }) } },
+    { k: 'ninja', i: '🥷', t: 'Ninja', d: 'Todo de preto, rápido', props: { Aparencia: 'Personalizado', Avatar: JSON.stringify({ nome: 'Ninja', pele: '#e0ac69', camisa: '#111827', calca: '#111827', sapato: '#111827', chapeu: 'capacete', corChapeu: '#111827', acessorio: 'espada', corAcessorio: '#ef4444', rosto: 'bravo', cabelo: 'nenhum', corpo: 'magro' }) } },
+    { k: 'astronauta', i: '🧑‍🚀', t: 'Astronauta', d: 'Roupa espacial e mochila', props: { Aparencia: 'Personalizado', Avatar: JSON.stringify({ nome: 'Astronauta', pele: '#ffcf9e', camisa: '#f3f4f6', calca: '#e5e7eb', sapato: '#9ca3af', chapeu: 'capacete', corChapeu: '#e5e7eb', acessorio: 'mochila', corAcessorio: '#9ca3af', rosto: 'surpreso', cabelo: 'nenhum' }) } },
+    { k: 'pirata', i: '🏴‍☠️', t: 'Pirata', d: 'Cartola, capa e piscadinha', props: { Aparencia: 'Personalizado', Avatar: JSON.stringify({ nome: 'Pirata', pele: '#d9a066', camisa: '#7f1d1d', calca: '#1f2937', sapato: '#111827', chapeu: 'cartola', corChapeu: '#111111', acessorio: 'capa', corAcessorio: '#111827', rosto: 'piscada', cabelo: 'longo', corCabelo: '#2b1a0e' }) } },
+    { k: 'robo', i: '🤖', t: 'Robô', d: 'Metal e antena', props: { Aparencia: 'Monstro', Monstro: 'Robô' } },
+    { k: 'zumbi', i: '🧟', t: 'Zumbi', d: 'Braços para frente', props: { Aparencia: 'Monstro', Monstro: 'Zumbi' } },
+    { k: 'alien', i: '👽', t: 'Alien', d: 'Cabeção e antenas', props: { Aparencia: 'Monstro', Monstro: 'Alien' } },
+  ];
+  function htmlProntos() {
+    return `<div class="m-sec" style="margin-top:0">⭐ Prontos da Arcádia: use como StarterCharacter (o personagem de todos) ou como NPC</div>
+      <div class="mk-grade" style="margin-bottom:14px">${PRONTOS_PERS.map(p => `<div class="mk-card"><div class="cp" style="font-size:42px">${p.i}</div><div class="tx"><b>${esc(p.t)}</b>${esc(p.d)}</div>
+      <div class="ac" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-pronto="${p.k}" data-modo="starter">Usar como StarterCharacter</button><button class="btn" data-pronto="${p.k}" data-modo="npc">Criar NPC</button></div></div>`).join('')}</div>
+      <div class="m-sec">🌐 Da comunidade</div>`;
+  }
+  function usarPronto(k, modo) {
+    const p = PRONTOS_PERS.find(x => x.k === k); if (!p) return;
+    if (!ehCena()) return toast('Abra um jogo 3D para usar personagens prontos');
+    if (modo === 'npc') { fecharModal(); inserirObjeto('NPC', null, Object.assign({ Comportamento: 'Andar por aí' }, N.copia(p.props))); const r = noSel(); if (r) { r.no.Name = p.t.replace(/\s+/g, ''); registrar(); renderArvore(); } return toast(`${p.i} NPC ${p.t} colocado na cena`); }
+    const pl = servico('Players'); let sc = pl.children.find(c => c.ClassName === 'StarterCharacter');
+    if (!sc) { sc = N.criar('StarterCharacter', {}, 'StarterCharacter'); pl.children.push(sc); }
+    Object.assign(sc.props, { Aparencia: 'Personalizado', Monstro: 'Zumbi', Avatar: '', ModeloFBX: '' }, N.copia(p.props));
+    fecharModal(); sel = [sc.id]; expandidos.add(pl.id); registrar(); aoSelecionar();
+    toast(`${p.i} ${p.t} virou o personagem de todos. Aperte Jogar para testar`, 5000);
+  }
   async function telaMarketplace(tipo = 'item') {
     const C = Conta();
     modal(`<div class="m-cab"><h2>🛒 Marketplace</h2><button data-fechar>✕</button></div><div class="m-corpo">
       <div class="mk-abas">${[['item', '🧩 Itens'], ['personagem', '🧍 Personagens'], ['animacao', '💃 Animações']].map(([k, t]) => `<button class="btn ${k === tipo ? 'on' : ''}" data-mk="${k}">${t}</button>`).join('')}<span style="flex:1"></span><button class="btn" data-mkmeu>🧍 Meu personagem</button></div>
       <p style="color:var(--fraco);font-size:12.5px;margin:0 0 10px">${tipo === 'item' ? 'Modelos prontos feitos pela comunidade. Para publicar um seu: ' + (TOQUE ? 'segure o dedo' : 'botão direito') + ' num modelo do Explorer (ou na cena) → <b>Publicar no Marketplace</b>.' : tipo === 'personagem' ? 'Personagens da comunidade: vista um e ele aparece nos jogos.' : 'Animações da comunidade: pegue e escolha em Meu personagem → Animações.'}</p>
-      <div id="mk-lista" class="mk-grade"><div style="color:var(--fraco2)">Carregando…</div></div><div id="mk-msg" style="margin-top:10px;font-weight:600"></div></div>`);
+      ${tipo === 'personagem' ? htmlProntos() : ''}<div id="mk-lista" class="mk-grade"><div style="color:var(--fraco2)">Carregando…</div></div><div id="mk-msg" style="margin-top:10px;font-weight:600"></div></div>`);
     const cx = $('#modal-caixa');
     cx.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => telaMarketplace(b.dataset.mk));
     cx.querySelector('[data-mkmeu]').onclick = () => { fecharModal(); acao('personagem'); };
+    cx.querySelectorAll('[data-pronto]').forEach(b => b.onclick = () => usarPronto(b.dataset.pronto, b.dataset.modo));
     const lista = $('#mk-lista');
     if (!C || !C.servidorLigado()) { lista.innerHTML = '<div style="color:var(--fraco2)">O Marketplace precisa do servidor de contas.</div>'; return; }
     const mostrar = r => {

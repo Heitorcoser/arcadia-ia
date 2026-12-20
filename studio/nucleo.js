@@ -71,7 +71,7 @@
     TextXAlignment: ['Left', 'Center', 'Right'],
     Face: ['Front', 'Back', 'Top', 'Bottom', 'Left', 'Right'],
     Aparencia: ['Personalizado', 'Monstro', 'Modelo 3D (FBX)', 'Avatar do jogador'],
-    Monstro: ['Zumbi', 'Esqueleto', 'Robô', 'Demônio', 'Golem', 'Fantasma', 'Alien', 'Aranha gigante', 'Slime'],
+    Monstro: ['Zumbi', 'Esqueleto', 'Robô', 'Demônio', 'Golem', 'Fantasma', 'Alien', 'Aranha gigante', 'Slime', 'Floppa'],
     Comportamento: ['Parado', 'Andar por aí', 'Seguir jogador', 'Atacar jogador', 'Fugir do jogador'],
     Estilo: ['Padrão', 'Realista', 'Futurista', 'Jogo antigo', 'Desenho', 'Terror', 'Pôr do sol', 'Noite de neon'],
   };
