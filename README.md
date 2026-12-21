@@ -49,7 +49,9 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 ### A Escolha
 Simulador de vida em 2D com escolhas em balões, inspirado em BitLife. Grátis para todos; os planos Pro e Pro Max só liberam extras.
 
-- **Onde nascer:** favela, roça ou cidade grande, cada lugar com situações e empregos próprios
+- **Onde nascer:** 26 países, na favela, na roça ou na cidade grande, cada lugar com situações e empregos próprios
+- **Países e idiomas:** aprender idiomas, emigrar com visto ou sem documentos e ganhar cidadania
+- **255 situações de escolha** em balões, de bebê a idoso
 - **66 carreiras e 294 cargos:** de médico e juiz a MC, peão de rodeio e presidente da República
 - **PM e BOPE:** concurso, academia, carta lacrada e o Curso de Operações Especiais em três fases
 - **Cinco facções inventadas:** do Novato ao Chefão, com serviços, guerras e batidas policiais
@@ -57,7 +59,7 @@ Simulador de vida em 2D com escolhas em balões, inspirado em BitLife. Grátis p
 - **Amor e família:** namoro, casamento, filhos, netos e continuar a vida como seu filho
 - **Casas, carros e viagens:** do barraco à ilha particular, de avião, trem, metrô, carro ou navio
 - **Minijogos 2D:** tiro ao alvo, fuga, cofre, prova e racha
-- **8.130 finais** no Livro de Finais
+- **8.131 finais** no Livro de Finais
 
 **Pro:** escolher talento, carreira dos sonhos, onde nascer, família e aparência, segunda chance e 3 vidas salvas. **Pro Max:** máquina do tempo, Modo Deus, dois talentos, nascer na realeza, dicas de finais e 10 vidas salvas.
 

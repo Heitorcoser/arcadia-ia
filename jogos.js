@@ -661,12 +661,12 @@ const CAPA_HOSPITAL = `
   <path d="M20 40 h60 l12 -22 l14 44 l12 -22 h70" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85"/>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.56.0";
+window.ARCADIA_VERSAO = "1.57.0";
 
 window.JOGOS = [
   {
     id: "a-escolha",
-    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-21",
     nome: "A Escolha",
     genero: "Simulação",
@@ -678,20 +678,22 @@ window.JOGOS = [
     criadoPor: "Claude (Anthropic)",
     duracao: "Uma vida em 10–30 min (sem fim, dá para seguir com os filhos)",
     classificacao: "14+",
-    finais: 8130,
+    finais: 8131,
     caminho: "jogos/a-escolha/index.html",
     capa: CAPA_AESCOLHA,
-    novidades: "Lançamento: nasça na favela, na roça ou na cidade grande e escolha tudo em balões. 66 carreiras, BOPE do concurso ao comando, cinco facções inventadas, minijogos e 8.130 finais.",
+    novidades: "Versão 1.1: 26 países com cidades, nomes e idiomas, mudar de país com visto e cidadania, 255 situações de escolha e a escola agora termina na idade certa.",
     sinopse:
       "Você nasce, e o resto é com você. Estude, trabalhe, namore, case, tenha filhos, vire astro, presidente, operador do BOPE ou chefão de facção. Cada escolha em balão leva a um dos mais de 8 mil finais.",
     descricao: [
       "A ESCOLHA é um simulador de vida em 2D. A cada ano aparecem situações em balões e você escolhe o que fazer: estudar ou colar, fazer bullying ou defender o colega, aceitar o suborno ou recusar, casar ou fugir.",
-      "Você nasce na favela, na roça ou na cidade grande, cada lugar com situações e empregos próprios. São 66 carreiras e quase 300 cargos: médico, juiz, astronauta, MC, peão de rodeio, presidente da República, Polícia Militar e BOPE (com a carta do Curso de Operações Especiais) e as cinco facções inventadas, do Novato ao Chefão.",
+      "Você nasce no Brasil ou em outro dos 26 países, na favela, na roça ou na cidade grande, cada lugar com situações e empregos próprios. Dá para aprender idiomas e se mudar de país com visto de trabalho, de estudante ou sem documentos. São 66 carreiras e quase 300 cargos: médico, juiz, astronauta, MC, peão de rodeio, presidente da República, Polícia Militar e BOPE (com a carta do Curso de Operações Especiais) e as cinco facções inventadas, do Novato ao Chefão.",
       "Crimes, julgamentos e prisão, casas do barraco à ilha particular, carros, viagens de avião, trem, metrô ou navio, bichos de estimação, doenças, herança e a chance de continuar a vida como seu filho. Alguns momentos viram minijogos: tiro ao alvo, fuga, cofre, prova e racha.",
       "O jogo inteiro é grátis. O plano Pro deixa escolher talento, carreira dos sonhos, onde nascer, família e aparência. O Pro Max traz máquina do tempo, Modo Deus, dois talentos e nascer na realeza."
     ],
     mecanicas: [
-      "Uma vida ano a ano, com 140 situações de escolha em balões",
+      "Uma vida ano a ano, com 255 situações de escolha em balões",
+      "26 países, cada um com cidades, nomes, idioma, salários e situações próprias",
+      "Aprender idiomas, emigrar com visto de trabalho, de estudante ou sem documentos, e ganhar cidadania",
       "Nascer na favela, na roça ou na cidade grande, cada uma com eventos e empregos próprios",
       "66 carreiras e 294 cargos, com entrevistas, concursos, promoções e aposentadoria",
       "Carreira completa da PM ao BOPE: concurso, academia, carta lacrada e curso de operações especiais em três fases",
@@ -701,7 +703,7 @@ window.JOGOS = [
       "Casas do barraco no morro à ilha particular, carros, barcos, jatinho e financiamento",
       "Viagens e mudanças de avião, trem, metrô, ônibus, carro, moto ou navio",
       "Minijogos 2D: tiro ao alvo, pista de obstáculos, fuga, cofre, prova e racha",
-      "8.130 finais (tipo de vida × causa × fase da vida) mais 30 finais raros, no Livro de Finais",
+      "8.131 finais (tipo de vida × causa × fase da vida) mais 31 finais raros, no Livro de Finais",
       "Continuar como filho ou filha depois de morrer, geração após geração"
     ],
     controles: [

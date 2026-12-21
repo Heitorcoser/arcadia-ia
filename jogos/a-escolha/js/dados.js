@@ -19,13 +19,54 @@ D.cidades = [
   { id: 'cgr', nome: 'Campo Grande', uf: 'MS', custo: .92 }, { id: 'vix', nome: 'Vitória', uf: 'ES', custo: 1 }, { id: 'the', nome: 'Teresina', uf: 'PI', custo: .85 },
   { id: 'pvh', nome: 'Porto Velho', uf: 'RO', custo: .88 }, { id: 'pmw', nome: 'Palmas', uf: 'TO', custo: .88 }
 ];
+D.idiomas = { pt: 'Português', en: 'Inglês', es: 'Espanhol', fr: 'Francês', de: 'Alemão', it: 'Italiano', ja: 'Japonês', ko: 'Coreano', zh: 'Chinês', ru: 'Russo', hi: 'Hindi', ar: 'Árabe', nl: 'Holandês' };
+/* países: custo de vida e salário em relação ao Brasil (valores do jogo sempre em reais) */
 D.paises = [
-  { id: 'br', nome: 'Brasil', custo: 1, salario: 1 }, { id: 'pt', nome: 'Portugal', custo: 1.3, salario: 1.4 }, { id: 'us', nome: 'Estados Unidos', custo: 2, salario: 2.6 },
-  { id: 'ca', nome: 'Canadá', custo: 1.8, salario: 2.2 }, { id: 'jp', nome: 'Japão', custo: 1.9, salario: 2.1 }, { id: 'de', nome: 'Alemanha', custo: 1.8, salario: 2.3 },
-  { id: 'ie', nome: 'Irlanda', custo: 1.9, salario: 2.3 }, { id: 'au', nome: 'Austrália', custo: 1.9, salario: 2.4 }, { id: 'ar', nome: 'Argentina', custo: .8, salario: .8 },
-  { id: 'cl', nome: 'Chile', custo: 1, salario: 1.1 }, { id: 'it', nome: 'Itália', custo: 1.6, salario: 1.8 }, { id: 'fr', nome: 'França', custo: 1.8, salario: 2.1 },
-  { id: 'uk', nome: 'Inglaterra', custo: 2.1, salario: 2.4 }, { id: 'nz', nome: 'Nova Zelândia', custo: 1.7, salario: 2 }
+  { id: 'br', nome: 'Brasil', de: 'do Brasil', lingua: 'pt', custo: 1, salario: 1, visto: 1, cidades: null, regiao: 'america' },
+  { id: 'pt', nome: 'Portugal', de: 'de Portugal', lingua: 'pt', custo: 1.3, salario: 1.4, visto: .7, cidades: ['Lisboa', 'Porto', 'Coimbra', 'Braga', 'Faro'], regiao: 'europa' },
+  { id: 'us', nome: 'Estados Unidos', de: 'dos Estados Unidos', lingua: 'en', custo: 2, salario: 2.6, visto: .35, cidades: ['Nova York', 'Los Angeles', 'Miami', 'Chicago', 'Houston', 'Orlando', 'São Francisco'], regiao: 'america' },
+  { id: 'ca', nome: 'Canadá', de: 'do Canadá', lingua: 'en', custo: 1.8, salario: 2.2, visto: .5, cidades: ['Toronto', 'Vancouver', 'Montreal', 'Calgary', 'Ottawa'], regiao: 'america' },
+  { id: 'mx', nome: 'México', de: 'do México', lingua: 'es', custo: .9, salario: .9, visto: .8, cidades: ['Cidade do México', 'Guadalajara', 'Monterrey', 'Cancún', 'Oaxaca'], regiao: 'america' },
+  { id: 'ar', nome: 'Argentina', de: 'da Argentina', lingua: 'es', custo: .8, salario: .8, visto: .9, cidades: ['Buenos Aires', 'Córdoba', 'Rosário', 'Mendoza', 'Bariloche'], regiao: 'america' },
+  { id: 'cl', nome: 'Chile', de: 'do Chile', lingua: 'es', custo: 1, salario: 1.1, visto: .85, cidades: ['Santiago', 'Valparaíso', 'Concepción', 'Antofagasta'], regiao: 'america' },
+  { id: 'co', nome: 'Colômbia', de: 'da Colômbia', lingua: 'es', custo: .75, salario: .8, visto: .85, cidades: ['Bogotá', 'Medellín', 'Cali', 'Cartagena'], regiao: 'america' },
+  { id: 'uk', nome: 'Inglaterra', de: 'da Inglaterra', lingua: 'en', custo: 2.1, salario: 2.4, visto: .4, cidades: ['Londres', 'Manchester', 'Liverpool', 'Birmingham', 'Oxford'], regiao: 'europa' },
+  { id: 'ie', nome: 'Irlanda', de: 'da Irlanda', lingua: 'en', custo: 1.9, salario: 2.3, visto: .55, cidades: ['Dublin', 'Cork', 'Galway', 'Limerick'], regiao: 'europa' },
+  { id: 'fr', nome: 'França', de: 'da França', lingua: 'fr', custo: 1.8, salario: 2.1, visto: .45, cidades: ['Paris', 'Lyon', 'Marselha', 'Nice', 'Bordeaux'], regiao: 'europa' },
+  { id: 'es', nome: 'Espanha', de: 'da Espanha', lingua: 'es', custo: 1.5, salario: 1.7, visto: .55, cidades: ['Madri', 'Barcelona', 'Sevilha', 'Valência', 'Bilbao'], regiao: 'europa' },
+  { id: 'it', nome: 'Itália', de: 'da Itália', lingua: 'it', custo: 1.6, salario: 1.8, visto: .5, cidades: ['Roma', 'Milão', 'Nápoles', 'Florença', 'Veneza'], regiao: 'europa' },
+  { id: 'de', nome: 'Alemanha', de: 'da Alemanha', lingua: 'de', custo: 1.8, salario: 2.3, visto: .45, cidades: ['Berlim', 'Munique', 'Hamburgo', 'Colônia', 'Frankfurt'], regiao: 'europa' },
+  { id: 'nl', nome: 'Holanda', de: 'da Holanda', lingua: 'nl', custo: 1.9, salario: 2.3, visto: .45, cidades: ['Amsterdã', 'Roterdã', 'Utrecht', 'Haia'], regiao: 'europa' },
+  { id: 'ru', nome: 'Rússia', de: 'da Rússia', lingua: 'ru', custo: .9, salario: .9, visto: .4, cidades: ['Moscou', 'São Petersburgo', 'Kazan', 'Novosibirsk'], regiao: 'europa' },
+  { id: 'jp', nome: 'Japão', de: 'do Japão', lingua: 'ja', custo: 1.9, salario: 2.1, visto: .35, cidades: ['Tóquio', 'Osaka', 'Kyoto', 'Sapporo', 'Nagoya'], regiao: 'asia' },
+  { id: 'kr', nome: 'Coreia do Sul', de: 'da Coreia do Sul', lingua: 'ko', custo: 1.6, salario: 1.9, visto: .4, cidades: ['Seul', 'Busan', 'Incheon', 'Daegu'], regiao: 'asia' },
+  { id: 'cn', nome: 'China', de: 'da China', lingua: 'zh', custo: 1.1, salario: 1.2, visto: .35, cidades: ['Pequim', 'Xangai', 'Cantão', 'Shenzhen', 'Chengdu'], regiao: 'asia' },
+  { id: 'in', nome: 'Índia', de: 'da Índia', lingua: 'hi', custo: .5, salario: .5, visto: .6, cidades: ['Mumbai', 'Nova Délhi', 'Bangalore', 'Jaipur', 'Calcutá'], regiao: 'asia' },
+  { id: 'ae', nome: 'Emirados Árabes', de: 'dos Emirados Árabes', lingua: 'ar', custo: 2, salario: 2.4, visto: .45, cidades: ['Dubai', 'Abu Dhabi', 'Sharjah'], regiao: 'asia' },
+  { id: 'eg', nome: 'Egito', de: 'do Egito', lingua: 'ar', custo: .5, salario: .45, visto: .7, cidades: ['Cairo', 'Alexandria', 'Gizé', 'Luxor'], regiao: 'africa' },
+  { id: 'za', nome: 'África do Sul', de: 'da África do Sul', lingua: 'en', custo: .9, salario: .9, visto: .6, cidades: ['Cidade do Cabo', 'Joanesburgo', 'Durban', 'Pretória'], regiao: 'africa' },
+  { id: 'ao', nome: 'Angola', de: 'de Angola', lingua: 'pt', custo: .8, salario: .7, visto: .8, cidades: ['Luanda', 'Benguela', 'Lubango', 'Huambo'], regiao: 'africa' },
+  { id: 'au', nome: 'Austrália', de: 'da Austrália', lingua: 'en', custo: 1.9, salario: 2.4, visto: .4, cidades: ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Gold Coast'], regiao: 'oceania' },
+  { id: 'nz', nome: 'Nova Zelândia', de: 'da Nova Zelândia', lingua: 'en', custo: 1.7, salario: 2, visto: .5, cidades: ['Auckland', 'Wellington', 'Queenstown', 'Christchurch'], regiao: 'oceania' }
 ];
+D.paisPorId = id => D.paises.find(p => p.id === id) || D.paises[0];
+/* nomes por idioma (o Brasil e os países de língua portuguesa usam as listas de cima) */
+D.nomesPorLingua = {
+  en: { m: ['James', 'Oliver', 'Jack', 'Noah', 'Liam', 'Henry', 'Ethan', 'Mason', 'Logan', 'Daniel', 'Ryan', 'Connor', 'Tyler', 'Owen'], f: ['Emma', 'Olivia', 'Ava', 'Sophie', 'Grace', 'Chloe', 'Emily', 'Lily', 'Mia', 'Ella', 'Hannah', 'Zoe', 'Ruby', 'Abigail'], s: ['Smith', 'Johnson', 'Brown', 'Taylor', 'Miller', 'Wilson', 'Clark', 'Walker', 'Hall', 'Young', 'King', 'Wright', 'Murphy', 'Kelly'] },
+  es: { m: ['Mateo', 'Santiago', 'Diego', 'Alejandro', 'Javier', 'Carlos', 'Andrés', 'Pablo', 'Sergio', 'Emiliano', 'Tomás', 'Joaquín'], f: ['Lucía', 'Sofía', 'Valeria', 'Camila', 'Martina', 'Ximena', 'Paula', 'Carmen', 'Daniela', 'Renata', 'Florencia', 'Isabela'], s: ['García', 'Rodríguez', 'Martínez', 'López', 'González', 'Hernández', 'Pérez', 'Sánchez', 'Ramírez', 'Torres', 'Flores', 'Morales'] },
+  fr: { m: ['Louis', 'Gabriel', 'Jules', 'Hugo', 'Arthur', 'Lucas', 'Théo', 'Léo', 'Antoine', 'Mathis'], f: ['Louise', 'Chloé', 'Léa', 'Manon', 'Camille', 'Inès', 'Juliette', 'Margaux', 'Élise', 'Amélie'], s: ['Martin', 'Bernard', 'Dubois', 'Durand', 'Lefèvre', 'Moreau', 'Laurent', 'Girard', 'Roux', 'Fournier'] },
+  de: { m: ['Lukas', 'Felix', 'Jonas', 'Leon', 'Paul', 'Maximilian', 'Finn', 'Niklas', 'Tobias', 'Moritz'], f: ['Hannah', 'Lea', 'Lena', 'Marie', 'Clara', 'Johanna', 'Emilia', 'Greta', 'Frieda', 'Charlotte'], s: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Wagner', 'Becker', 'Hoffmann', 'Koch', 'Richter'] },
+  nl: { m: ['Daan', 'Sem', 'Lars', 'Bram', 'Thijs', 'Jesse', 'Ruben', 'Stijn'], f: ['Emma', 'Julia', 'Sanne', 'Fleur', 'Lotte', 'Anouk', 'Noor', 'Femke'], s: ['de Jong', 'Jansen', 'de Vries', 'van Dijk', 'Bakker', 'Visser', 'Smit', 'Mulder'] },
+  it: { m: ['Leonardo', 'Francesco', 'Alessandro', 'Lorenzo', 'Matteo', 'Giuseppe', 'Marco', 'Riccardo', 'Davide', 'Giovanni'], f: ['Giulia', 'Sofia', 'Aurora', 'Alice', 'Ginevra', 'Chiara', 'Francesca', 'Martina', 'Elena', 'Bianca'], s: ['Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi', 'Romano', 'Colombo', 'Ricci', 'Marino', 'Greco'] },
+  ru: { m: ['Ivan', 'Dmitri', 'Alexei', 'Mikhail', 'Sergei', 'Nikolai', 'Pavel', 'Yuri'], f: ['Anastasia', 'Maria', 'Daria', 'Olga', 'Tatiana', 'Ekaterina', 'Svetlana', 'Natasha'], s: ['Ivanov', 'Smirnov', 'Kuznetsov', 'Popov', 'Volkov', 'Sokolov', 'Petrov', 'Morozov'] },
+  ja: { m: ['Haruto', 'Sota', 'Yuto', 'Ren', 'Hiroshi', 'Kenji', 'Takumi', 'Daiki', 'Riku', 'Kaito'], f: ['Yui', 'Sakura', 'Hina', 'Aoi', 'Yuna', 'Mei', 'Rin', 'Haruka', 'Akari', 'Emi'], s: ['Sato', 'Suzuki', 'Takahashi', 'Tanaka', 'Watanabe', 'Ito', 'Yamamoto', 'Nakamura', 'Kobayashi', 'Kato'] },
+  ko: { m: ['Min-jun', 'Seo-jun', 'Ji-ho', 'Do-yun', 'Hyun-woo', 'Jae-won', 'Sung-min', 'Tae-yang'], f: ['Seo-yeon', 'Ji-woo', 'Ha-eun', 'Min-seo', 'Soo-ah', 'Ye-jin', 'Da-eun', 'Hye-jin'], s: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon'] },
+  zh: { m: ['Wei', 'Jun', 'Hao', 'Lei', 'Ming', 'Jie', 'Tao', 'Yang', 'Chen', 'Long'], f: ['Mei', 'Li', 'Xiu', 'Ying', 'Lan', 'Fang', 'Jing', 'Hua', 'Yan', 'Na'], s: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Huang', 'Zhao', 'Wu', 'Zhou'] },
+  hi: { m: ['Aarav', 'Vivaan', 'Arjun', 'Rohan', 'Rahul', 'Vikram', 'Aditya', 'Karan'], f: ['Aanya', 'Priya', 'Diya', 'Ananya', 'Isha', 'Kavya', 'Meera', 'Riya'], s: ['Sharma', 'Patel', 'Singh', 'Kumar', 'Gupta', 'Reddy', 'Mehta', 'Joshi'] },
+  ar: { m: ['Omar', 'Youssef', 'Ahmed', 'Khalid', 'Karim', 'Tarek', 'Hassan', 'Samir'], f: ['Layla', 'Nour', 'Yasmin', 'Salma', 'Amira', 'Rania', 'Mariam', 'Farah'], s: ['Haddad', 'Nasser', 'Khalil', 'Saleh', 'Mansour', 'Farouk', 'Hamdan', 'Aziz'] }
+};
+D.nomes = (paisId, g) => { const p = D.paisPorId(paisId), L = D.nomesPorLingua[p.lingua]; if (!L) return g === 'm' ? D.nomesM : D.nomesF; return g === 'm' ? L.m : L.f; };
+D.sobrenomesDe = paisId => { const L = D.nomesPorLingua[D.paisPorId(paisId).lingua]; return L ? L.s : D.sobrenomes; };
 D.locais = [
   { id: 'favela', nome: 'Favela', icone: 'predio', custo: .55, desc: 'Comunidade no morro: laje, baile, futebol de várzea, muito aperto e muita gente boa.' },
   { id: 'roca', nome: 'Roça', icone: 'arvore', custo: .45, desc: 'Zona rural: bicho, plantação, festa junina e a escola a uma hora de distância.' },
@@ -364,6 +405,7 @@ D.finaisRaros = [
   { id: 'r_medico_paciente', titulo: 'Casa de Ferreiro', texto: 'Era médico e morreu de uma doença que não tratou.' },
   { id: 'r_bombeiro_fogo', titulo: 'Até o Último Incêndio', texto: 'Era bombeiro e morreu num incêndio.' },
   { id: 'r_gato_gato', titulo: 'Traição Felina', texto: 'Tinha cinco gatos ou mais e morreu tropeçando num deles.' },
+  { id: 'r_paises', titulo: 'Cidadão do Planeta', texto: 'Morou em cinco países ou mais.' },
   { id: 'r_moto_carro0', titulo: 'Sem Carteira, Sem Juízo', texto: 'Morreu num acidente sem nunca ter tirado a carteira de motorista.' }
 ];
 D.totalFinais = () => D.arquetipos.length * D.causas.length * D.fases.length + D.finaisRaros.length;
