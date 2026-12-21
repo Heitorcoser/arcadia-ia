@@ -128,7 +128,8 @@ AE.requisitos = function (S, c) {
   if (r.st) for (const [k, v] of Object.entries(r.st)) if (S.st[k] < v) falta.push(`${{ sau: 'Saúde', int: 'Inteligência', apa: 'Aparência', fel: 'Felicidade' }[k]} ${v}+`);
   const LP = D.paisPorId(S.pais).lingua;
   if ((r.edu || 0) >= 2 && !AE.falaIdioma(S, LP) && c.tipo !== 'realeza') falta.push('Falar ' + D.idiomas[LP].toLowerCase());
-  if (['pm', 'bope', 'politica', 'juiz'].includes(c.id) && S.pais !== (S.paisNatal || 'br') && !(S.cidadania || []).includes(S.pais)) falta.push('Ter cidadania deste país');
+  if (['pm', 'bope', 'pf'].includes(c.id) && S.pais !== 'br') falta.push('Morar no Brasil');
+  if (['politica', 'juiz'].includes(c.id) && S.pais !== (S.paisNatal || 'br') && !(S.cidadania || []).includes(S.pais)) falta.push('Ter cidadania deste país');
   if (r.local && !r.local.includes(S.local)) falta.push('Morar em: ' + r.local.map(l => D.localPorId(l).nome.toLowerCase()).join(' ou '));
   if (r.lic && !S.lic[r.lic]) falta.push({ carro: 'Carteira de motorista', aviao: 'Licença de piloto', moto: 'Carteira de moto', barco: 'Arrais (barco)' }[r.lic]);
   if (r.semFicha && S.ficha > 0) falta.push('Ficha limpa');

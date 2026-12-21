@@ -661,12 +661,12 @@ const CAPA_HOSPITAL = `
   <path d="M20 40 h60 l12 -22 l14 44 l12 -22 h70" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85"/>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.57.0";
+window.ARCADIA_VERSAO = "1.57.1";
 
 window.JOGOS = [
   {
     id: "a-escolha",
-    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "1.1.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-21",
     nome: "A Escolha",
     genero: "Simulação",
@@ -681,7 +681,7 @@ window.JOGOS = [
     finais: 8131,
     caminho: "jogos/a-escolha/index.html",
     capa: CAPA_AESCOLHA,
-    novidades: "Versão 1.1: 26 países com cidades, nomes e idiomas, mudar de país com visto e cidadania, 255 situações de escolha e a escola agora termina na idade certa.",
+    novidades: "Versão 1.1: 26 países com cidades, nomes e idiomas, mudar de país com visto e cidadania, 255 situações de escolha e a escola agora termina na idade certa. PM e BOPE só no Brasil, e o BOPE fica no Rio de Janeiro.",
     sinopse:
       "Você nasce, e o resto é com você. Estude, trabalhe, namore, case, tenha filhos, vire astro, presidente, operador do BOPE ou chefão de facção. Cada escolha em balão leva a um dos mais de 8 mil finais.",
     descricao: [
