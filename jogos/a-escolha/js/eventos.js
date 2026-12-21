@@ -529,14 +529,14 @@ ev({ id: 'pm_patrulha', a: [18, 70], w: 1.5, c: S => temTrab(S, ['pm', 'pf']), f
     ['Abordar o carro', S => dado(S, .55) ? (S.trab.desemp += 12, S.flags.heroi = true, bom('Eram assaltantes planejando um roubo. Você impediu!')) : (S.trab.desemp += 2, 'Era um motorista de aplicativo esperando passageiro. Que vergonha.')],
     ['Observar de longe', S => 'O carro foi embora. Nunca saberemos.']] };
 } });
-ev({ id: 'carta_bope', a: [19, 35], w: 4, c: S => temTrab(S, ['pm']) && S.trab.nivel >= 1 && S.trab.nivel <= 4 && S.trab.desemp > 60 && S.st.sau > 55 && (S.cont.cartasBope || 0) < 2, f: S => { AE.conta1(S, 'cartasBope'); return { t: 'Chegou uma carta lacrada com uma caveira no selo: convite para o Curso de Operações Especiais do BOPE. Só um em cada dez alunos termina.', o: [
+ev({ id: 'carta_bope', a: [19, 35], w: 4, c: S => S.pais === 'br' && temTrab(S, ['pm']) && S.trab.nivel >= 1 && S.trab.nivel <= 4 && S.trab.desemp > 60 && S.st.sau > 55 && (S.cont.cartasBope || 0) < 2, f: S => { AE.conta1(S, 'cartasBope'); return { t: 'Chegou uma carta lacrada com uma caveira no selo: convite para o Curso de Operações Especiais do BOPE, no Rio de Janeiro. Só um em cada dez alunos termina.' + (S.cidade !== 'rj' ? ' Se passar, você se muda para o Rio.' : ''), o: [
   ['Aceitar o desafio', S => ({ texto: 'Fase 1: a pista de obstáculos, de madrugada, debaixo de chuva.', ...AE.mini({ tipo: 'obstaculos', skin: 'pista', titulo: 'Curso do BOPE: fase 1', dif: .8, icone: 'escudo', auto: S.st.sau / 160, meta: .55 }, (S, r) => {
     if (!r.passou) { m(S, { fel: -10 }); return ruim('Você não terminou a pista. Voltou para a PM.'); }
     return AE.P('Fase 2: três dias sem dormir, molhad' + oa(S) + ' e com fome. O instrutor grita: "Pede pra sair!"', [
       ['Continuar, nem que seja rastejando', S => { m(S, { sau: -10 }); if (!dado(S, .35 + S.st.sau / 200 + S.st.fel / 400)) { return ruim('Seu corpo desligou. Você foi levad' + oa(S) + ' para a enfermaria e desligad' + oa(S) + ' do curso.'); }
         return { texto: 'Você aguentou. Fase final: tiro em situação de sequestro.', ...AE.mini({ tipo: 'tiro', titulo: 'Curso do BOPE: fase final', dif: .85, icone: 'escudo', auto: .4, meta: .6 }, (S, r2) => {
           if (!r2.passou) return ruim('Acertou um refém no treinamento. Reprovad' + oa(S) + ' na última fase.');
-          AE.contratar(S, 'bope'); S.flags.caveira = true; m(S, { fel: 20, fama: 2 }); AE.som.final(); return bom('Você é operador do BOPE! Ganhou a faca na caveira e o respeito de todos.');
+          AE.contratar(S, 'bope'); if (S.cidade !== 'rj') { S.cidade = 'rj'; S.moradia = 'aluguel'; AE.log(S, 'Se mudou para o Rio de Janeiro, onde fica o BOPE.', 'marco'); } S.flags.caveira = true; m(S, { fel: 20, fama: 2 }); AE.som.final(); return bom('Você é operador do BOPE! Ganhou a faca na caveira e o respeito de todos.');
         }) }; }],
       ['Pedir para sair', S => { m(S, { fel: -8 }); return 'Você tocou o sino e voltou para a PM. Ninguém julga. Quase ninguém.'; }]
     ]);
@@ -550,8 +550,8 @@ ev({ id: 'bope_refens', a: [19, 70], w: 1.5, c: S => temTrab(S, ['bope']), f: S 
   ['Conversar com calma por horas', S => dado(S, .45 + S.hab.lideranca / 200) ? (S.trab.desemp += 15, m(S, { fama: 4, karma: 4 }), bom('Ele se entregou. Todos os reféns saíram bem.')) : ruim('Ele se irritou. A equipe teve que entrar.')],
   ['Autorizar o atirador de elite', S => AE.mini({ tipo: 'tiro', titulo: 'Tiro de precisão', dif: .9, icone: 'lupa', auto: .45 }, (S, r) => r.passou ? (S.trab.desemp += 12, bom('Tiro perfeito. Os reféns estão salvos.')) : ruim('O tiro falhou. Um refém se feriu.'))],
   ['Oferecer pizza em troca de reféns', S => dado(S, .5) ? (m(S, { fel: 5 }), 'Funcionou. Ele trocou dois reféns por uma calabresa.') : 'Ele quis de quatro queijos. Não tinha.']] }) });
-ev({ id: 'faccao_batida', a: [16, 80], w: 1.2, c: S => temTrab(S, ['faccao']), f: S => ({ t: 'O BOPE está subindo para a área da sua facção!', o: [
-  ['Fugir pelas vielas', S => AE.mini({ tipo: 'obstaculos', skin: 'fuga', titulo: 'Fuga do BOPE', dif: .6, icone: 'sair', auto: S.st.sau / 140 }, (S, r) => r.passou ? bom('Você escapou por pouco.') : AE.julgamento(S, 'participar de facção criminosa', 6))],
+ev({ id: 'faccao_batida', a: [16, 80], w: 1.2, c: S => temTrab(S, ['faccao']), f: S => ({ t: (S.pais === 'br' && S.cidade === 'rj' ? 'O BOPE está' : 'A tropa de elite da polícia está') + ' subindo para a área da sua facção!', o: [
+  ['Fugir pelas vielas', S => AE.mini({ tipo: 'obstaculos', skin: 'fuga', titulo: 'Fuga da polícia', dif: .6, icone: 'sair', auto: S.st.sau / 140 }, (S, r) => r.passou ? bom('Você escapou por pouco.') : AE.julgamento(S, 'participar de facção criminosa', 6))],
   ['Se entregar', S => AE.julgamento(S, 'participar de facção criminosa', 4)],
   ['Se esconder na casa da avó', S => dado(S, .55) ? 'Sua avó te escondeu no armário e ofereceu bolo aos policiais.' : AE.julgamento(S, 'participar de facção criminosa', 6)]] }) });
 ev({ id: 'faccao_rival', a: [16, 80], w: 1, c: S => temTrab(S, ['faccao']), f: S => { const r = pick(D.faccoes.filter(f => f.id !== S.trab.faccao)); return { t: `A ${r.nome} quer te comprar: oferece o dobro para você trocar de lado.`, o: [
