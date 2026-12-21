@@ -611,6 +611,34 @@ const CAPA_TUDOPODE = `
 </svg>
 `;
 
+const CAPA_AESCOLHA = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="ae-pt" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f2a2e" opacity=".06"/></pattern>
+  </defs>
+  <rect width="640" height="360" fill="#f3ede2"/><rect width="640" height="360" fill="url(#ae-pt)"/>
+  <path d="M40 300 C140 300 150 210 250 210 C330 210 330 130 420 130 C500 130 520 70 600 60" fill="none" stroke="#1f2a2e" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity=".35"/>
+  <g transform="translate(70 70)">
+    <circle cx="60" cy="60" r="60" fill="#e8dfd0"/>
+    <path d="M14 122 C16 104 36 94 52 93 Q60 99 68 93 C84 94 104 104 106 122Z" fill="#2f5d62"/>
+    <path d="M53 74 L52 96 Q60 101 68 96 L67 74Z" fill="#b97f58"/>
+    <path d="M36.5 55 C36.5 30 45 25 60 25 C75 25 83.5 30 83.5 55 C83.5 70 74 79 60 84 C46 79 36.5 70 36.5 55Z" fill="#cd9168"/>
+    <path d="M34 54 C31 16 89 16 86 54 C84 40 76 34 60 33 C44 34 36 40 34 54Z" fill="#3b2517"/>
+    <circle cx="50.5" cy="57" r="2.6" fill="#2a1d16"/><circle cx="69.5" cy="57" r="2.6" fill="#2a1d16"/>
+    <path d="M53 75 Q60 80 67 75" fill="none" stroke="#7a3f30" stroke-width="2" stroke-linecap="round"/>
+    <path d="M59 62 Q57 68 59 69 Q61 70 62 68" fill="none" stroke="#9a6a4a" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17">
+    <g transform="translate(222 56) rotate(-3)"><rect width="168" height="44" rx="22" fill="#fffaf1" stroke="#1f2a2e" stroke-width="2.5"/><text x="84" y="28" text-anchor="middle" fill="#1f2a2e">Estudar medicina</text></g>
+    <g transform="translate(410 96) rotate(3)"><rect width="176" height="44" rx="22" fill="#2a9d8f"/><text x="88" y="28" text-anchor="middle" fill="#fff">Entrar para o BOPE</text></g>
+    <g transform="translate(236 128) rotate(2)"><rect width="150" height="44" rx="22" fill="#e4572e"/><text x="75" y="28" text-anchor="middle" fill="#fff">Fugir da polícia</text></g>
+    <g transform="translate(424 166) rotate(-4)"><rect width="148" height="44" rx="22" fill="#fffaf1" stroke="#1f2a2e" stroke-width="2.5"/><text x="74" y="28" text-anchor="middle" fill="#1f2a2e">Casar ou fugir?</text></g>
+  </g>
+  <text x="320" y="292" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="78" font-weight="700" fill="#1f2a2e">A <tspan fill="#e4572e" font-style="italic">Escolha</tspan></text>
+  <text x="320" y="326" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#6e675b">uma vida, mais de 8 mil finais</text>
+</svg>
+`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
 const CAPA_HOSPITAL = `
@@ -633,9 +661,64 @@ const CAPA_HOSPITAL = `
   <path d="M20 40 h60 l12 -22 l14 44 l12 -22 h70" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85"/>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.55.0";
+window.ARCADIA_VERSAO = "1.56.0";
 
 window.JOGOS = [
+  {
+    id: "a-escolha",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-21",
+    nome: "A Escolha",
+    genero: "Simulação",
+    subgenero: "Simulador de vida em escolhas (estilo BitLife)",
+    corGenero: "#e4572e",
+    tags: ["Simulação", "Vida", "Escolhas", "Carreiras", "BOPE", "Facções", "Milhares de finais", "Pro e Pro Max", "Celular"],
+    criadoEm: "2026-12-21",
+    lancadoEm: "2026-12-21T02:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Uma vida em 10–30 min (sem fim, dá para seguir com os filhos)",
+    classificacao: "14+",
+    finais: 8130,
+    caminho: "jogos/a-escolha/index.html",
+    capa: CAPA_AESCOLHA,
+    novidades: "Lançamento: nasça na favela, na roça ou na cidade grande e escolha tudo em balões. 66 carreiras, BOPE do concurso ao comando, cinco facções inventadas, minijogos e 8.130 finais.",
+    sinopse:
+      "Você nasce, e o resto é com você. Estude, trabalhe, namore, case, tenha filhos, vire astro, presidente, operador do BOPE ou chefão de facção. Cada escolha em balão leva a um dos mais de 8 mil finais.",
+    descricao: [
+      "A ESCOLHA é um simulador de vida em 2D. A cada ano aparecem situações em balões e você escolhe o que fazer: estudar ou colar, fazer bullying ou defender o colega, aceitar o suborno ou recusar, casar ou fugir.",
+      "Você nasce na favela, na roça ou na cidade grande, cada lugar com situações e empregos próprios. São 66 carreiras e quase 300 cargos: médico, juiz, astronauta, MC, peão de rodeio, presidente da República, Polícia Militar e BOPE (com a carta do Curso de Operações Especiais) e as cinco facções inventadas, do Novato ao Chefão.",
+      "Crimes, julgamentos e prisão, casas do barraco à ilha particular, carros, viagens de avião, trem, metrô ou navio, bichos de estimação, doenças, herança e a chance de continuar a vida como seu filho. Alguns momentos viram minijogos: tiro ao alvo, fuga, cofre, prova e racha.",
+      "O jogo inteiro é grátis. O plano Pro deixa escolher talento, carreira dos sonhos, onde nascer, família e aparência. O Pro Max traz máquina do tempo, Modo Deus, dois talentos e nascer na realeza."
+    ],
+    mecanicas: [
+      "Uma vida ano a ano, com 140 situações de escolha em balões",
+      "Nascer na favela, na roça ou na cidade grande, cada uma com eventos e empregos próprios",
+      "66 carreiras e 294 cargos, com entrevistas, concursos, promoções e aposentadoria",
+      "Carreira completa da PM ao BOPE: concurso, academia, carta lacrada e curso de operações especiais em três fases",
+      "Cinco facções inventadas, com serviços, guerra de facções, batidas policiais e desafio pelo posto de chefão",
+      "Crimes, bullying na escola, julgamento com advogado, prisão, condicional e fugas",
+      "Namoro, casamento, filhos, netos, amigos, inimigos e bichos de estimação",
+      "Casas do barraco no morro à ilha particular, carros, barcos, jatinho e financiamento",
+      "Viagens e mudanças de avião, trem, metrô, ônibus, carro, moto ou navio",
+      "Minijogos 2D: tiro ao alvo, pista de obstáculos, fuga, cofre, prova e racha",
+      "8.130 finais (tipo de vida × causa × fase da vida) mais 30 finais raros, no Livro de Finais",
+      "Continuar como filho ou filha depois de morrer, geração após geração"
+    ],
+    controles: [
+      ["Botão Idade", "Avança um ano de vida"],
+      ["Balões", "Toque na escolha que você quer"],
+      ["Carreira, Bens, Relações, Atividades", "Menus de baixo para agir na vida"],
+      ["Minijogos", "Toque na tela (ou espaço) para pular e atirar"]
+    ],
+    avisos: "Tem crimes, facções criminosas inventadas, prisão, bullying e morte, sempre sem sangue e sem detalhes. Todos os nomes de facções, empresas, marcas e redes sociais são inventados. O jogo é grátis. Planos Pro e Pro Max só liberam extras.",
+    tecnologia: [
+      "HTML, CSS e JavaScript, sem bibliotecas",
+      "Retratos de pessoas e bichos desenhados por código em SVG, que envelhecem e herdam traços dos pais",
+      "Minijogos em Canvas 2D",
+      "Sons gerados com Web Audio API",
+      "Vidas e finais salvos no aparelho"
+    ]
+  },
   {
     id: "hospital-vida-plena",
     versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
