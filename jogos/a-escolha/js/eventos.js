@@ -450,8 +450,9 @@ ev({ id: 'carona', a: [16, 80], f: S => ({ t: 'Um desconhecido de carro de luxo 
   ['Aceitar', S => dado(S, .8) ? (AE.novoAmigo(S, { idade: S.idade + ri(5, 30), din: ri(500000, 5000000) }), bom('Era um empresário gente boa. Vocês viraram amigos.')) : (m(S, { din: -ri(500, 3000), fel: -8 }), ruim('Era um golpista. Levou sua carteira.'))],
   ['Recusar e chamar um aplicativo', S => { m(S, { din: -45 }); return 'Chegou molhad' + oa(S) + ', mas em segurança.'; }]] }) });
 ev({ id: 'idioma', a: [10, 70], f: S => ({ t: 'Você quer aprender uma língua nova.', o: [
-  ['Inglês', S => { m(S, { int: 3 }); S.flags.ingles = true; return 'Agora você entende as músicas que cantava errado.'; }],
-  ['Japonês', S => { m(S, { int: 4 }); return 'Aprendeu a dizer "obrigado" e "onde é o banheiro".'; }],
+  ['Inglês', S => { m(S, { int: 3 }); return AE.aprenderIdioma(S, 'en', 45) ? bom('Agora você fala inglês fluente!') : 'Agora você entende metade das músicas que cantava errado.'; }],
+  ['Japonês', S => { m(S, { int: 4 }); return AE.aprenderIdioma(S, 'ja', 30) ? bom('Agora você fala japonês!') : 'Aprendeu a dizer "obrigado" e "onde é o banheiro".'; }],
+  ['Espanhol', S => { m(S, { int: 3 }); return AE.aprenderIdioma(S, 'es', 50) ? bom('Agora você fala espanhol!') : 'Já pede um café sem apontar.'; }],
   ['Libras', S => { m(S, { int: 3, karma: 3 }); AE.novoAmigo(S); return 'Fez amigos incríveis no curso.'; }],
   ['Não tenho paciência', S => 'Fica para a próxima vida.']] }) });
 ev({ id: 'voluntario', a: [12, 90], f: S => ({ t: 'Uma ONG procura voluntários no fim de semana.', o: [
@@ -568,11 +569,11 @@ ev({ id: 'turma_bully', a: [8, 16], w: 1, c: S => S.edu.escola, f: S => ({ t: 'A
 
 /* ======================= FAVELA, ROÇA E CIDADE GRANDE ======================= */
 const L = (S, id) => S.local === id;
-ev({ id: 'fav_baile', a: [14, 40], c: S => L(S, 'favela') && !S.prisao, f: S => ({ t: 'Sexta-feira tem baile na quadra da comunidade. O som já está tremendo as janelas.', o: [
+ev({ id: 'fav_baile', br: 1, a: [14, 40], c: S => L(S, 'favela') && !S.prisao, f: S => ({ t: 'Sexta-feira tem baile na quadra da comunidade. O som já está tremendo as janelas.', o: [
   ['Ir para o baile', S => { m(S, { fel: 8 }); if (chance(.3)) { const p = AE.novoAmigo(S); return `Dançou até o sol nascer e fez amizade com ${p.nome}.`; } return 'Noite inesquecível.'; }],
   ['Subir no palco e cantar', S => dado(S, .2 + S.hab.musica / 150) ? (m(S, { fama: 3, musica: 4, seg: ri(500, 20000) }), bom('A quadra inteira cantou junto. Um produtor pegou seu contato.')) : (m(S, { musica: 2 }), 'Desafinou, mas a galera aplaudiu de coração.')],
   ['Ficar em casa', S => 'Dormiu com o grave batendo no peito.']] }) });
-ev({ id: 'fav_varzea', a: [8, 30], c: S => L(S, 'favela'), f: S => ({ t: 'Final do campeonato de várzea. Dizem que tem um olheiro de clube grande na arquibancada.', o: [
+ev({ id: 'fav_varzea', br: 1, a: [8, 30], c: S => L(S, 'favela'), f: S => ({ t: 'Final do campeonato de várzea. Dizem que tem um olheiro de clube grande na arquibancada.', o: [
   ['Jogar com tudo', S => { m(S, { esporte: 5, sau: 2 }); if (dado(S, .1 + S.hab.esporte / 200)) { S.flags.olheiro = true; m(S, { fel: 15 }); if (S.idade >= 15 && S.idade <= 26 && !S.trab) { AE.contratar(S, 'esporte', { modalidade: 'Futebol', time: pick(D.timesFicticios) }); return bom('O olheiro te levou direto para a base de um clube!'); } return bom('O olheiro anotou seu nome. Vai voltar quando você crescer.'); } return 'Jogou bem. O olheiro foi embora no intervalo.'; }],
   ['Ficar no gol', S => { m(S, { esporte: 3 }); return dado(S, .4) ? bom('Pegou um pênalti na final! Campeão!') : 'Levou um frango. A comunidade não esquece.'; }],
   ['Só torcer', S => { m(S, { fel: 3 }); return 'Gritou até ficar rouco.'; }]] }) });
@@ -584,7 +585,7 @@ ev({ id: 'fav_recrutamento', a: [13, 25], w: 1, c: S => L(S, 'favela') && !S.tra
   ['Aceitar e entrar para a facção', S => { if (S.idade < 16) { m(S, { karma: -4 }); return 'Disseram para você voltar quando tiver 16. Você ficou pensando.'; } AE.contratar(S, 'faccao', { faccao: f.id }); m(S, { karma: -8 }); return `Agora você é da ${f.nome}.`; }],
   ['Recusar com educação', S => { m(S, { karma: 3 }); return 'Ele deu de ombros. "A porta tá aberta."'; }],
   ['Contar para sua mãe', S => { const p = alguem(S, ['mae']); if (p) p.afeto += 10; return 'Sua mãe te abraçou forte e te matriculou num curso.'; }]] }; } });
-ev({ id: 'fav_laje', a: [18, 90], c: S => L(S, 'favela') && S.din > 5000, f: S => ({ t: 'Dá para construir mais um andar em cima da sua casa.', o: [
+ev({ id: 'fav_laje', br: 1, a: [18, 90], c: S => L(S, 'favela') && S.din > 5000, f: S => ({ t: 'Dá para construir mais um andar em cima da sua casa.', o: [
   ['Construir e alugar', S => { m(S, { din: -12000 }); S.rendaLaje = (S.rendaLaje || 0) + 6000; return 'Agora você tem um inquilino e uma renda extra todo ano.'; }],
   ['Fazer um terraço com churrasqueira', S => { m(S, { din: -5000, fel: 8 }); AE.vivos(S, ['amigo']).forEach(a => a.afeto += 5); return 'A laje virou o ponto de encontro dos amigos.'; }],
   ['Deixar como está', S => 'Fica para depois.']] }) });
@@ -596,7 +597,7 @@ ev({ id: 'roca_colheita', a: [10, 90], c: S => L(S, 'roca'), f: S => ({ t: 'Épo
   ['Trabalhar a semana toda', S => { m(S, { din: ri(800, 3000), sau: 2, fel: -2 }); return 'Mãos calejadas e bolso cheio.'; }],
   ['Plantar a sua própria roça', S => { m(S, { din: -500 }); if (dado(S, .6)) { m(S, { din: ri(1500, 8000) }); return bom('Sua colheita deu muito bem!'); } return ruim('Faltou chuva. A plantação secou.'); }],
   ['Descansar na rede', S => { m(S, { fel: 5 }); return 'Cochilou ouvindo os passarinhos.'; }]] }) });
-ev({ id: 'roca_junina', a: [3, 99], c: S => L(S, 'roca'), f: S => ({ t: 'Festa junina na igrejinha do povoado! Vai ter quadrilha, pescaria e casamento caipira.', o: [
+ev({ id: 'roca_junina', br: 1, a: [3, 99], c: S => L(S, 'roca'), f: S => ({ t: 'Festa junina na igrejinha do povoado! Vai ter quadrilha, pescaria e casamento caipira.', o: [
   ['Dançar a quadrilha', S => { m(S, { fel: 7 }); if (S.idade >= 14 && !AE.parceiro(S) && chance(.25)) { const c = AE.candidatos(S, 1)[0]; AE.comecarNamoro(S, c); return bom(`Seu par da quadrilha, ${c.nome}, virou seu namoro.`); } return 'Anavantu, anarriê. Que festa!'; }],
   ['Fazer o casamento caipira', S => { m(S, { atuacao: 4, fel: 6 }); return 'Você foi o noivo fujão. Todo mundo riu.'.replace('o noivo fujão', AE.pv(S, 'o noivo fujão', 'a noiva fujona')); }],
   ['Comer até não aguentar', S => { m(S, { fel: 6, sau: -1 }); return 'Pamonha, canjica, quentão sem álcool e paçoca.'; }]] }) });
@@ -621,11 +622,92 @@ ev({ id: 'cid_oportunidade', a: [20, 60], w: .7, c: S => L(S, 'cidade'), f: S =>
   ['Pedir um emprego', S => dado(S, .25 + S.st.int / 300) ? (AE.contratar(S, 'corporativo'), bom('Ele te contratou na hora!')) : 'Ele te deu um cartão. O telefone não existe.'],
   ['Tirar uma selfie', S => { m(S, { seg: ri(50, 3000) }); return 'A foto bombou no Fotogram.'; }]] }) });
 
+
+/* ======================= PAÍSES ======================= */
+const PA = (S, ...ids) => ids.includes(S.pais);
+const longeDeCasa = S => S.pais !== (S.paisNatal || 'br');
+ev({ id: 'imigrante_saudade', a: [5, 110], w: 1.5, c: longeDeCasa, f: S => { const casa = D.paisPorId(S.paisNatal || 'br'); return { t: `Bateu uma saudade enorme ${casa.de}. A comida, as pessoas, o jeito de falar.`, o: [
+  ['Ligar para a família', S => { AE.vivos(S, ['mae', 'pai', 'irmao']).forEach(p => p.afeto += 5); m(S, { fel: 4 }); return 'Uma hora de vídeo. Todo mundo chorou um pouquinho.'; }],
+  ['Procurar a comunidade de imigrantes', S => { const p = AE.novoAmigo(S, { pais: S.paisNatal || 'br' }); m(S, { fel: 6 }); return `Achou um grupo de conterrâneos. ${p.nome} virou seu amigo.`; }],
+  ['Visitar o país natal', S => S.din < 8000 ? 'A passagem está cara demais agora.' : AE.transporte(S, casa.nome, 'internacional', S => { m(S, { din: -8000, fel: 12 }); return 'Comeu tudo o que tinha saudade. Voltou com a mala cheia.'; })],
+  ['Voltar a morar lá de vez', S => AE.transporte(S, casa.nome, 'internacional', S => { m(S, { din: -Math.round(12000 * casa.custo) }); AE.mudarDePais(S, casa.id); return bom('Voltou para casa.'); })]] }; } });
+ev({ id: 'imigrante_idioma', a: [6, 110], w: 1.2, c: S => !AE.falaIdioma(S, D.paisPorId(S.pais).lingua), f: S => { const L = D.idiomas[D.paisPorId(S.pais).lingua]; return { t: `Você tentou pedir comida em ${L.toLowerCase()} e o atendente não entendeu nada.`, o: [
+  ['Apontar para o cardápio', S => 'Veio um prato misterioso. Estava bom, por sorte.'],
+  ['Tentar de novo devagar', S => { const ok = AE.aprenderIdioma(S, D.paisPorId(S.pais).lingua, 12); return ok ? bom(`Agora você fala ${L.toLowerCase()}!`) : 'Ele entendeu na terceira tentativa. Você aprendeu uma palavra nova.'; }],
+  ['Usar o tradutor do celular', S => { m(S, { fel: 1 }); return 'O tradutor pediu "um cavalo frito". Riram juntos.'; }]] }; } });
+ev({ id: 'imigracao_batida', a: [16, 110], w: 1.5, c: S => S.ilegal && longeDeCasa(S), f: S => ({ t: 'A imigração está fazendo uma fiscalização no seu bairro.', o: [
+  ['Se esconder', S => dado(S, .6) ? 'Passaram direto pela sua porta.' : (AE.mudarDePais(S, S.paisNatal || 'br'), S.ilegal = false, ruim('Você foi deportad' + oa(S) + ' de volta para o seu país.'))],
+  ['Pedir regularização com advogado', S => { m(S, { din: -12000 }); if (dado(S, .5)) { S.ilegal = false; return bom('Documentos em ordem! Agora você mora legalmente.'); } return ruim('O pedido foi negado.'); }],
+  ['Fugir para outra cidade', S => { const P = D.paisPorId(S.pais); S.cidade = P.cidades ? pick(P.cidades) : pick(D.cidades).id; return 'Recomeçou em outra cidade.'; }]] }) });
+ev({ id: 'jp_terremoto', pais: ['jp'], a: [4, 110], f: S => ({ t: 'O celular apitou: alerta de terremoto! A casa começou a tremer.', o: [
+  ['Se proteger embaixo da mesa', S => { m(S, { fel: -3 }); return 'Tremeu por 40 segundos. Ninguém se machucou. Os japoneses nem se assustaram.'; }],
+  ['Correr para a rua', S => dado(S, .7) ? 'Chegou na rua quando já tinha parado.' : (m(S, { sau: -12 }), ruim('Caiu uma telha no seu ombro.'))],
+  ['Filmar', S => { m(S, { seg: ri(100, 10000) }); return 'O vídeo fez sucesso com gente que nunca sentiu um terremoto.'; }]] }) });
+ev({ id: 'jp_sakura', pais: ['jp', 'kr'], a: [4, 110], f: S => ({ t: 'As cerejeiras floresceram. O parque está todo cor-de-rosa.', o: [
+  ['Fazer piquenique embaixo das árvores', S => { m(S, { fel: 8 }); AE.novoAmigo(S); return 'Fez amizade com a família da toalha ao lado.'; }],
+  ['Pintar a paisagem', S => { m(S, { arte: 5, fel: 4 }); return 'Ficou digno de museu. Ou de geladeira.'; }],
+  ['Ficar em casa por causa da alergia', S => 'Espirrou de longe.']] }) });
+ev({ id: 'kr_kpop', pais: ['kr'], a: [12, 25], c: S => S.st.apa > 50 || S.hab.musica > 30, f: S => ({ t: 'Uma agência de K-pop está fazendo testes para um grupo novo.', o: [
+  ['Fazer o teste', S => { if (dado(S, .15 + S.hab.musica / 200 + S.st.apa / 400)) { AE.contratar(S, 'musica', { nivel: 1 }); m(S, { fama: 8 }); return bom('Aprovad' + oa(S) + '! Anos de treino pela frente, mas você está dentro.'); } return 'Não passou. O coreógrafo disse que faltou "brilho".'; }],
+  ['Só assistir', S => 'Ficou na plateia gritando junto.']] }) });
+ev({ id: 'us_saude', pais: ['us'], a: [18, 110], f: S => ({ t: 'Você torceu o pé e foi ao pronto-socorro. A conta chegou: R$ 18.000.', o: [
+  ['Pagar', S => { m(S, { din: -18000, fel: -6 }); return 'Pagou chorando. O pé está ótimo.'; }],
+  ['Negociar com o hospital', S => { m(S, { din: -9000 }); return 'Conseguiu metade do valor depois de 14 ligações.'; }],
+  ['Contratar um plano de saúde caro', S => { m(S, { din: -12000, sau: 3 }); return 'Agora você tem plano. E menos dinheiro.'; }]] }) });
+ev({ id: 'us_sonho', pais: ['us'], a: [18, 60], f: S => ({ t: 'Um investidor do Vale do Silício gostou da sua ideia num evento.', o: [
+  ['Apresentar o projeto', S => dado(S, .1 + S.hab.negocios / 250 + S.hab.codigo / 300) ? (AE.contratar(S, 'startup', { nivel: 1 }), m(S, { din: 300000 }), bom('Ele investiu! Sua startup está no ar.')) : 'Ele disse "manda um e-mail" e sumiu.'],
+  ['Pedir emprego na empresa dele', S => dado(S, .3) && S.edu.nivel >= 2 ? (AE.contratar(S, 'ti'), bom('Contratad' + oa(S) + '!')) : 'Não rolou.']] }) });
+ev({ id: 'de_pontual', pais: ['de', 'nl'], a: [18, 80], c: S => S.trab, f: S => ({ t: 'Você chegou 3 minutos atrasado e o chefe olhou para o relógio em silêncio.', o: [
+  ['Pedir desculpas formalmente', S => { S.trab.desemp += 2; return 'Ele aceitou. Amanhã você chega 10 minutos antes.'; }],
+  ['Dizer que no seu país isso é pontual', S => { S.trab.desemp -= 4; return 'Ninguém riu.'; }]] }) });
+ev({ id: 'eu_festa_cerveja', pais: ['de'], a: [18, 90], f: S => ({ t: 'Começou a festa da cerveja em Munique. Barracas, música e salsicha.', o: [
+  ['Ir com os colegas', S => { m(S, { fel: 7 }); AE.novoAmigo(S); return 'Cantou músicas que não sabia a letra. Ninguém sabia.'; }],
+  ['Só comer as salsichas', S => { m(S, { fel: 4, sau: -1 }); return 'Comeu sete. Recorde pessoal.'; }],
+  ['Ficar longe da multidão', S => 'Paz e sossego.']] }) });
+ev({ id: 'fr_paris', pais: ['fr'], a: [12, 90], f: S => ({ t: 'Um garçom parisiense te atendeu com cara de tédio absoluto.', o: [
+  ['Pedir em francês perfeito', S => AE.falaIdioma(S, 'fr') ? (m(S, { fel: 4 }), 'Ele sorriu. Milagre.') : 'Ele respondeu em inglês, suspirando.'],
+  ['Pedir um croissant e um café', S => { m(S, { fel: 4, culinaria: 1 }); return 'O melhor croissant da sua vida. O garçom continuou entediado.'; }]] }) });
+ev({ id: 'it_nonna', pais: ['it'], a: [5, 90], f: S => ({ t: 'Uma senhora do prédio insiste em te ensinar a fazer massa fresca.', o: [
+  ['Aprender', S => { m(S, { culinaria: 8, fel: 5 }); AE.novoAmigo(S, { idade: S.idade + 40 }); return 'Depois de três horas e muita farinha, ficou perfeita.'; }],
+  ['Dizer que massa de pacote serve', S => { m(S, { karma: -2 }); return 'Ela fez o sinal da cruz e foi embora.'; }]] }) });
+ev({ id: 'ar_mx_futebol', pais: ['ar', 'mx', 'co', 'cl'], a: [6, 90], f: S => ({ t: 'Hoje tem clássico do futebol local. A cidade inteira parou.', o: [
+  ['Ir ao estádio', S => { m(S, { fel: 8 }); return dado(S, .5) ? 'Seu time ganhou! Festa na rua até de manhã.' : 'Seu time perdeu. Silêncio no ônibus.'; }],
+  ['Assistir num bar', S => { m(S, { fel: 5 }); AE.novoAmigo(S); return 'Abraçou desconhecidos no gol.'; }],
+  ['Torcer para o time rival por provocação', S => { m(S, { fel: 3, karma: -1 }); return 'Quase apanhou. Valeu a piada.'; }]] }) });
+ev({ id: 'mx_muertos', pais: ['mx'], a: [4, 110], f: S => ({ t: 'É Dia dos Mortos. As ruas estão cheias de flores laranjas e caveirinhas de açúcar.', o: [
+  ['Montar um altar para os seus antepassados', S => { m(S, { fel: 6, karma: 2 }); return 'Colocou fotos, velas e o doce favorito da sua avó.'; }],
+  ['Pintar o rosto de caveira e desfilar', S => { m(S, { fel: 8, arte: 3 }); return 'Ganhou elogios pela maquiagem.'; }]] }) });
+ev({ id: 'in_casamento', pais: ['in'], a: [10, 90], f: S => ({ t: 'Você foi convidad' + oa(S) + ' para um casamento que vai durar cinco dias.', o: [
+  ['Ir aos cinco dias', S => { m(S, { fel: 10, sau: -2 }); AE.novoAmigo(S); return 'Dançou, comeu e conheceu umas 400 pessoas.'; }],
+  ['Ir só no último', S => { m(S, { fel: 4 }); return 'Mesmo só no último dia, foi a maior festa da sua vida.'; }]] }) });
+ev({ id: 'au_bicho', pais: ['au', 'nz'], a: [4, 110], f: S => ({ t: 'Tem uma aranha do tamanho da sua mão dentro do sapato.', o: [
+  ['Chamar o vizinho australiano', S => 'Ele pegou a aranha com a mão e disse que era "das boazinhas".'],
+  ['Jogar o sapato pela janela', S => { m(S, { din: -300 }); return 'Comprou sapato novo.'; }],
+  ['Calçar mesmo assim', S => chance(.15) ? (m(S, { sau: -15 }), ruim('Ela não gostou. Hospital.')) : 'A aranha fugiu ofendida.']] }) });
+ev({ id: 'ca_neve', pais: ['ca', 'ru'], a: [4, 110], f: S => ({ t: 'Nevou tanto que a porta de casa não abre. Fez 30 graus abaixo de zero.', o: [
+  ['Cavar a saída com pá', S => { m(S, { sau: 3 }); return 'Uma hora de pá. Braço de atleta.'; }],
+  ['Ficar em casa tomando chocolate quente', S => { m(S, { fel: 5 }); return 'Dia perfeito.'; }],
+  ['Fazer um boneco de neve gigante', S => { m(S, { fel: 6, arte: 2 }); return 'Ficou com três metros. Os vizinhos tiraram foto.'; }]] }) });
+ev({ id: 'ae_luxo', pais: ['ae'], a: [18, 90], c: S => S.din > 100000, f: S => ({ t: 'Um conhecido te chamou para um passeio de carro esportivo pelo deserto.', o: [
+  ['Ir', S => { if (chance(.01)) { AE.morrer(S, 'carro'); return ruim('O carro capotou numa duna.'); } m(S, { fel: 8 }); return 'Subiu dunas a 120 por hora. Areia até na alma.'; }],
+  ['Preferir o shopping com pista de esqui', S => { m(S, { fel: 5 }); return 'Esquiou dentro de um shopping no meio do deserto.'; }]] }) });
+ev({ id: 'eg_piramide', pais: ['eg'], a: [6, 100], f: S => ({ t: 'Um guia oferece entrar numa parte fechada da pirâmide, sem autorização.', o: [
+  ['Entrar escondid' + oa(S), S => dado(S, .6) ? (m(S, { fel: 8 }), 'Viu hieróglifos que quase ninguém viu.') : (m(S, { din: -2000 }), ruim('Pegaram vocês. Multa salgada.'))],
+  ['Fazer o passeio normal', S => { m(S, { fel: 5, int: 1 }); return 'Foto clássica segurando a pirâmide com a mão.'; }]] }) });
+ev({ id: 'pt_fado', pais: ['pt', 'ao'], a: [12, 110], f: S => ({ t: 'Numa noite, uma casa de música te convida para cantar no palco aberto.', o: [
+  ['Cantar', S => dado(S, .2 + S.hab.musica / 150) ? (m(S, { fama: 2, musica: 3, fel: 8 }), bom('A casa inteira se emocionou.')) : 'Saiu meio desafinado, mas aplaudiram com carinho.'],
+  ['Só ouvir', S => { m(S, { fel: 4 }); return 'Uma noite bonita.'; }]] }) });
+ev({ id: 'cn_negocio', pais: ['cn', 'in'], a: [18, 70], f: S => ({ t: 'Uma fábrica local propõe produzir um produto inventado por você.', o: [
+  ['Investir R$ 20 mil', S => { if (S.din < 20000) return 'Você não tem esse dinheiro.'; m(S, { din: -20000 }); if (dado(S, .3 + S.hab.negocios / 250)) { m(S, { din: ri(60000, 400000) }); return bom('O produto vendeu como água!'); } return ruim('Ninguém quis comprar.'); }],
+  ['Não arriscar', S => 'Fica para outra vida.']] }) });
+
 /* ---------------- sorteio de eventos ---------------- */
 AE.sortearEventos = function (S, n, ja = []) {
   const usados = new Set(ja.map(e => e.id));
   const ok = E.filter(e => {
     if (usados.has(e.id)) return false;
+    if (e.br && S.pais !== 'br') return false;
+    if (e.pais && !e.pais.includes(S.pais)) return false;
     if (S.idade < e.a[0] || S.idade > e.a[1]) return false;
     if (S.prisao && !e.id.startsWith('prisao') && !['idoso_tecnologia', 'fofoca'].includes(e.id)) return false;
     if (!S.prisao && e.id.startsWith('prisao')) return false;

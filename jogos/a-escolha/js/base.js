@@ -4,7 +4,7 @@
 'use strict';
 const AE = window.AE = {};
 AE.ID = 'a-escolha';
-AE.VERSAO = '1.0.0';
+AE.VERSAO = '1.1.0';
 window.VERSAO_JOGO = AE.VERSAO;
 
 /* ---------------- utilidades ---------------- */

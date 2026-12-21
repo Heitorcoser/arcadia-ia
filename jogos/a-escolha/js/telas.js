@@ -75,7 +75,7 @@ UI.minhasVidas = function () {
 /* ======================= CRIAÇÃO ======================= */
 UI.criar = function (r) {
   tela('criar');
-  r = UI._rascunho = r || { g: chance(.5) ? 'm' : 'f', nome: '', sobrenome: '', local: '', cidade: '', familia: '', talento: '', talento2: '', sonho: '', genes: null };
+  r = UI._rascunho = r || { g: chance(.5) ? 'm' : 'f', nome: '', sobrenome: '', pais: '', local: '', cidade: '', familia: '', talento: '', talento2: '', sonho: '', genes: null };
   if (!r.genes) r.genes = AE.genesAleatorios(r.g);
   const pro = AE.pode('talento'), max = AE.pode('talento2');
   const bloq = (rec) => AE.pode(rec) ? '' : `trancado" data-trava="${rec}`;
@@ -86,8 +86,9 @@ UI.criar = function (r) {
       <div class="linha2"><input class="txt" id="cNome" placeholder="Nome (aleatório)" maxlength="18" value="${esc(r.nome)}"><input class="txt" id="cSob" placeholder="Sobrenome (aleatório)" maxlength="18" value="${esc(r.sobrenome)}"></div>
     </div>
     <div class="bloco ${bloq('familia')}"><h3>${I('casa')}Onde nascer${AE.pode('familia') ? '' : seloRec('familia')}</h3>
-      <div class="chips">${D.locais.map(l => `<button class="chip ${r.local === l.id ? 'on' : ''}" data-local="${l.id}">${l.nome}</button>`).join('')}<button class="chip ${!r.local ? 'on' : ''}" data-local="">Sorteado</button></div>
-      <select class="txt" id="cCidade"><option value="">Cidade sorteada</option>${D.cidades.map(c => `<option value="${c.id}" ${r.cidade === c.id ? 'selected' : ''}>${c.nome}, ${c.uf}</option>`).join('')}</select>
+      <select class="txt" id="cPais"><option value="">País sorteado (quase sempre Brasil)</option>${D.paises.map(p => `<option value="${p.id}" ${r.pais === p.id ? 'selected' : ''}>${p.nome} · ${D.idiomas[p.lingua]}</option>`).join('')}</select>
+      <div class="chips">${D.locais.map(l => `<button class="chip ${r.local === l.id ? 'on' : ''}" data-local="${l.id}">${AE.nomeLocal(r.pais || 'br', l.id)}</button>`).join('')}<button class="chip ${!r.local ? 'on' : ''}" data-local="">Sorteado</button></div>
+      <select class="txt" id="cCidade"><option value="">Cidade sorteada</option>${(r.pais && r.pais !== 'br' ? D.paisPorId(r.pais).cidades.map(c => [c, c]) : D.cidades.map(c => [c.id, `${c.nome}, ${c.uf}`])).map(([id, n]) => `<option value="${id}" ${r.cidade === id ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <div class="chips">${D.familias.filter(f => !f.max || AE.pode('realeza')).map(f => `<button class="chip ${r.familia === f.id ? 'on' : ''}" data-fam="${f.id}">${f.nome}</button>`).join('')}<button class="chip ${!r.familia ? 'on' : ''}" data-fam="">Sorteada</button>${AE.pode('realeza') ? '' : `<button class="chip" data-trava2="realeza">${I('cadeado')}Realeza (Pro Max)</button>`}</div>
     </div>
     <div class="bloco ${bloq('talento')}"><h3>${I('brilho')}Talento natural${pro ? '' : seloRec('talento')}</h3>
@@ -107,7 +108,8 @@ UI.criar = function (r) {
     <div class="barra-fixa"><button class="bt-sec" id="cAleat">${I('dado')}Tudo aleatório</button><button class="bt-princ" id="cNascer">${I('bebe')}Nascer</button></div>`;
   const desenhar = () => { $('cRet').innerHTML = AE.retrato({ g: r.g, idade: 24, genes: r.genes, humor: 75 }, { id: 'cr' }); };
   desenhar();
-  const ler = () => { r.nome = $('cNome').value.trim(); r.sobrenome = $('cSob').value.trim(); r.cidade = $('cCidade').value; r.sonho = $('cSonho').value; };
+  const ler = () => { r.nome = $('cNome').value.trim(); r.sobrenome = $('cSob').value.trim(); r.cidade = $('cCidade').value; r.sonho = $('cSonho').value; r.pais = $('cPais').value; };
+  $('cPais').onchange = () => { ler(); r.cidade = ''; AE.som.clique(); UI.criar(r); };
   $('cVoltar').onclick = () => { AE.som.clique(); UI.inicio(); };
   document.querySelectorAll('[data-trava]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); UI.travado(b.dataset.trava); }, true));
   document.querySelectorAll('[data-trava2]').forEach(b => b.onclick = () => UI.travado(b.dataset.trava2));
@@ -127,7 +129,7 @@ UI.criar = function (r) {
   $('cNascer').onclick = () => {
     ler();
     const o = { g: r.g, nome: r.nome || undefined, sobrenome: r.sobrenome || undefined };
-    if (AE.pode('familia')) { o.local = r.local || undefined; o.cidade = r.cidade || undefined; o.familia = r.familia || undefined; }
+    if (AE.pode('familia')) { o.pais = r.pais || undefined; o.local = r.local || undefined; o.cidade = r.cidade || undefined; o.familia = r.familia || undefined; if (o.familia === 'realeza') o.pais = 'br'; }
     if (AE.pode('talento') && r.talento) o.talento = r.talento;
     if (AE.pode('talento2') && r.talento2) o.talento2 = r.talento2;
     if (AE.pode('sonho') && r.sonho) o.sonho = r.sonho;
@@ -161,9 +163,9 @@ function montarNav() {
 }
 UI.atualizar = function () {
   if (!S) return;
-  const cargo = S.prisao ? `Na prisão: faltam ${S.prisao.anos} ${S.prisao.anos === 1 ? 'ano' : 'anos'}` : S.trab ? AE.cargo(S) : S.edu.estudando ? 'Estudante de ' + ((D.cursoPorId(S.edu.estudando.curso) || {}).nome || (S.edu.estudando.tipo === 'mestrado' ? 'mestrado' : 'doutorado')) : S.edu.escola ? (S.edu.escola.fase === 'fund' ? 'Ensino fundamental' : 'Ensino médio') : S.apos ? 'Aposentad' + AE.pv(S, 'o', 'a') : S.mp ? S.mp.nome : S.idade < 4 ? 'Bebê' : S.idade < 6 ? 'Pré-escola' : S.idade >= 18 ? 'Sem emprego' : '';
+  const cargo = S.prisao ? `Na prisão: faltam ${S.prisao.anos} ${S.prisao.anos === 1 ? 'ano' : 'anos'}` : S.trab ? AE.cargo(S) : S.edu.estudando ? 'Estudante de ' + ((D.cursoPorId(S.edu.estudando.curso) || {}).nome || (S.edu.estudando.tipo === 'mestrado' ? 'mestrado' : 'doutorado')) : S.edu.escola ? AE.escolaTxt(S) : S.apos ? 'Aposentad' + AE.pv(S, 'o', 'a') : S.mp ? S.mp.nome : S.idade < 4 ? 'Bebê' : S.idade < 6 ? 'Pré-escola' : S.idade >= 18 ? 'Sem emprego' : '';
   $('topo').innerHTML = `<div class="ret">${retEu({ fundo: '#e8dfd0' })}</div>
-    <div class="info"><h2 class="serif">${esc(S.nome)} ${esc(S.sobrenome)}</h2><div class="sub">${idadeTxt(S.idade)} · ${esc(cargo)}</div><div class="sub">${esc(AE.localTxt(S))} · <span class="din ${S.din < 0 ? 'neg' : ''}">${reais(S.din)}</span>${S.fama >= 10 ? ` · ${I('estrela')} ${Math.round(S.fama)}` : ''}</div></div>
+    <div class="info"><h2 class="serif">${esc(S.nome)} ${esc(S.sobrenome)}</h2><div class="sub">${idadeTxt(S.idade)} · ${esc(cargo)}</div><div class="sub">${esc(AE.cidadeNome(S))} · <span class="din ${S.din < 0 ? 'neg' : ''}">${reais(S.din)}</span>${S.fama >= 10 ? ` · ${I('estrela')} ${Math.round(S.fama)}` : ''}</div></div>
     <button class="redondo" id="bMenu" aria-label="Menu">${I('menu')}</button>`;
   $('bMenu').onclick = () => { AE.som.clique(); folhaMenu(); };
   const cor = v => v > 66 ? 'var(--verde)' : v > 33 ? 'var(--mostarda)' : 'var(--coral)';
@@ -264,7 +266,7 @@ function folhaCarreira() {
   // estudos
   const esc1 = AE.acoesEscola(S);
   const edu = S.edu.estudando ? (() => { const e = S.edu.estudando, c = D.cursoPorId(e.curso); return `<div class="cartao-info"><b>${esc(c ? c.nome : e.tipo === 'mestrado' ? 'Mestrado' : 'Doutorado')}</b><div class="kv"><span>Ano</span><b>${e.ano + 1} de ${e.total}</b></div><div class="kv"><span>Nota</span><b>${Math.round(e.nota)}</b></div><div class="barrinha"><i style="width:${e.nota}%"></i></div></div>`; })()
-    : S.edu.escola ? `<div class="cartao-info"><b>${S.edu.escola.fase === 'fund' ? 'Ensino fundamental' : 'Ensino médio'}</b><div class="kv"><span>Nota</span><b>${Math.round(S.edu.nota)}</b></div><div class="barrinha"><i style="width:${S.edu.nota}%"></i></div></div>` : '';
+    : S.edu.escola ? `<div class="cartao-info"><b>${AE.escolaTxt(S)}</b><div class="kv"><span>Nota</span><b>${Math.round(S.edu.nota)}</b></div><div class="barrinha"><i style="width:${S.edu.nota}%"></i></div></div>` : '';
   h += `<div class="secao">Estudos · ${D.niveisEdu[S.edu.nivel]}${S.edu.formados.length ? ' · ' + S.edu.formados.map(f => (D.cursoPorId(f) || {}).nome).join(', ') : ''}</div>${edu}`;
   h += esc1.map(a => item({ nome: a.nome, icone: a.icone, attr: `data-ac="${push(a)}"`, lado: I('seguir') })).join('');
   if (S.prisao) h += `<div class="cartao-info"><b>Você está na prisão</b><small style="color:var(--mudo)">Faltam ${S.prisao.anos} ${S.prisao.anos === 1 ? 'ano' : 'anos'} por ${esc(S.prisao.crime)}. Veja as Atividades para o que dá para fazer aqui dentro.</small></div>`;
@@ -379,7 +381,7 @@ function folhaMenu() {
     { nome: 'Segunda chance', sub: S.segunda ? 'Desfaz o último ano (uma vez por vida)' : 'Já usada nesta vida', icone: 'voltar', trava: AE.pode('segunda') ? null : 'segunda', fn: S => { if (!S.segunda || !S.snap.length) return 'Não dá para usar agora.'; voltarAno(1); S.segunda = 0; return ['Você voltou um ano no tempo.', 'bom']; } },
     { nome: 'Máquina do tempo', sub: 'Volte até 6 anos', icone: 'ampulheta', trava: AE.pode('tempo') ? null : 'tempo', fn: S => maquinaTempo() },
     { nome: 'Modo Deus', sub: 'Mude atributos e habilidades', icone: 'varinha', trava: AE.pode('deus') ? null : 'deus', fn: S => { setTimeout(modoDeus, 50); return null; } },
-    { nome: 'Habilidades e talento', sub: AE.talentoNome(S.talento) && S.talentoRevelado ? 'Talento: ' + AE.talentoNome(S.talento) + (S.talento2 ? ' e ' + AE.talentoNome(S.talento2) : '') : 'Talento ainda escondido', icone: 'trofeu', fn: S => { setTimeout(folhaHabilidades, 50); return null; } },
+    { nome: 'Habilidades, idiomas e países', sub: AE.talentoNome(S.talento) && S.talentoRevelado ? 'Talento: ' + AE.talentoNome(S.talento) + (S.talento2 ? ' e ' + AE.talentoNome(S.talento2) : '') : 'Talento ainda escondido', icone: 'trofeu', fn: S => { setTimeout(folhaHabilidades, 50); return null; } },
     { nome: 'Livro de finais', icone: 'livro', fn: S => { setTimeout(UI.livro, 50); return null; } },
     { nome: AE.som.ligado ? 'Desligar o som' : 'Ligar o som', icone: AE.som.ligado ? 'somOff' : 'somOn', fn: S => { AE.som.alternar(); return null; } },
     { nome: 'Salvar e voltar ao início', icone: 'sair', fn: S => { AE.salvo.gravarVida(S); setTimeout(UI.inicio, 50); return null; } }
@@ -391,7 +393,7 @@ function folhaHabilidades() {
   const tal = [S.talento, S.talento2].filter(Boolean).map(t => D.talentos.find(x => x.id === t));
   abrirFolha('Habilidades', `${S.talentoRevelado ? tal.map(t => `<div class="cartao-info"><b>${I(t.icone)} Talento: ${t.nome}</b><small style="color:var(--mudo)">${t.desc}</small></div>`).join('') : '<div class="cartao-info"><small>Seu talento aparece aos 7 anos.</small></div>'}
     <div class="cartao-info">${Object.entries(D.habilidades).map(([k, n]) => `<div class="kv"><span>${n}</span><b>${Math.round(S.hab[k])}</b></div><div class="barrinha"><i style="width:${S.hab[k]}%"></i></div>`).join('')}</div>
-    <div class="cartao-info"><div class="kv"><span>Fama</span><b>${Math.round(S.fama)}</b></div><div class="kv"><span>Seguidores</span><b>${fmt(S.seg)}</b></div><div class="kv"><span>Ficha criminal</span><b>${S.ficha ? S.ficha + ' ' + (S.ficha > 1 ? 'crimes' : 'crime') : 'Limpa'}</b></div><div class="kv"><span>Escolaridade</span><b>${D.niveisEdu[S.edu.nivel]}</b></div><div class="kv"><span>Carteira de motorista</span><b>${S.lic.carro ? 'Sim' : 'Não'}</b></div></div>`);
+    <div class="cartao-info"><div class="kv"><span>Fama</span><b>${Math.round(S.fama)}</b></div><div class="kv"><span>Seguidores</span><b>${fmt(S.seg)}</b></div><div class="kv"><span>Ficha criminal</span><b>${S.ficha ? S.ficha + ' ' + (S.ficha > 1 ? 'crimes' : 'crime') : 'Limpa'}</b></div><div class="kv"><span>Escolaridade</span><b>${D.niveisEdu[S.edu.nivel]}</b></div><div class="kv"><span>Carteira de motorista</span><b>${S.lic.carro ? 'Sim' : 'Não'}</b></div><div class="kv"><span>Idiomas</span><b>${(S.idiomas || ['pt']).map(l => D.idiomas[l]).join(', ')}</b></div><div class="kv"><span>Países onde morou</span><b>${(S.paisesMorou || [S.pais]).map(p => D.paisPorId(p).nome).join(', ')}</b></div>${S.ilegal ? '<div class="kv"><span>Situação</span><b style="color:var(--ruim)">Sem documentos</b></div>' : ''}</div>`);
 }
 function voltarAno(n) {
   const alvo = S.snap[S.snap.length - n]; if (!alvo) return false;

@@ -36,7 +36,7 @@ AE.sorte = S => (S.talento === 'sorte' || S.talento2 === 'sorte') ? 0.12 : 0;
 AE.novaPessoa = function (S, rel, o = {}) {
   const g = o.g || (chance(.5) ? 'm' : 'f');
   const p = {
-    id: uid(), nome: o.nome || pick(g === 'm' ? D.nomesM : D.nomesF), sobrenome: o.sobrenome || pick(D.sobrenomes), g, idade: o.idade ?? 0, rel,
+    id: uid(), nome: o.nome || pick(D.nomes(o.pais || S.pais, g)), sobrenome: o.sobrenome || pick(D.sobrenomesDe(o.pais || S.pais)), g, idade: o.idade ?? 0, rel,
     afeto: o.afeto ?? ri(55, 85), vivo: true, genes: o.genes || AE.genesAleatorios(g), apa: o.apa ?? ri(25, 90), int: o.int ?? ri(20, 90),
     din: o.din ?? 0, emprego: o.emprego || null, desde: S.idade, ...o.extra
   };
@@ -62,13 +62,16 @@ AE.pv = (S, m, f) => S.g === 'f' ? f : m; // palavra no gênero do jogador
 AE.novaVida = function (o = {}) {
   const g = o.g || (chance(.5) ? 'm' : 'f');
   const fam = D.familias.find(f => f.id === o.familia) || pesado(D.familias.filter(f => f.peso > 0));
-  const cidade = D.cidades.find(c => c.id === o.cidade) || pick(D.cidades);
+  const pais = o.pais || (o.familia === 'realeza' ? 'br' : chance(.72) ? 'br' : pick(D.paises.filter(p => p.id !== 'br')).id);
+  const P = D.paisPorId(pais);
+  const cidade = pais === 'br' ? (D.cidades.find(c => c.id === o.cidade) || pick(D.cidades)) : { id: P.cidades.includes(o.cidade) ? o.cidade : pick(P.cidades), nome: '', uf: '' };
+  if (pais !== 'br') cidade.nome = cidade.id;
   const pesosLocal = { pobre: [45, 30, 25], media: [10, 20, 70], rica: [0, 12, 88], milionaria: [0, 8, 92], realeza: [0, 0, 100] }[fam.id];
   const local = o.local || pesado(D.locais.map((l, i) => ({ id: l.id, peso: pesosLocal[i] }))).id;
-  const sobrenome = o.sobrenome || pick(D.sobrenomes);
+  const sobrenome = o.sobrenome || pick(D.sobrenomesDe(pais));
   const S = {
-    v: 1, id: uid(), criado: Date.now(), geracao: o.geracao || 1, nome: o.nome || pick(g === 'm' ? D.nomesM : D.nomesF), sobrenome, g, idade: 0, vivo: true,
-    genes: o.genes || AE.genesAleatorios(g), cidade: cidade.id, pais: 'br', familia: fam.id,
+    v: 1, id: uid(), criado: Date.now(), geracao: o.geracao || 1, nome: o.nome || pick(D.nomes(pais, g)), sobrenome, g, idade: 0, vivo: true,
+    genes: o.genes || AE.genesAleatorios(g), cidade: cidade.id, pais, paisNatal: pais, idiomas: [P.lingua], paisesMorou: [pais], familia: fam.id,
     st: { fel: ri(60, 95), sau: ri(70, 100), int: ri(20, 90), apa: ri(15, 90) }, karma: 50, fama: 0, seg: 0,
     local, din: 0, divida: 0, talento: o.talento || pick(D.talentos).id, talento2: o.talento2 || null, talentoEscolhido: !!o.talento, talentoRevelado: !!o.talento,
     sonho: o.sonho || null, hab: {}, edu: { nivel: 0, formados: [], escola: null, estudando: null, nota: 0 },
@@ -93,7 +96,8 @@ AE.novaVida = function (o = {}) {
   if (fam.id === 'realeza') { S.trab = { id: 'realeza', nivel: 0, anos: 0, desemp: 70 }; S.flags.realeza = true; S.melhor.realeza = 0; }
   // começo
   const L = D.localPorId(local);
-  const cid = fam.id === 'realeza' ? 'Valdória, no palácio real' : local === 'favela' ? `uma comunidade no morro de ${cidade.nome}, ${cidade.uf}` : local === 'roca' ? `um sítio na roça, perto de ${cidade.nome}, ${cidade.uf}` : `${cidade.nome}, ${cidade.uf}`;
+  const lugar = pais === 'br' ? `${cidade.nome}, ${cidade.uf}` : `${cidade.nome}, ${P.nome}`;
+  const cid = fam.id === 'realeza' ? 'Valdória, no palácio real' : local === 'favela' ? (pais === 'br' ? `uma comunidade no morro de ${lugar}` : `um bairro pobre da periferia de ${lugar}`) : local === 'roca' ? (pais === 'br' ? `um sítio na roça, perto de ${lugar}` : `uma fazendinha no interior, perto de ${lugar}`) : lugar;
   const nasceu = AE.pv(S, 'Nasceu', 'Nasceu');
   AE.log(S, `${nasceu} ${S.nome} ${S.sobrenome}, ${AE.pv(S, 'um menino', 'uma menina')}, em ${cid}.`, 'marco');
   AE.log(S, `${AE.pv(S, 'Filho', 'Filha')} de ${AE.nomeCompleto(pai)} (${pai.emprego}) e ${AE.nomeCompleto(mae)} (${mae.emprego}).${fam.id === 'realeza' ? ' O reino inteiro comemorou com fogos.' : ''}`);
@@ -122,6 +126,9 @@ AE.requisitos = function (S, c) {
     if (!okHab) for (const [k, v] of Object.entries(r.hab)) if (S.hab[k] < v) falta.push(`${D.habilidades[k]} ${v}+`);
   }
   if (r.st) for (const [k, v] of Object.entries(r.st)) if (S.st[k] < v) falta.push(`${{ sau: 'Saúde', int: 'Inteligência', apa: 'Aparência', fel: 'Felicidade' }[k]} ${v}+`);
+  const LP = D.paisPorId(S.pais).lingua;
+  if ((r.edu || 0) >= 2 && !AE.falaIdioma(S, LP) && c.tipo !== 'realeza') falta.push('Falar ' + D.idiomas[LP].toLowerCase());
+  if (['pm', 'bope', 'politica', 'juiz'].includes(c.id) && S.pais !== (S.paisNatal || 'br') && !(S.cidadania || []).includes(S.pais)) falta.push('Ter cidadania deste país');
   if (r.local && !r.local.includes(S.local)) falta.push('Morar em: ' + r.local.map(l => D.localPorId(l).nome.toLowerCase()).join(' ou '));
   if (r.lic && !S.lic[r.lic]) falta.push({ carro: 'Carteira de motorista', aviao: 'Licença de piloto', moto: 'Carteira de moto', barco: 'Arrais (barco)' }[r.lic]);
   if (r.semFicha && S.ficha > 0) falta.push('Ficha limpa');
@@ -134,7 +141,8 @@ AE.salario = S => {
   if (!S.trab) return 0;
   const c = D.carreiraPorId(S.trab.id); const base = c.niveis[S.trab.nivel][1];
   const pais = (D.paises.find(p => p.id === S.pais) || D.paises[0]).salario;
-  return Math.round(base * (1 + (S.trab.aumento || 0)) * (S.pais === 'br' ? 1 : pais) * (S.estudandoMeio ? .6 : 1));
+  const lingua = AE.falaIdioma(S, D.paisPorId(S.pais).lingua) ? 1 : .75;
+  return Math.round(base * (1 + (S.trab.aumento || 0)) * (S.pais === 'br' ? 1 : pais) * lingua * (S.estudandoMeio ? .6 : 1));
 };
 AE.contratar = function (S, id, o = {}) {
   const c = D.carreiraPorId(id);
@@ -171,7 +179,7 @@ AE.promover = function (S, txt) {
 AE.patrimonio = S => S.din - S.divida + S.bens.reduce((a, b) => a + (b.valor || 0) - (b.parcelas ? b.parcela * b.parcelas : 0), 0);
 AE.custoDeVida = function (S) {
   if (S.idade < 18 || S.prisao) return 0;
-  const cid = (D.cidades.find(c => c.id === S.cidade) || { custo: 1 }).custo * D.localPorId(S.local).custo, pais = (D.paises.find(p => p.id === S.pais) || { custo: 1 }).custo;
+  const cid = (S.pais === 'br' ? (D.cidades.find(c => c.id === S.cidade) || { custo: 1 }).custo : 1) * D.localPorId(S.local).custo, pais = (D.paises.find(p => p.id === S.pais) || { custo: 1 }).custo;
   let c = 0;
   if (S.moradia === 'pais') c += 3000; else if (S.moradia === 'aluguel') c += 12000 + 14000 * cid * pais; else c += 13000 * cid * pais;
   c += AE.vivos(S, ['filho']).filter(f => f.idade < 18).length * 9000;
@@ -242,6 +250,7 @@ AE.envelhecer = function (S) {
   saudeAnual(S);
   prisaoAnual(S);
   famaAnual(S);
+  paisAnual(S);
 
   // marcos e eventos sorteados
   if (S.vivo) {
@@ -269,9 +278,10 @@ function morrePessoa(S, p, causa) {
 }
 AE.morrePessoa = morrePessoa;
 
+AE.escolaTxt = S => { const e = S.edu.escola; if (!e) return ''; if (e.supletivo) return 'Supletivo (ensino médio)'; const ano = Math.min(e.ano, e.fase === 'fund' ? 9 : 3); return (e.fase === 'fund' ? 'Ensino fundamental' : 'Ensino médio') + `, ${ano}º ano`; };
 function escolaAnual(S, ev) {
   const a = S.idade, e = S.edu;
-  if (S.prisao) return;
+  if (S.prisao) { if (e.escola) { e.escola = null; AE.log(S, 'Saiu da escola por causa da prisão. Dá para terminar depois no supletivo.', 'ruim'); } return; }
   if (a === 4) AE.log(S, 'Entrou na pré-escola. Chorou no primeiro dia, depois não queria ir embora.');
   if (a === 6) { e.escola = { fase: 'fund', ano: 1 }; e.nota = clamp(40 + (S.st.int - 50) / 2 + ri(-10, 10), 5, 100); AE.log(S, `Começou o ensino fundamental na ${pick(['Escola Municipal Monteiro Lobato', 'Escola Estadual Cora Coralina', 'Colégio Sol Nascente', 'Escola Pingo de Gente', 'Colégio Pequeno Príncipe'])}.`, 'marco'); return; }
   if (!e.escola) return;
@@ -279,11 +289,14 @@ function escolaAnual(S, ev) {
   e.nota = clamp(e.nota + (S.st.int - 50) / 12 + (S.flags.estudou ? 6 : 0) + ri(-7, 7), 0, 100);
   S.flags.estudou = false;
   AE.mod(S, { int: e.nota > 75 ? ri(0, 2) : chance(.4) ? 1 : 0 });
-  if (e.escola.fase === 'fund' && a === 15) {
-    if (e.nota < 20 && chance(.5)) { AE.log(S, 'Repetiu de ano. Os amigos foram para o ensino médio sem você.', 'ruim'); AE.mod(S, { fel: -10 }); e.escola.repetiu = (e.escola.repetiu || 0) + 1; return; }
-    e.nivel = Math.max(e.nivel, 1); e.escola = { fase: 'medio', ano: 1 }; AE.log(S, 'Terminou o ensino fundamental e começou o ensino médio.', 'marco');
+  const rep = e.escola.repetiu || 0, podeRepetir = rep < 2 && a < 18;
+  if (e.escola.fase === 'fund' && e.escola.ano > 9) {
+    if (podeRepetir && e.nota < 20 && chance(.5)) { AE.log(S, 'Repetiu de ano. Os amigos foram para o ensino médio sem você.', 'ruim'); AE.mod(S, { fel: -10 }); e.escola.ano = 9; e.escola.repetiu = rep + 1; e.nota = clamp(e.nota + 12, 0, 100); return; }
+    e.nivel = Math.max(e.nivel, 1);
+    if (a >= 17) { e.escola = { fase: 'medio', ano: 3, supletivo: true }; AE.log(S, 'Terminou o ensino fundamental e foi para o supletivo, que faz o ensino médio em um ano.', 'marco'); }
+    else { e.escola = { fase: 'medio', ano: 1, repetiu: rep }; AE.log(S, 'Terminou o ensino fundamental e começou o ensino médio.', 'marco'); }
   } else if (e.escola.fase === 'medio' && e.escola.ano > 3) {
-    if (e.nota < 18 && chance(.45)) { AE.log(S, 'Repetiu o último ano do ensino médio. Mais um ano de uniforme.', 'ruim'); AE.mod(S, { fel: -8 }); e.escola.ano = 3; return; }
+    if (podeRepetir && !e.escola.supletivo && e.nota < 18 && chance(.45)) { AE.log(S, 'Repetiu o último ano do ensino médio. Mais um ano de uniforme.', 'ruim'); AE.mod(S, { fel: -8 }); e.escola.ano = 3; e.escola.repetiu = rep + 1; e.nota = clamp(e.nota + 12, 0, 100); return; }
     e.nivel = Math.max(e.nivel, 2); e.escola = null; S.flags.formouMedio = S.idade;
     AE.log(S, `Se formou no ensino médio com nota final ${Math.round(e.nota)}.`, 'marco');
   }
@@ -414,6 +427,13 @@ function prisaoAnual(S) {
   if (chance(.025)) { AE.morrer(S, 'prisao'); return; }
   if (S.prisao.anos <= 0) { AE.log(S, `Saiu da prisão depois de ${S.prisao.total} ${S.prisao.total === 1 ? 'ano' : 'anos'}. O ar lá fora tem outro cheiro.`, 'marco'); S.prisao = null; AE.mod(S, { fel: 15 }); }
 }
+function paisAnual(S) {
+  if (!S.pais || S.pais === (S.paisNatal || 'br') || S.prisao) return;
+  S.anosNoPais = S.anosNoPais || {}; S.anosNoPais[S.pais] = (S.anosNoPais[S.pais] || 0) + 1;
+  S.cidadania = S.cidadania || [];
+  if (S.anosNoPais[S.pais] >= 5 && !S.cidadania.includes(S.pais) && AE.falaIdioma(S, D.paisPorId(S.pais).lingua) && !S.ficha) { S.cidadania.push(S.pais); AE.log(S, `Você ganhou a cidadania ${D.paisPorId(S.pais).de}!`, 'bom'); AE.mod(S, { fel: 6 }); }
+  if (!AE.falaIdioma(S, D.paisPorId(S.pais).lingua)) AE.aprenderIdioma(S, D.paisPorId(S.pais).lingua, ri(10, 25));
+}
 function famaAnual(S) {
   if (S.seg > 0) { const g = Math.round(S.seg * (ri(-12, 18) / 100) + S.fama * 120); S.seg = Math.max(0, S.seg + g); }
   if (S.seg > 1e6) AE.mod(S, { fama: 1 });
@@ -469,7 +489,7 @@ AE.finalRaro = function (S) {
     ['r_bebe', S.idade < 1], ['r_120', S.idade >= 120], ['r_espaco', S.causa === 'missao'], ['r_presidente_crime', S.flags.presidente && c('prisoes') > 0],
     ['r_bilionario_falido', S.cont.maxDin >= 1e9 && AE.patrimonio(S) < 0], ['r_loteria_falido', c('loteria') && AE.patrimonio(S) < 1000], ['r_rei_ator', S.flags.monarca && (S.melhor.atuacao ?? -1) >= 3],
     ['r_bombeiro_fogo', S.causa === 'fogo' && S.trab && S.trab.id === 'bombeiro'], ['r_medico_paciente', S.trab && ['medicina', 'cirurgia'].includes(S.trab.id) && ['cancer', 'doenca', 'coracao'].includes(S.causa)],
-    ['r_gato_gato', S.causa === 'gato' && S.pets.filter(p => p.tipo === 'gato').length >= 5], ['r_moto_carro0', S.idade >= 18 && ['carro', 'moto'].includes(S.causa) && !S.lic.carro && !S.lic.moto],
+    ['r_gato_gato', S.causa === 'gato' && S.pets.filter(p => p.tipo === 'gato').length >= 5], ['r_paises', (S.paisesMorou || []).length >= 5], ['r_moto_carro0', S.idade >= 18 && ['carro', 'moto'].includes(S.causa) && !S.lic.carro && !S.lic.moto],
     ['r_imortal_pato', S.causa === 'susto' && chance(.3)], ['r_10_filhos', filhos >= 10], ['r_5_casamentos', c('casamentos') >= 5], ['r_100_amigos', S.pessoas.filter(p => p.vivo && p.rel === 'amigo').length >= 30],
     ['r_fugas_3', c('fugas') >= 3], ['r_viagens_20', c('viagens') >= 20], ['r_carros_10', S.bens.filter(b => b.tipo === 'carro').length >= 10], ['r_pets_10', c('pets') >= 10],
     ['r_crianca_genio', S.flags.criancaGenio], ['r_jovem_milionario', S.flags.milionarioJovem], ['r_fama_max', S.cont.maxFama >= 100], ['r_geracoes', S.geracao >= 5],
@@ -495,7 +515,7 @@ AE.continuarComo = function (S, filhoId) {
   const heranca = Math.max(0, Math.round((S.din + S.bens.reduce((a, b) => a + b.valor, 0) - S.divida) * .8 / Math.max(1, filhos.length)));
   const N = {
     v: 1, id: S.id, criado: S.criado, geracao: S.geracao + 1, nome: f.nome, sobrenome: f.sobrenome, g: f.g, idade: f.idade, vivo: true, genes: f.genes,
-    cidade: S.cidade, pais: S.pais, local: S.local, familia: AE.patrimonio(S) > 5e6 ? 'milionaria' : AE.patrimonio(S) > 8e5 ? 'rica' : AE.patrimonio(S) > 50000 ? 'media' : 'pobre',
+    cidade: S.cidade, pais: S.pais, paisNatal: S.pais, idiomas: (S.idiomas || ['pt']).slice(0, 1).concat(S.pais !== S.paisNatal ? [D.paisPorId(S.pais).lingua] : []).filter((x, i, a) => a.indexOf(x) === i), paisesMorou: [S.pais], local: S.local, familia: AE.patrimonio(S) > 5e6 ? 'milionaria' : AE.patrimonio(S) > 8e5 ? 'rica' : AE.patrimonio(S) > 50000 ? 'media' : 'pobre',
     st: { fel: clamp(f.afeto, 20, 90), sau: ri(55, 95), int: f.int || ri(30, 80), apa: f.apa || ri(30, 80) }, karma: 50, fama: Math.round(S.fama / 3), seg: 0,
     din: f.idade >= 18 ? heranca : 0, divida: 0, talento: pick(D.talentos).id, talento2: null, talentoRevelado: f.idade >= 7, sonho: null, hab: {}, edu: { nivel: f.idade >= 18 ? 2 : f.idade >= 15 ? 1 : 0, formados: [], escola: null, estudando: null, nota: 50 },
     trab: null, mp: null, apos: false, pensao: 0, melhor: {}, historico: [], pessoas: [], pets: S.pets.filter(p => p.vivo), bens: [], doencas: [], lic: {}, ficha: 0, prisao: null, moradia: f.idade >= 18 ? 'aluguel' : 'pais',
@@ -524,7 +544,7 @@ AE.candidatos = function (S, n = 3) {
   return Array.from({ length: n }, () => {
     const g = S.prefere === 'ambos' ? (chance(.5) ? 'm' : 'f') : gOposto;
     const idade = clamp(S.idade + ri(-5, 6), 16, 99);
-    return { id: uid(), nome: pick(g === 'm' ? D.nomesM : D.nomesF), sobrenome: pick(D.sobrenomes), g, idade, genes: AE.genesAleatorios(g), apa: ri(15, 98), int: ri(15, 98), din: ri(0, 200000), emprego: pick(['Professor', 'Enfermeira', 'Programador', 'Cozinheiro', 'Advogada', 'Vendedor', 'Designer', 'Bombeiro', 'Médica', 'Estudante', 'Artista', 'Engenheira', 'Motorista', 'Desempregado']) };
+    return { id: uid(), nome: pick(D.nomes(S.pais, g)), sobrenome: pick(D.sobrenomesDe(S.pais)), g, idade, genes: AE.genesAleatorios(g), apa: ri(15, 98), int: ri(15, 98), din: ri(0, 200000), emprego: pick(['Professor', 'Enfermeira', 'Programador', 'Cozinheiro', 'Advogada', 'Vendedor', 'Designer', 'Bombeiro', 'Médica', 'Estudante', 'Artista', 'Engenheira', 'Motorista', 'Desempregado']) };
   });
 };
 AE.comecarNamoro = function (S, c) {
@@ -594,7 +614,25 @@ AE.vender = function (S, b) {
   AE.som.dinheiro();
 };
 AE.mudarPara = function (S, b) { S.moradia = b.id; if (b.local && b.local !== S.local) { S.local = b.local; AE.log(S, `Se mudou para ${b.nome.toLowerCase()}. Agora vive ${({ favela: 'na favela', roca: 'na roça', cidade: 'na cidade grande' })[b.local]}.`, 'marco'); } else AE.log(S, `Se mudou para ${b.nome.toLowerCase()}.`); };
-AE.localTxt = S => ({ favela: 'Favela', roca: 'Roça', cidade: 'Cidade grande' })[S.local] || '';
+AE.nomeLocal = (pais, local) => pais === 'br' ? ({ favela: 'Favela', roca: 'Roça', cidade: 'Cidade grande' })[local] : ({ favela: 'Periferia', roca: 'Interior', cidade: 'Cidade grande' })[local];
+AE.localTxt = S => AE.nomeLocal(S.pais, S.local) || '';
+AE.cidadeNome = S => { if (S.pais === 'br') { const c = D.cidades.find(x => x.id === S.cidade); return c ? `${c.nome}, ${c.uf}` : 'Brasil'; } return `${S.cidade}, ${D.paisPorId(S.pais).nome}`; };
+AE.falaIdioma = (S, lingua) => (S.idiomas || ['pt']).includes(lingua);
+AE.aprenderIdioma = function (S, lingua, pontos) {
+  S.idiomas = S.idiomas || ['pt']; if (S.idiomas.includes(lingua)) return true;
+  S.estIdioma = S.estIdioma || {}; S.estIdioma[lingua] = (S.estIdioma[lingua] || 0) + pontos;
+  if (S.estIdioma[lingua] >= 100) { S.idiomas.push(lingua); AE.log(S, `Agora você fala ${D.idiomas[lingua].toLowerCase()} fluente!`, 'bom'); return true; }
+  return false;
+};
+AE.mudarDePais = function (S, paisId, cidade) {
+  const P = D.paisPorId(paisId);
+  S.pais = paisId; S.cidade = cidade || (paisId === 'br' ? pick(D.cidades).id : pick(P.cidades)); S.local = 'cidade';
+  if (S.moradia === 'pais' || !S.bens.some(b => b.id === S.moradia)) S.moradia = 'aluguel';
+  S.paisesMorou = S.paisesMorou || []; if (!S.paisesMorou.includes(paisId)) S.paisesMorou.push(paisId);
+  if (S.trab && !['realeza', 'faccao'].includes(S.trab.id)) AE.sair(S, true);
+  AE.log(S, `Se mudou para ${AE.cidadeNome(S)}.`, 'marco');
+  if (!AE.falaIdioma(S, P.lingua)) { AE.mod(S, { fel: -6 }); AE.log(S, `Você ainda não fala ${D.idiomas[P.lingua].toLowerCase()}. Vai ser difícil arrumar emprego no começo.`, 'ruim'); }
+};
 AE.moradiaTxt = S => S.moradia === 'pais' ? 'Mora com a família' : S.moradia === 'aluguel' ? 'Mora de aluguel' : 'Mora em ' + ((S.bens.find(b => b.id === S.moradia) || {}).nome || 'casa própria').toLowerCase();
 
 /* ---------------- bichos ---------------- */
