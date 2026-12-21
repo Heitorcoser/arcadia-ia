@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Hospital Vida Plena** | Simulação | Gestão hospitalar e raciocínio clínico (educativo) | Livre (sem fim) |
 | **Tudo Pode** ⭐ Pro | Sandbox | Mundo aberto aleatório (faça qualquer coisa) | Livre (sem fim) |
 | **Baía Neon** | Ação | Mundo aberto (direção e perseguição) | Livre (missões de 2–6 min) |
 | **A Casa Que Lembra** | Terror | Terror Psicológico | 15–25 min |

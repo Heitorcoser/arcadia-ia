@@ -613,9 +613,72 @@ const CAPA_TUDOPODE = `
 
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.54.0";
+const CAPA_HOSPITAL = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="hvp-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e9f8c"/><stop offset="1" stop-color="#0a5e70"/></linearGradient></defs>
+  <rect width="640" height="360" fill="url(#hvp-c)"/>
+  <rect x="140" y="90" width="360" height="230" rx="8" fill="#f4f8fb"/>
+  <rect x="140" y="70" width="360" height="34" rx="6" fill="#10283d"/>
+  <text x="320" y="93" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#fff" text-anchor="middle">HOSPITAL VIDA PLENA</text>
+  <g fill="#9fd8ec"><rect x="162" y="118" width="36" height="30" rx="3"/><rect x="216" y="118" width="36" height="30" rx="3"/><rect x="270" y="118" width="36" height="30" rx="3"/><rect x="324" y="118" width="36" height="30" rx="3"/><rect x="378" y="118" width="36" height="30" rx="3"/><rect x="432" y="118" width="36" height="30" rx="3"/><rect x="162" y="168" width="36" height="30" rx="3"/><rect x="216" y="168" width="36" height="30" rx="3"/><rect x="270" y="168" width="36" height="30" rx="3"/><rect x="324" y="168" width="36" height="30" rx="3"/><rect x="378" y="168" width="36" height="30" rx="3"/><rect x="432" y="168" width="36" height="30" rx="3"/><rect x="162" y="218" width="36" height="30" rx="3"/><rect x="216" y="218" width="36" height="30" rx="3"/><rect x="270" y="218" width="36" height="30" rx="3"/><rect x="324" y="218" width="36" height="30" rx="3"/><rect x="378" y="218" width="36" height="30" rx="3"/><rect x="432" y="218" width="36" height="30" rx="3"/></g>
+  <rect x="290" y="268" width="60" height="52" fill="#10283d"/><rect x="296" y="274" width="48" height="46" fill="#5fb3c9"/>
+  <circle cx="320" cy="200" r="46" fill="#e0453a" stroke="#fff" stroke-width="6"/>
+  <path d="M310 172h20v18h18v20h-18v18h-20v-18h-18v-20h18z" fill="#fff"/>
+  <g font-family="Arial,sans-serif" font-weight="800" font-size="13" text-anchor="middle">
+    <rect x="22" y="232" width="96" height="26" rx="13" fill="#e53935"/><text x="70" y="250" fill="#fff">Vermelho</text>
+    <rect x="22" y="264" width="96" height="26" rx="13" fill="#fb8c00"/><text x="70" y="282" fill="#fff">Laranja</text>
+    <rect x="22" y="296" width="96" height="26" rx="13" fill="#fbc02d"/><text x="70" y="314" fill="#1b1b1b">Amarelo</text>
+  </g>
+  <g transform="translate(548 250)"><circle r="44" fill="#fff" opacity=".95"/><path d="M-22 -18 v20 a22 22 0 0 0 44 0 v-20" fill="none" stroke="#10283d" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="24" r="0"/><path d="M0 24 v6" stroke="#10283d" stroke-width="6"/><circle cx="0" cy="34" r="8" fill="#0e9f8c"/></g>
+  <path d="M20 40 h60 l12 -22 l14 44 l12 -22 h70" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85"/>
+</svg>`;
+
+window.ARCADIA_VERSAO = "1.55.0";
 
 window.JOGOS = [
+  {
+    id: "hospital-vida-plena",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-21",
+    nome: "Hospital Vida Plena",
+    genero: "Simulação",
+    subgenero: "Gestão hospitalar e raciocínio clínico (educativo)",
+    corGenero: "#0e9f8c",
+    tags: ["Educativo", "Medicina", "Gestão", "Simulação", "Celular"],
+    criadoEm: "2026-12-21",
+    lancadoEm: "2026-12-21T01:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude Opus 5.5 (Anthropic)",
+    duracao: "Livre (sem fim)",
+    classificacao: "12+",
+    finais: 1,
+    caminho: "jogos/hospital-vida-plena/index.html",
+    capa: CAPA_HOSPITAL,
+    sinopse:
+      "Você dirige um pronto-socorro. Converse com o paciente, examine, peça exames e chegue ao diagnóstico por eliminação entre 37 doenças reais. Depois contrate médicos, construa setores e faça do hospital uma referência.",
+    descricao: [
+      "Hospital Vida Plena é um jogo educativo de raciocínio clínico e gestão. Cada paciente chega com uma queixa e sinais vitais; a recepção já classifica o risco pelas cores do Protocolo de Manchester e os mais graves vão para o topo da fila.",
+      "No atendimento você conversa, faz o exame físico e pede exames. A lista de hipóteses encolhe sozinha: cada dado coletado descarta as doenças que não combinam (idade, sexo, febre, saturação, achados e resultados), até sobrar uma.",
+      "O guia mostra o próximo passo, a conduta essencial e os exames obrigatórios antes de certos tratamentos, como a tomografia antes da trombólise no AVC. Dá para desligar o guia e a triagem automática para treinar sozinho.",
+      "Fora do consultório, contrate médicos de 16 especialidades, com níveis, traços e turnos, construa 21 setores e pesquise inovações. Jogo educativo com protocolos simplificados: não substitui avaliação médica.",
+    ],
+    mecanicas: [
+      "37 doenças reais em 15 especialidades, de infarto e AVC a dengue, sepse e parto",
+      "Diagnóstico por eliminação com diferencial ao vivo e o motivo de cada descarte",
+      "Recepção que classifica o risco (Manchester), ou você mesmo classifica",
+      "Guia com próximo passo, conduta essencial e exames obrigatórios antes do tratamento",
+      "Equipe: 16 especialidades, 4 níveis (Residente a Referência), traços e turnos; médico ocioso assume casos que esperam mais de 45 min",
+      "21 setores para construir, pesquisas, eventos do dia, leitos de enfermaria e UTI",
+      "Feito para celular (menu inferior, atendimento em tela cheia) e para PC (fila ao lado, atendimento em duas colunas)",
+    ],
+    controles: [
+      ["Toque / clique", "Escolher pacientes, perguntas, exames e condutas"],
+      ["Espaço", "Pausar ou continuar (PC)"],
+      ["N", "Chamar o próximo paciente (PC)"],
+      ["Esc", "Fechar janela ou atendimento (PC)"],
+    ],
+    avisos: "Jogo educativo com protocolos clínicos simplificados. Não substitui avaliação médica. Em emergência, ligue 192 (SAMU). Fala de doenças graves, overdose e morte de pacientes.",
+    tecnologia: ["HTML5", "JavaScript puro", "Salva no aparelho (localStorage)"],
+  },
   {
     id: "tudo-pode",
     versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
