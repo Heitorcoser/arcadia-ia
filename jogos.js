@@ -703,12 +703,12 @@ const CAPA_BALLFIGHT = `
   <text x="320" y="330" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="url(#bft)" stroke="#2a1f78" stroke-width="6" paint-order="stroke">BALL FIGHT</text>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.58.0";
+window.ARCADIA_VERSAO = "1.58.1";
 
 window.JOGOS = [
   {
     id: "ball-fight",
-    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "1.0.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-21",
     nome: "Ball Fight",
     genero: "Ação",
@@ -723,7 +723,7 @@ window.JOGOS = [
     finais: 1,
     caminho: "jogos/ball-fight/index.html",
     capa: CAPA_BALLFIGHT,
-    novidades: "Lançamento: 33 bolas, contra bot em 5 dificuldades, sandbox, multiplayer, ranqueada do Bronze à Lenda e salas com código para jogar com amigos.",
+    novidades: "Versão 1.0.1: a conta do criador da Arcádia tem todas as bolas. Lançamento: 33 bolas, contra bot em 5 dificuldades, sandbox, multiplayer, ranqueada do Bronze à Lenda e salas com código para jogar com amigos.",
     sinopse:
       "Bolas quicam sozinhas pela arena e quem bate é a física. Você só escolhe a hora de soltar cada poder. Colecione 33 bolas, abra baús e suba do Bronze até Lenda na ranqueada.",
     descricao: [

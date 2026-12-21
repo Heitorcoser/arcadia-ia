@@ -6,7 +6,7 @@
 'use strict';
 const BF = window.BF = window.BF || {};
 BF.ID = 'ball-fight';
-window.VERSAO_JOGO = BF.VERSAO = '1.0.0';
+window.VERSAO_JOGO = BF.VERSAO = '1.0.1';
 
 /* ---------------- utilidades ---------------- */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -68,8 +68,10 @@ BF.sincronizar = async function () {
 BF.nomeJogador = () => { const c = BF.conta(); return (c.logado && c.nome) || BF.D.nome || 'Jogador'; };
 
 /* ---------------- coleção ---------------- */
+BF.criador = () => !!BF.conta().dono;
 BF.tem = id => {
   const d = BF.BOLAS[id]; if (!d) return false;
+  if (BF.criador()) return true; // o criador da Arcádia tem todas as bolas
   if (d.raridade === 'pro') return BF.temPro();
   if (d.raridade === 'promax') return BF.temMax();
   return !!BF.D.bolas[id];
