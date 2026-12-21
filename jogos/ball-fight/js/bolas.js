@@ -15,6 +15,10 @@ const RAIN = ['#ff4d4d', '#ff9f1c', '#ffe94d', '#5ef38c', '#4cc9f0', '#7b6cff', 
 
 const B = [];
 const def = o => B.push(o);
+function BF_RASTRO_CRISTAL() { // a Asa de Cristal deixa cristais no rasante
+  const d = B[B.length - 1], velho = d.tick;
+  d.tick = (W, b, H, dt) => { velho(W, b, H, dt); if (b.extra.rastroCristal > 0) { b.extra.rastroCristal -= dt; auto(b, dt, 'rc', .07, () => H.efx(W, b, { vis: 'cristais', x: b.x, y: b.y, r: 34, dur: 1.6, dano: 2.5, tick: .4, cor: '#ff3b55' })); } };
+}
 
 /* ======================= COMUNS ======================= */
 def({ id: 'lamina', nome: 'Lâmina', raridade: 'comum', inicial: true, tema: 'Clássica', cor: '#4f8cff', cor2: '#1d3f99', deco: 'faixa',
@@ -288,6 +292,38 @@ def({ id: 'espelho', nome: 'Rei dos Espelhos', raridade: 'mitico', tema: 'Fantas
     { id: 'prisma', nome: 'Raios de Prisma', icone: 'prisma', cd: 7, desc: 'Três raios de luz partida.', fx: (W, b, H) => { const a = ang(W, b, H); [-.3, 0, .3].forEach((d, i) => H.efx(W, b, { vis: 'feixe', a: a + d, len: 900, larg: 14, dano: 7, tick: 9, dur: .45, segue: true, cor: ['#ff9ad5', '#e8f7ff', '#9ad5ff'][i] })); } },
     { id: 'sala', nome: 'Sala dos Espelhos', icone: 'espelho', ult: true, desc: 'Três cópias de espelho atacam junto com ele.', fx: (W, b, H) => { for (let i = 0; i < 3; i++) H.proj(W, b, { vis: 'clone', a: i / 3 * 6.283, vel: 460, r: 32, dano: 6, guiado: 3, multi: true, hitCd: .5, vida: 5, quica: 30, grande: true, cor: '#e8f7ff', clone: b.def, vidro: true }); } }
   ] });
+
+/* ======================= TERROR URBANO (cristais rubros) ======================= */
+def({ id: 'cauda', nome: 'Cauda Escarlate', raridade: 'raro', tema: 'Terror urbano', cor: '#3b1020', cor2: '#0d0306', cor3: '#ff2a3d', deco: 'mascaraLisa', hp: 105,
+  desc: 'Uma cauda de cristal vermelho que sai das costas e não erra o bote.',
+  passiva: 'O ferrão da cauda envenena.',
+  armas: [{ tipo: 'cristal', len: 100, w: 2, dano: 3.4, larg: 14, efeito: (W, a, c, H) => H.status(W, c, 'veneno', 2, 1.1) }],
+  hab: [
+    { id: 'bote', nome: 'Bote do Ferrão', icone: 'tentaculo', cd: 7, ia: 'perto', iaD: 300, desc: 'A cauda estica e ele dá o bote.', fx: (W, b, H) => { const ar = b.armas[0]; ar.a = ang(W, b, H); ar.ganho += 60; H.depois(W, 1.2, () => { ar.ganho = Math.max(0, ar.ganho - 60); }); H.dash(W, b, ar.a, 850, .3); } },
+    { id: 'lascas', nome: 'Lascas Rubras', icone: 'estrela', cd: 6, desc: 'Atira quatro lascas de cristal que envenenam.', fx: (W, b, H) => leque(W, b, H, 4, .5, { vis: 'cristalP', vel: 760, r: 8, dano: 3.5, status: 'veneno', statusDur: 2, statusV: 1.4, cor: '#ff2a3d' }) }
+  ] });
+
+def({ id: 'devorador', nome: 'Devorador Mascarado', raridade: 'epico', tema: 'Terror urbano', cor: '#2a0d12', cor2: '#000000', cor3: '#ff2a3d', deco: 'mascaraOssos', hp: 104, roubo: .15, dashDano: 11,
+  desc: 'Esconde o rosto atrás de uma máscara de osso e ataca com três tentáculos de cristal.',
+  passiva: 'Recupera 15% do dano que causa.',
+  armas: [{ tipo: 'cristal', dano: 2.6 }, { tipo: 'cristal', off: 2.094, dano: 2.6 }, { tipo: 'cristal', off: 4.189, dano: 2.6 }],
+  hab: [
+    { id: 'botefaminto', nome: 'Bote Faminto', icone: 'garra', cd: 7, ia: 'perto', iaD: 320, desc: 'Avança com tudo e se cura se acertar.', fx: (W, b, H) => { H.dash(W, b, ang(W, b, H), 1000, .4); b.st.sede = 1.2; } },
+    { id: 'espinhos', nome: 'Espinhos Rubros', icone: 'estrela', cd: 6, desc: 'Seis espinhos de cristal em leque.', fx: (W, b, H) => leque(W, b, H, 6, .9, { vis: 'cristalP', vel: 780, r: 8, dano: 4, cor: '#ff2a3d' }) },
+    { id: 'fome', nome: 'Fome Desperta', icone: 'tentaculo', ult: true, desc: 'Seis segundos de fúria: tentáculos maiores, mais dano e cura em cada golpe.', fx: (W, b, H) => { b.st.furia = 6; b.st.furiaV = 1.45; b.st.sede = 6; b.st.aura = 6; b.st.giro = 6; b.st.giroV = 1.8; for (const ar of b.armas) ar.ganho += 45; H.depois(W, 6, () => { for (const ar of b.armas) ar.ganho = Math.max(0, ar.ganho - 45); }); H.ev(W, 'flash', '#5a0010', .3); } }
+  ] });
+
+def({ id: 'asarubra', nome: 'Asa de Cristal Rubro', raridade: 'lendario', tema: 'Terror urbano', cor: '#4a0f1a', cor2: '#120306', cor3: '#ff3b55', deco: 'asasCristal', hp: 96, vel: 350,
+  desc: 'Das costas saem asas de cristal que disparam lascas como chuva.',
+  passiva: 'As asas disparam lascas de cristal sozinhas.',
+  tick: (W, b, H, dt) => auto(b, dt, 'lasca', 1.5, () => { leque(W, b, H, 2, .3, { vis: 'cristalP', vel: 820, r: 7, dano: 2.4, cor: '#ff3b55' }); H.ev(W, 'som', 'tiro'); }),
+  hab: [
+    { id: 'rajada', nome: 'Rajada Cristalina', icone: 'estrela', cd: 7, desc: 'Doze lascas rápidas em sequência.', fx: (W, b, H) => { for (let i = 0; i < 12; i++) H.depois(W, i * .05, () => { if (b.vivo) H.proj(W, b, { vis: 'cristalP', a: ang(W, b, H) + rnd(-.25, .25), vel: 950, r: 7, dano: 2.2, cor: '#ff3b55' }); }); } },
+    { id: 'voo', nome: 'Voo Cortante', icone: 'asas', cd: 9, ia: 'perto', iaD: 340, desc: 'Um rasante que deixa cristais cortantes pelo caminho.', fx: (W, b, H) => { b.extra.rastroCristal = .45; H.dash(W, b, ang(W, b, H), 1050, .42); b.st.invul = .25; } },
+    { id: 'chuva', nome: 'Chuva Escarlate', icone: 'asas', ult: true, desc: 'Vinte e quatro lascas caem de todos os lados em cima do inimigo.', fx: (W, b, H) => { H.ev(W, 'flash', '#3a0008', .35); const o = H.alvo(W, b, true); if (!o) return; for (let i = 0; i < 24; i++) H.depois(W, .1 + i * .06, () => { const a = rnd(0, 6.28), [px, py] = pontoNaArena(500 + Math.cos(a) * 700, 500 + Math.sin(a) * 700, 12); H.proj(W, b, { vis: 'cristalP', x: px, y: py, a: Math.atan2(o.y - py, o.x - px), vel: 1000, r: 8, dano: 3.2, guiado: 1.2, atravessa: true, vida: 1.8, cor: i % 2 ? '#ff3b55' : '#ffb3be' }); }); } }
+  ],
+  dashDano: 9 });
+BF_RASTRO_CRISTAL();
 
 /* ======================= EXCLUSIVAS PRO ======================= */
 def({ id: 'plasma', nome: 'Coroa de Plasma', raridade: 'pro', tema: 'Exclusiva Pro', cor: '#3dd6c6', cor2: '#0b3f6c', cor3: '#c6fff7', deco: 'coroa', hp: 122,

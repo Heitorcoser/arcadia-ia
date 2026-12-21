@@ -6,7 +6,7 @@
 'use strict';
 const BF = window.BF = window.BF || {};
 BF.ID = 'ball-fight';
-window.VERSAO_JOGO = BF.VERSAO = '1.0.1';
+window.VERSAO_JOGO = BF.VERSAO = '1.1.0';
 
 /* ---------------- utilidades ---------------- */
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
