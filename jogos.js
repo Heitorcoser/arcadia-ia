@@ -661,9 +661,104 @@ const CAPA_HOSPITAL = `
   <path d="M20 40 h60 l12 -22 l14 44 l12 -22 h70" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85"/>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.57.1";
+const CAPA_BALLFIGHT = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="bfc" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2a2160"/><stop offset="1" stop-color="#07060f"/></radialGradient>
+    <radialGradient id="bfa" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#bcd4ff"/><stop offset=".45" stop-color="#4f8cff"/><stop offset="1" stop-color="#1d3f99"/></radialGradient>
+    <radialGradient id="bfb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd59a"/><stop offset=".45" stop-color="#ff7b00"/><stop offset="1" stop-color="#9d0208"/></radialGradient>
+    <radialGradient id="bfl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffb703" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#c8bcff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bfc)"/>
+  <g stroke="#8b7bff" stroke-opacity=".12">
+    <path d="M0 60H640M0 120H640M0 180H640M0 240H640M0 300H640M80 0V360M160 0V360M240 0V360M320 0V360M400 0V360M480 0V360M560 0V360"/>
+  </g>
+  <rect x="24" y="22" width="592" height="316" rx="16" fill="none" stroke="#8b7bff" stroke-width="4"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M60 300 L320 170" stroke="#4f8cff" stroke-width="40" stroke-opacity=".18"/>
+    <path d="M580 70 L330 175" stroke="#ff7b00" stroke-width="60" stroke-opacity=".2"/>
+    <path d="M580 70 L330 175" stroke="#ffd166" stroke-width="18" stroke-opacity=".8"/>
+    <path d="M580 70 L330 175" stroke="#fff" stroke-width="6"/>
+  </g>
+  <circle cx="320" cy="172" r="120" fill="url(#bfl)"/>
+  <g stroke="#0b0a14" stroke-width="6" stroke-linejoin="round">
+    <path d="M300 118 L334 74 L346 82 L312 128 Z" fill="#e8eef7"/>
+    <rect x="284" y="120" width="26" height="12" rx="3" fill="#c9a227" transform="rotate(-52 297 126)"/>
+    <path d="M480 132 q40 -80 110 -66 q-30 20 -26 44 q-30 -6 -44 18 q-22 -10 -40 4 z" fill="#9d0208"/>
+    <path d="M400 132 q-40 -80 -96 -72 q26 20 22 44 q26 -4 38 18 q18 -8 36 10 z" fill="#9d0208"/>
+    <circle cx="230" cy="200" r="72" fill="url(#bfa)"/>
+    <circle cx="440" cy="176" r="64" fill="url(#bfb)"/>
+  </g>
+  <ellipse cx="205" cy="172" rx="24" ry="13" fill="#fff" opacity=".35" transform="rotate(-30 205 172)"/>
+  <ellipse cx="418" cy="150" rx="20" ry="11" fill="#fff" opacity=".35" transform="rotate(-30 418 150)"/>
+  <g font-family="Arial Black,Arial,sans-serif" font-weight="900" text-anchor="middle" stroke="#0b0a14" stroke-width="8" paint-order="stroke" fill="#fff">
+    <text x="230" y="216" font-size="46">100</text>
+    <text x="440" y="192" font-size="40">87</text>
+  </g>
+  <g fill="#fff">
+    <path d="M330 150 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+    <circle cx="372" cy="226" r="4"/><circle cx="296" cy="112" r="3"/><circle cx="352" cy="128" r="3"/>
+  </g>
+  <text x="320" y="330" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="url(#bft)" stroke="#2a1f78" stroke-width="6" paint-order="stroke">BALL FIGHT</text>
+</svg>`;
+
+window.ARCADIA_VERSAO = "1.58.0";
 
 window.JOGOS = [
+  {
+    id: "ball-fight",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-21",
+    nome: "Ball Fight",
+    genero: "Ação",
+    subgenero: "Luta de bolas com física (PvP e sandbox)",
+    corGenero: "#8b7bff",
+    tags: ["Ação", "Física", "PvP", "Multiplayer", "Ranqueada", "Sandbox", "Coleção", "Pro e Pro Max", "Celular"],
+    criadoEm: "2026-12-21",
+    lancadoEm: "2026-12-21T16:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Lutas de 30 s a 1 min e meio",
+    classificacao: "10+",
+    finais: 1,
+    caminho: "jogos/ball-fight/index.html",
+    capa: CAPA_BALLFIGHT,
+    novidades: "Lançamento: 33 bolas, contra bot em 5 dificuldades, sandbox, multiplayer, ranqueada do Bronze à Lenda e salas com código para jogar com amigos.",
+    sinopse:
+      "Bolas quicam sozinhas pela arena e quem bate é a física. Você só escolhe a hora de soltar cada poder. Colecione 33 bolas, abra baús e suba do Bronze até Lenda na ranqueada.",
+    descricao: [
+      "BALL FIGHT é uma arena de bolas que lutam com física. O movimento é todo da física: as bolas quicam nas paredes, batem umas nas outras e giram as armas sozinhas. Fora do sandbox, você controla só os poderes e os ataques especiais, na hora que quiser.",
+      "São 33 bolas originais com temas de anime, desenho, jogos, fantasia e coisas totalmente aleatórias: samurai do vento, feiticeiro estelar, mecha gigante, buraco negro, relojoeiro que para o tempo, pato de borracha e muito mais. Muitas têm duas ou três habilidades, e as mais raras têm um especial que carrega com o dano.",
+      "Jogue contra bots em cinco dificuldades (as mais difíceis dão mais moedas), monte lutas no sandbox, entre no multiplayer, suba na ranqueada (Bronze, Prata, Ouro, Diamante, Mestre, Grão-Mestre e Lenda, sempre contra gente da sua liga) ou crie uma sala com código para jogar com um amigo.",
+      "Quem começa só tem a bola inicial. As moedas abrem baús com bolas novas, e bola repetida sobe de nível. O plano Pro libera duas bolas exclusivas, 50% a mais de moedas e sandbox com todas as bolas e até 6 de uma vez. O Pro Max libera mais duas exclusivas, o dobro de moedas e um baú raro grátis por dia."
+    ],
+    mecanicas: [
+      "Movimento 100% físico: quiques, colisões e armas que giram sozinhas",
+      "Você controla só os poderes (até 3 por bola) e o especial carregado pelo dano",
+      "33 bolas originais em 7 raridades, com 2 exclusivas Pro e 2 exclusivas Pro Max",
+      "Armas que se chocam e aparam golpes e projéteis",
+      "Contra bot em 5 dificuldades: Fácil, Normal, Difícil, Insano e Pesadelo",
+      "Sandbox: escolha as bolas, a arena e a vida, e assista (até 6 bolas no Pro)",
+      "Multiplayer 1 contra 1, ranqueada por liga e sala com código para amigos",
+      "Ligas Bronze, Prata, Ouro, Diamante, Mestre, Grão-Mestre e Lenda",
+      "Baús Simples, Raro e Épico, baú grátis todo dia e bolas que sobem até o nível 10",
+      "Seis arenas, sobrecarga depois de 70 segundos e cortes de cena nos especiais"
+    ],
+    controles: [
+      ["Botões de poder", "Toque para soltar cada habilidade (no PC: 1, 2 e 3)"],
+      ["Especial", "Botão dourado que enche com o dano causado e recebido"],
+      ["Auto", "Deixa a bola usar os poderes sozinha (fora do online)"],
+      ["Sandbox", "Velocidade 0,5x a 4x e recomeçar a luta"]
+    ],
+    avisos: "Partidas online usam conexão direta entre os aparelhos (PeerJS). Todas as bolas e nomes são inventados. O jogo é grátis; os planos Pro e Pro Max só liberam extras.",
+    tecnologia: [
+      "HTML, CSS e JavaScript, sem motor de jogo",
+      "Física própria em 60 passos por segundo, desenho em Canvas 2D com brilho aditivo e partículas",
+      "Multiplayer com PeerJS: quem cria a sala simula e manda o estado 20 vezes por segundo",
+      "Sons gerados com Web Audio API",
+      "Progresso salvo no aparelho e na nuvem da conta da Arcádia"
+    ]
+  },
   {
     id: "a-escolha",
     versao: "1.1.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)

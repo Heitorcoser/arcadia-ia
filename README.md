@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Ball Fight** | Ação | Luta de bolas com física (PvP, ranqueada e sandbox) | Lutas de 30 s a 1 min e meio |
 | **A Escolha** | Simulação | Simulador de vida em escolhas (estilo BitLife) | Uma vida em 10–30 min |
 | **Hospital Vida Plena** | Simulação | Gestão hospitalar e raciocínio clínico (educativo) | Livre (sem fim) |
 | **Tudo Pode** ⭐ Pro | Sandbox | Mundo aberto aleatório (faça qualquer coisa) | Livre (sem fim) |
