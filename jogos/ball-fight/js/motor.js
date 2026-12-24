@@ -33,7 +33,8 @@ const ARMAS = {
   ponteiro: { len: 62, larg: 6, w: 3, dano: 4.5, cab: 0, cd: .35 },
   cetro: { len: 60, larg: 8, w: 2.8, dano: 5, cab: 13, cd: .42 },
   foice: { len: 70, larg: 8, w: 3.6, dano: 7, cab: 0, cd: .42 },
-  asa: { len: 52, larg: 14, w: 2, dano: 3, cab: 0, cd: .35 }
+  asa: { len: 52, larg: 14, w: 2, dano: 3, cab: 0, cd: .35 },
+  cristal: { len: 78, larg: 12, w: 2.4, dano: 4, cab: 0, cd: .35 }
 };
 for (const k in ARMAS) { ARMAS[k].len = Math.round(ARMAS[k].len * 1.32); ARMAS[k].tipo = k; }
 BF.ARMAS = ARMAS;

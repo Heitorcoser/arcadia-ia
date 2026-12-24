@@ -714,7 +714,7 @@ const CAPA_XEQUE = `
   <text x="320" y="333" text-anchor="middle" font-family="Bahnschrift,Arial Narrow,Arial,sans-serif" font-weight="700" font-size="66" fill="#f2c94c">XEQUE NA IA</text>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.59.0";
+window.ARCADIA_VERSAO = "1.60.0";
 
 window.JOGOS = [
   {
@@ -772,7 +772,7 @@ window.JOGOS = [
   },
   {
     id: "ball-fight",
-    versao: "1.0.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-21",
     nome: "Ball Fight",
     genero: "Ação",
@@ -787,19 +787,19 @@ window.JOGOS = [
     finais: 1,
     caminho: "jogos/ball-fight/index.html",
     capa: CAPA_BALLFIGHT,
-    novidades: "Versão 1.0.1: a conta do criador da Arcádia tem todas as bolas. Lançamento: 33 bolas, contra bot em 5 dificuldades, sandbox, multiplayer, ranqueada do Bronze à Lenda e salas com código para jogar com amigos.",
+    novidades: "Versão 1.1: três bolas novas de terror urbano, com tentáculos e asas de cristal vermelho: Cauda Escarlate, Devorador Mascarado e Asa de Cristal Rubro. A conta do criador da Arcádia tem todas as bolas.",
     sinopse:
-      "Bolas quicam sozinhas pela arena e quem bate é a física. Você só escolhe a hora de soltar cada poder. Colecione 33 bolas, abra baús e suba do Bronze até Lenda na ranqueada.",
+      "Bolas quicam sozinhas pela arena e quem bate é a física. Você só escolhe a hora de soltar cada poder. Colecione 36 bolas, abra baús e suba do Bronze até Lenda na ranqueada.",
     descricao: [
       "BALL FIGHT é uma arena de bolas que lutam com física. O movimento é todo da física: as bolas quicam nas paredes, batem umas nas outras e giram as armas sozinhas. Fora do sandbox, você controla só os poderes e os ataques especiais, na hora que quiser.",
-      "São 33 bolas originais com temas de anime, desenho, jogos, fantasia e coisas totalmente aleatórias: samurai do vento, feiticeiro estelar, mecha gigante, buraco negro, relojoeiro que para o tempo, pato de borracha e muito mais. Muitas têm duas ou três habilidades, e as mais raras têm um especial que carrega com o dano.",
+      "São 36 bolas originais com temas de anime, terror urbano, desenho, jogos, fantasia e coisas totalmente aleatórias: samurai do vento, feiticeiro estelar, mecha gigante, buraco negro, relojoeiro que para o tempo, pato de borracha e muito mais. Muitas têm duas ou três habilidades, e as mais raras têm um especial que carrega com o dano.",
       "Jogue contra bots em cinco dificuldades (as mais difíceis dão mais moedas), monte lutas no sandbox, entre no multiplayer, suba na ranqueada (Bronze, Prata, Ouro, Diamante, Mestre, Grão-Mestre e Lenda, sempre contra gente da sua liga) ou crie uma sala com código para jogar com um amigo.",
       "Quem começa só tem a bola inicial. As moedas abrem baús com bolas novas, e bola repetida sobe de nível. O plano Pro libera duas bolas exclusivas, 50% a mais de moedas e sandbox com todas as bolas e até 6 de uma vez. O Pro Max libera mais duas exclusivas, o dobro de moedas e um baú raro grátis por dia."
     ],
     mecanicas: [
       "Movimento 100% físico: quiques, colisões e armas que giram sozinhas",
       "Você controla só os poderes (até 3 por bola) e o especial carregado pelo dano",
-      "33 bolas originais em 7 raridades, com 2 exclusivas Pro e 2 exclusivas Pro Max",
+      "36 bolas originais em 7 raridades, com 2 exclusivas Pro e 2 exclusivas Pro Max",
       "Armas que se chocam e aparam golpes e projéteis",
       "Contra bot em 5 dificuldades: Fácil, Normal, Difícil, Insano e Pesadelo",
       "Sandbox: escolha as bolas, a arena e a vida, e assista (até 6 bolas no Pro)",
