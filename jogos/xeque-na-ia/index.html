@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16191d">
+<title>Xeque na IA: xadrez contra inteligência artificial</title>
+<meta name="claude:search" content="Jogo de xadrez contra IA: use sua chave de API (Groq, OpenRouter, Gemini, OpenAI) e escolha o modelo, como Qwen, GPT ou Llama. Também contra robô sem chave e para duas pessoas. Treinador para iniciantes com dicas, aviso de erro e voltar lance.">
+<style>
+:root{--fundo:#16191d;--painel:#1f242a;--alto:#2a3037;--linha:#3a424c;--texto:#eceff2;--fraco:#a3aeb9;--voce:#f2c94c;--rival:#7aa5ff;--clara:#d3d8dc;--escura:#64768a;--perigo:#ef5a5f;--bom:#6fcf97;
+--titulo:"Bahnschrift","Arial Narrow","Roboto Condensed",sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--fundo);color:var(--texto);font:16px/1.45 "Segoe UI",system-ui,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--alto);border:1px solid var(--linha);border-radius:8px;min-height:44px;padding:8px 14px}
+button:hover{border-color:var(--fraco)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--voce);outline-offset:2px}
+.forte{background:var(--voce);border-color:var(--voce);color:#1b1a12;font-weight:700}
+.nu{background:none;border-color:transparent}
+a{color:var(--rival)}
+h1,h2{font-family:var(--titulo);line-height:1.05}
+.pagina{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 32px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+.pecas{width:1em;height:1em;vertical-align:-.12em}
+.w{--p:#fff;--t:#23282e}.b{--p:#23282e;--t:#eef1f4}
+svg.pc{fill:var(--p);stroke:var(--t);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;display:block;width:100%;height:100%}
+
+#inicio{justify-content:center}
+#inicio h1{font-size:clamp(52px,15vw,84px)}
+#inicio .duelo{display:flex;align-items:flex-end;height:120px;margin-left:-10px}
+#inicio .duelo svg{width:120px;height:120px}#inicio .duelo .tomba{transform:translateY(4px) rotate(90deg)}
+.escolhas{display:grid;gap:10px}
+.escolhas button{text-align:left;padding:14px 16px;display:block}
+.escolhas b{display:block;font-size:18px}.escolhas span{color:var(--fraco);font-size:14.5px}.escolhas .forte span{color:#4b431f}
+
+#config fieldset{border:0;padding:0;display:grid;gap:8px}
+#config legend,#config label.t{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.nota{color:var(--fraco);font-size:14px}
+input[type=text],input[type=password],input[type=url],select{width:100%;background:var(--painel);border:1px solid var(--linha);border-radius:8px;min-height:46px;padding:8px 12px}
+.junto{display:flex;gap:8px}.junto>:first-child{flex:1;min-width:0}
+.op{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.op label{position:relative;display:block}.op input{position:absolute;opacity:0;inset:0}
+.op span{display:grid;place-items:center;text-align:center;min-height:46px;padding:6px;border:1px solid var(--linha);border-radius:8px;background:var(--painel);line-height:1.2;cursor:pointer}
+.op input:checked+span{background:var(--voce);border-color:var(--voce);color:#1b1a12;font-weight:700}.op input:focus-visible+span{outline:2px solid var(--voce);outline-offset:2px}
+.liga{display:flex;gap:10px;align-items:flex-start}.liga input{width:20px;height:20px;margin-top:2px;accent-color:var(--voce);flex:none}
+.cab{display:flex;align-items:center;gap:10px}.cab h2{font-size:30px;flex:1}
+.erro{color:#ff9a9d}.ok{color:var(--bom)}
+
+#partida{--lado:max(280px,min(100vw - 16px,100dvh - 330px,720px));display:grid;justify-content:center;grid-template-columns:var(--lado);gap:6px;padding:max(8px,env(safe-area-inset-top)) 8px 12px}
+.jog{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}
+.jog b{font:700 20px/1.1 var(--titulo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jog .est{color:var(--fraco);font-size:13.5px;white-space:nowrap}.jog .pres{margin-left:auto;display:flex;align-items:center;font-size:19px}.jog .pres i{font:600 13px "Segoe UI",sans-serif;margin-left:6px}
+.jog .pres svg+svg{margin-left:-7px}
+#rival b{color:var(--rival)}#eu b{color:var(--voce)}
+.jog::before{content:"";width:9px;height:9px;border-radius:50%;flex:none;background:var(--linha)}
+#rival.vez::before{background:var(--rival)}#eu.vez::before{background:var(--voce)}
+#tab{position:relative;width:var(--lado);height:var(--lado);border-radius:6px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;container-type:size}
+.casa{position:absolute;width:12.5%;height:12.5%;min-height:0;border:0;border-radius:0;padding:0;cursor:default}
+.casa.c{background:var(--clara);color:var(--escura)}.casa.e{background:var(--escura);color:var(--clara)}
+.casa i{position:absolute;font:600 max(9px,1.8cqw)/1 "Segoe UI",sans-serif;pointer-events:none}.casa .n{top:4%;left:5%}.casa .l{bottom:4%;right:6%}
+.casa::before{content:"";position:absolute;inset:0;pointer-events:none}
+.casa.m::before{background:#f2c94c80}.casa.sel::before{background:#f2c94cd0}.casa.dica::before{background:#6fcf97d0}.casa.x::before{background:#ef5a5fcc}
+.casa.pode{cursor:pointer}
+.casa.pode::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#16191d66;z-index:2}
+.casa.pode.cap::after{inset:4%;background:none;border:.9cqw solid #16191d66}
+.casa:focus-visible{outline:3px solid var(--voce);outline-offset:-3px;z-index:1}
+.peca{position:absolute;width:12.5%;height:12.5%;padding:.6%;z-index:1;pointer-events:none;transition:left .3s cubic-bezier(.3,.7,.2,1),top .3s cubic-bezier(.3,.7,.2,1)}
+.peca.move{z-index:3}.peca.mao{transition:none;z-index:5;filter:drop-shadow(0 6px 5px #0007)}
+.peca svg{transition:transform .6s cubic-bezier(.5,0,.7,1)}.peca.caido svg{transform:rotate(90deg)}
+.peca.risco::after{content:"!";position:absolute;top:2%;right:2%;width:32%;height:32%;border-radius:50%;background:var(--perigo);color:#fff;font:700 2.9cqw/1 "Segoe UI",sans-serif;display:grid;place-items:center}
+#lado{display:grid;gap:8px;align-content:start;min-width:0}
+#fala{background:var(--painel);border-radius:8px;padding:10px 12px;height:122px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--linha) transparent}
+#fala .dela{color:var(--texto)}#fala .dela b{color:var(--rival)}
+#coach{font-size:15px;color:var(--voce)}#coach.bom{color:var(--bom)}
+#alerta{background:#3a2023;border:1px solid var(--perigo);border-radius:8px;padding:12px;display:grid;gap:10px;min-height:122px;align-content:space-between}
+#alerta .junto button{flex:1}
+.acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.acoes button{padding:8px 4px;font-size:15px}
+#lances{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--linha) transparent;align-items:center;height:42px}
+#lances button{min-height:32px;padding:2px 7px;background:none;border-color:transparent;white-space:nowrap;font-variant-numeric:tabular-nums}
+#lances button.at{background:var(--alto);border-color:var(--linha)}#lances small{color:var(--fraco);margin-left:6px}
+#fim{position:absolute;inset:auto 0;top:50%;transform:translateY(-50%);z-index:8;background:var(--c);color:#14171a;text-align:center;padding:16px 10px}
+#fim strong{display:block;font:700 clamp(30px,8vw,54px)/1 var(--titulo)}
+#promo{position:absolute;inset:0;z-index:9;background:#16191dcc;display:grid;place-content:center;gap:10px;text-align:center}
+#promo div{display:flex;gap:8px}#promo button{width:19cqw;height:19cqw;padding:4px;background:var(--escura)}
+#ajuda ul{padding:0;list-style:none;display:grid;gap:12px}#ajuda li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}#ajuda li svg{width:44px;height:44px}
+@media(min-width:860px) and (min-height:480px){
+ #partida{--lado:max(300px,min(100vw - 400px,100dvh - 116px,820px));grid-template-columns:var(--lado) 340px;column-gap:20px;align-content:center;min-height:100%}
+ #rival,#eu,#tab{grid-column:1}#lado{grid-column:2;grid-row:1/4;align-content:center}
+ #fala{height:210px;font-size:17px}.acoes{grid-template-columns:1fr 1fr}
+ #lances{flex-wrap:wrap;height:130px;overflow:auto;align-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="p" viewBox="0 0 45 45"><path d="M18 20h9l-1.4 2.4c.4 4 2.6 6.4 5 9.6H14.4c2.4-3.2 4.6-5.6 5-9.6z"/><circle cx="22.5" cy="14" r="6"/><path d="M11 38.5h23v-2.5c0-2.5-2-4-4-4H15c-2 0-4 1.5-4 4z"/></symbol>
+<symbol id="r" viewBox="0 0 45 45"><path d="M12 8h5v3.5h3V8h5v3.5h3V8h5v8l-3.5 3.5v9L32 32H13l2.5-3.5v-9L12 16z"/><path d="M15.5 19.5h14M15.5 28.5h14" fill="none"/><path d="M10 38.5h25v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></symbol>
+<symbol id="n" viewBox="0 0 45 45"><path d="M13.5 32c-.5-6.5 6.5-9 6.8-13.5-2 1.2-3.8 3.6-6.8 4.7-2.2.8-4.5-1.5-3.8-3.8.8-2.4 2.8-4 3.7-7.2.7-2.2 2.2-3.7 4.3-4.7L18 4l4.2 3c8.3.4 12.6 8 12 17.5-.2 3-.9 5-1.7 7.5z"/><path d="M27 11.5c3.2 3 4 8 3.4 13" fill="none"/><circle cx="18.3" cy="13.3" r="1.1" style="fill:var(--t);stroke:none"/><path d="M10 38.5h26v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></symbol>
+<symbol id="b" viewBox="0 0 45 45"><path d="M22.5 9.5c5 3.5 8 7.3 8 12 0 3.5-1.8 5.5-4 7l2 3.5h-12l2-3.5c-2.2-1.5-4-3.5-4-7 0-4.7 3-8.5 8-12z"/><circle cx="22.5" cy="7" r="2.7"/><path d="M22.5 15v8M18.8 18.5h7.4" fill="none"/><path d="M11 38.5h23v-2.5c0-2.5-2-4-4-4H15c-2 0-4 1.5-4 4z"/></symbol>
+<symbol id="q" viewBox="0 0 45 45"><path d="M8 13.5l6 18.5h17l6-18.5-7.8 8L27.5 10l-5 10.5L17.5 10l-1.7 11.5z"/><circle cx="7.5" cy="12" r="2.4"/><circle cx="17" cy="8.5" r="2.4"/><circle cx="28" cy="8.5" r="2.4"/><circle cx="37.5" cy="12" r="2.4"/><path d="M10 38.5h25v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></symbol>
+<symbol id="k" viewBox="0 0 45 45"><path d="M21 3.5h3v2.8h3v3h-3V14h-3V9.3h-3v-3h3z"/><path d="M22.5 13c-2.6 0-4 2.4-3 5.5-4.5-3.5-11.5-1-11.5 4.5 0 4 4.5 5.5 6 9h17c1.5-3.5 6-5 6-9 0-5.5-7-8-11.5-4.5 1-3.1-.4-5.5-3-5.5z"/><path d="M22.5 19v9" fill="none"/><path d="M10 38.5h25v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></symbol>
+</svg>
+
+<main id="inicio" class="pagina">
+  <div class="duelo" aria-hidden="true"><svg class="pc w"><use href="#n"/></svg><svg class="pc b tomba"><use href="#k"/></svg></div>
+  <h1>Xeque na IA</h1>
+  <p class="nota">Xadrez contra a inteligência artificial que você escolher, com um treinador do seu lado.</p>
+  <div class="escolhas">
+    <button id="b-continuar" hidden><b>Continuar a partida</b><span></span></button>
+    <button id="b-ia" class="forte"><b>Jogar contra uma IA</b><span>Qwen, GPT, Gemini e outras. Usa a sua chave de API.</span></button>
+    <button id="b-robo"><b>Jogar contra o robô</b><span>Grátis e sem chave.</span></button>
+    <button id="b-dois"><b>Duas pessoas</b><span>No mesmo aparelho, um de cada vez.</span></button>
+    <button id="b-epica"><b>Assistir Claude x Qwen</b><span>A partida real que deu origem ao jogo.</span></button>
+  </div>
+  <div class="junto"><button id="b-ajuda" class="nu">Como as peças andam</button><button id="b-sair" class="nu">Sair</button></div>
+</main>
+
+<main id="ajuda" class="pagina" hidden>
+  <div class="cab"><button class="voltar" aria-label="Voltar">←</button><h2>Como as peças andam</h2></div>
+  <p>Você ganha quando ataca o rei do outro e ele não tem como escapar. Isso é o xeque-mate.</p>
+  <ul id="lista-pecas"></ul>
+  <p class="nota">Toque numa peça sua durante a partida para ver todas as casas aonde ela pode ir.</p>
+</main>
+
+<main id="config" class="pagina" hidden>
+  <div class="cab"><button class="voltar" aria-label="Voltar">←</button><h2></h2></div>
+  <form id="form" autocomplete="off" style="display:grid;gap:20px">
+    <fieldset id="f-ia" style="gap:14px">
+      <div><label class="t" for="provedor">Provedor</label><select id="provedor"></select></div>
+      <div id="f-url"><label class="t" for="url">Endereço da API</label><input id="url" type="url" placeholder="https://exemplo.com/v1"></div>
+      <div><label class="t" for="chave">Chave de API</label>
+        <div class="junto"><input id="chave" type="password" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" id="ver">Mostrar</button></div>
+        <p class="nota" style="margin-top:6px"><span id="pegar"></span> A chave vai direto do seu aparelho para o provedor. A Arcádia não recebe nem guarda.</p>
+        <label class="liga" style="margin-top:8px"><input type="checkbox" id="lembrar"><span>Lembrar a chave neste aparelho<br><span class="nota">Não marque em computador compartilhado.</span></span></label></div>
+      <div><label class="t" for="modelo">Modelo</label>
+        <div class="junto"><select id="modelo"></select><button type="button" id="buscar">Buscar modelos</button></div>
+        <input id="modelo-txt" type="text" placeholder="Nome do modelo" aria-label="Nome do modelo" style="margin-top:8px" spellcheck="false" autocapitalize="off">
+        <p id="m-estado" class="nota" role="status" style="margin-top:6px"></p></div>
+    </fieldset>
+    <fieldset><legend>Nível do adversário</legend><div class="op" id="nivel"></div><p class="nota" id="nivel-nota"></p></fieldset>
+    <fieldset><legend>Vantagem para você</legend><div class="op" id="vantagem"></div></fieldset>
+    <fieldset><legend>Suas peças</legend><div class="op" id="cor"></div></fieldset>
+    <fieldset><legend>Ajuda</legend>
+      <label class="liga"><input type="checkbox" id="treinador"><span>Treinador<br><span class="nota">Avisa antes de um lance ruim e comenta suas jogadas.</span></span></label>
+      <label class="liga"><input type="checkbox" id="perigo"><span>Marcar minhas peças em perigo</span></label></fieldset>
+    <div><p id="f-erro" class="erro" role="alert"></p><button class="forte" style="width:100%;min-height:54px;font-size:18px">Começar</button></div>
+  </form>
+</main>
+
+<main id="partida" hidden>
+  <div class="jog" id="rival"><b></b><span class="est"></span><span class="pres"></span></div>
+  <div id="tab" aria-label="Tabuleiro"></div>
+  <div class="jog" id="eu"><b></b><span class="est"></span><span class="pres"></span></div>
+  <div id="lado">
+    <div id="alerta" role="alertdialog" aria-live="assertive" hidden><p></p><div class="junto"></div></div>
+    <div id="fala" aria-live="polite"><p class="dela"></p><p id="coach"></p></div>
+    <div id="lances" aria-label="Lances"></div>
+    <div class="acoes" id="acoes"></div>
+  </div>
+</main>
+<script src="js/regras.js?v=1.0.0"></script>
+<script src="js/ia.js?v=1.0.0"></script>
+<script src="js/epica.js?v=1.0.0"></script>
+<script src="js/telas.js?v=1.0.0"></script>
+</body>
+</html>
