@@ -703,9 +703,73 @@ const CAPA_BALLFIGHT = `
   <text x="320" y="330" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="url(#bft)" stroke="#2a1f78" stroke-width="6" paint-order="stroke">BALL FIGHT</text>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.59.0";
+const CAPA_XEQUE = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <rect width="640" height="360" fill="#d3d8dc"/>
+  <path d="M80 0h80v80h-80zM240 0h80v80h-80zM400 0h80v80h-80zM560 0h80v80h-80zM0 80h80v80h-80zM160 80h80v80h-80zM320 80h80v80h-80zM480 80h80v80h-80zM80 160h80v80h-80zM240 160h80v80h-80zM400 160h80v80h-80zM560 160h80v80h-80zM0 240h80v80h-80zM160 240h80v80h-80zM320 240h80v80h-80zM480 240h80v80h-80zM80 320h80v80h-80zM240 320h80v80h-80zM400 320h80v80h-80zM560 320h80v80h-80z" fill="#64768a"/>
+  <rect x="400" y="160" width="80" height="80" fill="#ef5a5f"/><rect x="160" y="160" width="80" height="80" fill="#f2c94c"/>
+  <g transform="translate(70 -8) scale(5.6)" fill="#fff" stroke="#23282e" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M13.5 32c-.5-6.5 6.5-9 6.8-13.5-2 1.2-3.8 3.6-6.8 4.7-2.2.8-4.5-1.5-3.8-3.8.8-2.4 2.8-4 3.7-7.2.7-2.2 2.2-3.7 4.3-4.7L18 4l4.2 3c8.3.4 12.6 8 12 17.5-.2 3-.9 5-1.7 7.5z"/><path d="M27 11.5c3.2 3 4 8 3.4 13" fill="none"/><circle cx="18.3" cy="13.3" r="1.1" fill="#23282e" stroke="none"/><path d="M10 38.5h26v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></g>
+  <g transform="translate(556 24) rotate(90) scale(5)" fill="#23282e" stroke="#eef1f4" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M21 3.5h3v2.8h3v3h-3V14h-3V9.3h-3v-3h3z"/><path d="M22.5 13c-2.6 0-4 2.4-3 5.5-4.5-3.5-11.5-1-11.5 4.5 0 4 4.5 5.5 6 9h17c1.5-3.5 6-5 6-9 0-5.5-7-8-11.5-4.5 1-3.1-.4-5.5-3-5.5z"/><path d="M22.5 19v9" fill="none"/><path d="M10 38.5h25v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></g>
+  <rect y="262" width="640" height="98" fill="#16191d"/>
+  <text x="320" y="333" text-anchor="middle" font-family="Bahnschrift,Arial Narrow,Arial,sans-serif" font-weight="700" font-size="66" fill="#f2c94c">XEQUE NA IA</text>
+</svg>`;
+
+window.ARCADIA_VERSAO = "1.60.0";
 
 window.JOGOS = [
+  {
+    id: "xeque-na-ia",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-24",
+    nome: "Xeque na IA",
+    genero: "Estratégia",
+    subgenero: "Xadrez contra inteligência artificial",
+    corGenero: "#f59e0b",
+    tags: ["Xadrez", "Estratégia", "IA", "Qwen", "Para iniciantes", "Tabuleiro", "2 jogadores", "Educativo", "Celular"],
+    criadoEm: "2026-12-24",
+    lancadoEm: "2026-12-24T01:36:49-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Partidas de 5 a 30 min",
+    classificacao: "Livre",
+    finais: 3,
+    caminho: "jogos/xeque-na-ia/index.html",
+    capa: CAPA_XEQUE,
+    novidades: "Lançamento: xadrez contra a IA que você escolher (com a sua chave de API), contra o robô sem chave ou em duas pessoas, com treinador para iniciantes.",
+    sinopse:
+      "Desafie o Qwen, o GPT, o Gemini ou outra IA no xadrez. Está começando? O treinador dá dicas e avisa antes de você entregar uma peça.",
+    descricao: [
+      "XEQUE NA IA é xadrez contra a inteligência artificial que você escolher. Cole a sua chave de API, escolha o modelo e jogue: a cada lance, a IA conta em português o que está planejando.",
+      "Não tem chave? Jogue contra o robô da casa, em três níveis, ou com outra pessoa no mesmo aparelho.",
+      "Quem está começando tem um treinador do lado. Ele mostra aonde cada peça pode ir, marca as que estão em perigo, dá dicas em dois passos, avisa antes de um lance ruim e deixa voltar quantos lances você quiser. Dá até para o adversário começar sem uma torre ou sem a dama.",
+      "O jogo nasceu de uma partida real entre duas IAs, Claude contra Qwen. Ela está no menu para assistir, com os comentários dos dois lados."
+    ],
+    mecanicas: [
+      "Contra IA: Groq (tem plano grátis), OpenRouter, Google Gemini, OpenAI ou outro provedor compatível",
+      "Busca sozinho os modelos que a sua chave libera",
+      "Robô sem chave em três níveis: Iniciante, Normal e Forte",
+      "Duas pessoas no mesmo aparelho",
+      "Treinador que avisa antes de um lance ruim e comenta suas jogadas",
+      "Dica em dois passos: primeiro a peça, depois o lance e o motivo",
+      "Peças em perigo marcadas no tabuleiro",
+      "Vantagem: o adversário joga sem uma torre ou sem a dama",
+      "Voltar lances, rever a partida e continuar depois",
+      "Regras completas: roque, en passant, promoção, afogamento, repetição e 50 lances"
+    ],
+    controles: [
+      ["Tocar ou clicar", "Escolhe a peça e depois a casa"],
+      ["Arrastar", "Leva a peça até a casa"],
+      ["Dica", "Um toque mostra a peça, dois mostram o lance"],
+      ["Teclado", "Tab anda pelas casas, Enter escolhe"]
+    ],
+    avisos: "Para jogar contra uma IA de fora você usa a sua própria chave de API, e o provedor pode cobrar pelo uso. A chave e os lances vão direto do seu aparelho para o provedor: a Arcádia não recebe nem guarda a chave. As IAs de conversa às vezes erram no xadrez, e isso faz parte da graça.",
+    tecnologia: [
+      "HTML, CSS e JavaScript, sem bibliotecas",
+      "Regras próprias, conferidas com contagens de lances conhecidas (perft)",
+      "Robô e treinador com busca alfa-beta num Web Worker",
+      "IAs pela API compatível com OpenAI, direto do navegador",
+      "Peças desenhadas em SVG e sons com Web Audio API"
+    ]
+  },
   {
     id: "ball-fight",
     versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
