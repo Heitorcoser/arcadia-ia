@@ -4,7 +4,7 @@
 'use strict';
 const TP = window.TP = {};
 TP.ID = 'tudo-pode';
-TP.VERSAO = '1.1.0';
+TP.VERSAO = '1.1.1';
 window.VERSAO_JOGO = TP.VERSAO;
 
 /* ---------------- utilidades ---------------- */

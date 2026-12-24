@@ -714,7 +714,7 @@ const CAPA_XEQUE = `
   <text x="320" y="333" text-anchor="middle" font-family="Bahnschrift,Arial Narrow,Arial,sans-serif" font-weight="700" font-size="66" fill="#f2c94c">XEQUE NA IA</text>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.60.0";
+window.ARCADIA_VERSAO = "1.60.1";
 
 window.JOGOS = [
   {
@@ -925,8 +925,8 @@ window.JOGOS = [
   },
   {
     id: "tudo-pode",
-    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
-    atualizadoEm: "2026-12-20",
+    versao: "1.1.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-24",
     nome: "Tudo Pode",
     plano: "pro", // só para quem tem o plano Pro (ou Pro Max). A plataforma e o próprio jogo conferem.
     genero: "Sandbox",
@@ -941,7 +941,7 @@ window.JOGOS = [
     finais: 0,
     caminho: "jogos/tudo-pode/index.html",
     capa: CAPA_TUDOPODE,
-    novidades: "Versão 1.1: modo 3D com câmera atrás do personagem, comprar casa e imóveis, ter negócios, assaltar casas, ícones desenhados no lugar dos emojis e sons novos.",
+    novidades: "Versão 1.1.1: minijogo da senha mais claro (números mudam de cor) e cores certas no jogo da memória. Versão 1.1: modo 3D com câmera atrás do personagem, comprar casa e imóveis, ter negócios, assaltar casas, ícones desenhados no lugar dos emojis e sons novos.",
     sinopse:
       "Uma cidade nova a cada vida, e você pode fazer qualquer coisa: trabalhar numa fundação de anomalias, hackear a live de um streamer, roubar o menu de trapaças da StarDEV, virar prefeito, ir à Lua ou só virar um pato.",
     descricao: [
