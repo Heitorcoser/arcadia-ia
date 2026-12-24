@@ -228,7 +228,11 @@
     else if (u.vistoEm) chips.push(`<span class="pf-chip">Visto ${tempoAtras(u.vistoEm)}</span>`);
     chips.push(`<span class="pf-chip">#${esc(u.codigo)}</span>`, `<span class="pf-chip">Desde ${new Date(u.membroDesde).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}</span>`, `<span class="pf-chip">👥 ${nf(u.amigos)} amigo${u.amigos === 1 ? '' : 's'}</span>`);
     let acoes = '';
-    if (d.dono) acoes = `<button class="pf-btn pri" data-pf="editar">🎨 Personalizar perfil</button><button class="pf-btn" data-pf="link">🔗 Copiar link</button>`;
+    if (d.dono) {
+      acoes = `<button class="pf-btn pri" data-pf="editar">🎨 Personalizar perfil</button><button class="pf-btn" data-pf="link">🔗 Copiar link</button>`;
+      const M = window.ArcadiaModeracao;
+      if (M && M.criador()) acoes += `<button class="pf-btn" data-pf="moderacao">🛡️ Moderação</button><button class="pf-btn" data-pf="botaoModeracao">${M.oculto() ? '👁️ Mostrar botão de Moderação' : '🙈 Esconder botão de Moderação'}</button>`;
+    }
     else {
       const rel = u.relacao;
       const amg = !logado ? '<button class="pf-btn pri" data-pf="entrar">＋ Entrar para adicionar</button>'
@@ -364,6 +368,8 @@
     }
     if (ac === 'entrar') { fechar(); return C().abrir('entrar'); }
     if (ac === 'editar') return abrirEditor();
+    if (ac === 'moderacao') { const M = window.ArcadiaModeracao; if (M) { fechar(); M.abrir(); } return; }
+    if (ac === 'botaoModeracao') { const M = window.ArcadiaModeracao; if (M) { M.ocultar(!M.oculto()); b.textContent = M.oculto() ? '👁️ Mostrar botão de Moderação' : '🙈 Esconder botão de Moderação'; } return; }
     if (ac === 'pedir' || ac === 'aceitar') {
       b.disabled = true;
       try {

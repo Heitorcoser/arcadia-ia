@@ -611,15 +611,322 @@ const CAPA_TUDOPODE = `
 </svg>
 `;
 
+const CAPA_AESCOLHA = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="ae-pt" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#1f2a2e" opacity=".06"/></pattern>
+  </defs>
+  <rect width="640" height="360" fill="#f3ede2"/><rect width="640" height="360" fill="url(#ae-pt)"/>
+  <path d="M40 300 C140 300 150 210 250 210 C330 210 330 130 420 130 C500 130 520 70 600 60" fill="none" stroke="#1f2a2e" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" opacity=".35"/>
+  <g transform="translate(70 70)">
+    <circle cx="60" cy="60" r="60" fill="#e8dfd0"/>
+    <path d="M14 122 C16 104 36 94 52 93 Q60 99 68 93 C84 94 104 104 106 122Z" fill="#2f5d62"/>
+    <path d="M53 74 L52 96 Q60 101 68 96 L67 74Z" fill="#b97f58"/>
+    <path d="M36.5 55 C36.5 30 45 25 60 25 C75 25 83.5 30 83.5 55 C83.5 70 74 79 60 84 C46 79 36.5 70 36.5 55Z" fill="#cd9168"/>
+    <path d="M34 54 C31 16 89 16 86 54 C84 40 76 34 60 33 C44 34 36 40 34 54Z" fill="#3b2517"/>
+    <circle cx="50.5" cy="57" r="2.6" fill="#2a1d16"/><circle cx="69.5" cy="57" r="2.6" fill="#2a1d16"/>
+    <path d="M53 75 Q60 80 67 75" fill="none" stroke="#7a3f30" stroke-width="2" stroke-linecap="round"/>
+    <path d="M59 62 Q57 68 59 69 Q61 70 62 68" fill="none" stroke="#9a6a4a" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17">
+    <g transform="translate(222 56) rotate(-3)"><rect width="168" height="44" rx="22" fill="#fffaf1" stroke="#1f2a2e" stroke-width="2.5"/><text x="84" y="28" text-anchor="middle" fill="#1f2a2e">Estudar medicina</text></g>
+    <g transform="translate(410 96) rotate(3)"><rect width="176" height="44" rx="22" fill="#2a9d8f"/><text x="88" y="28" text-anchor="middle" fill="#fff">Entrar para o BOPE</text></g>
+    <g transform="translate(236 128) rotate(2)"><rect width="150" height="44" rx="22" fill="#e4572e"/><text x="75" y="28" text-anchor="middle" fill="#fff">Fugir da polícia</text></g>
+    <g transform="translate(424 166) rotate(-4)"><rect width="148" height="44" rx="22" fill="#fffaf1" stroke="#1f2a2e" stroke-width="2.5"/><text x="74" y="28" text-anchor="middle" fill="#1f2a2e">Casar ou fugir?</text></g>
+  </g>
+  <text x="320" y="292" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="78" font-weight="700" fill="#1f2a2e">A <tspan fill="#e4572e" font-style="italic">Escolha</tspan></text>
+  <text x="320" y="326" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#6e675b">uma vida, mais de 8 mil finais</text>
+</svg>
+`;
+
 // Versão da plataforma. Ao publicar qualquer mudança, aumente aqui E em versao.json
 // (o site compara as duas e recarrega sozinho quem estiver com arquivo velho em cache).
-window.ARCADIA_VERSAO = "1.54.1";
+const CAPA_HOSPITAL = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="hvp-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e9f8c"/><stop offset="1" stop-color="#0a5e70"/></linearGradient></defs>
+  <rect width="640" height="360" fill="url(#hvp-c)"/>
+  <rect x="140" y="90" width="360" height="230" rx="8" fill="#f4f8fb"/>
+  <rect x="140" y="70" width="360" height="34" rx="6" fill="#10283d"/>
+  <text x="320" y="93" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#fff" text-anchor="middle">HOSPITAL VIDA PLENA</text>
+  <g fill="#9fd8ec"><rect x="162" y="118" width="36" height="30" rx="3"/><rect x="216" y="118" width="36" height="30" rx="3"/><rect x="270" y="118" width="36" height="30" rx="3"/><rect x="324" y="118" width="36" height="30" rx="3"/><rect x="378" y="118" width="36" height="30" rx="3"/><rect x="432" y="118" width="36" height="30" rx="3"/><rect x="162" y="168" width="36" height="30" rx="3"/><rect x="216" y="168" width="36" height="30" rx="3"/><rect x="270" y="168" width="36" height="30" rx="3"/><rect x="324" y="168" width="36" height="30" rx="3"/><rect x="378" y="168" width="36" height="30" rx="3"/><rect x="432" y="168" width="36" height="30" rx="3"/><rect x="162" y="218" width="36" height="30" rx="3"/><rect x="216" y="218" width="36" height="30" rx="3"/><rect x="270" y="218" width="36" height="30" rx="3"/><rect x="324" y="218" width="36" height="30" rx="3"/><rect x="378" y="218" width="36" height="30" rx="3"/><rect x="432" y="218" width="36" height="30" rx="3"/></g>
+  <rect x="290" y="268" width="60" height="52" fill="#10283d"/><rect x="296" y="274" width="48" height="46" fill="#5fb3c9"/>
+  <circle cx="320" cy="200" r="46" fill="#e0453a" stroke="#fff" stroke-width="6"/>
+  <path d="M310 172h20v18h18v20h-18v18h-20v-18h-18v-20h18z" fill="#fff"/>
+  <g font-family="Arial,sans-serif" font-weight="800" font-size="13" text-anchor="middle">
+    <rect x="22" y="232" width="96" height="26" rx="13" fill="#e53935"/><text x="70" y="250" fill="#fff">Vermelho</text>
+    <rect x="22" y="264" width="96" height="26" rx="13" fill="#fb8c00"/><text x="70" y="282" fill="#fff">Laranja</text>
+    <rect x="22" y="296" width="96" height="26" rx="13" fill="#fbc02d"/><text x="70" y="314" fill="#1b1b1b">Amarelo</text>
+  </g>
+  <g transform="translate(548 250)"><circle r="44" fill="#fff" opacity=".95"/><path d="M-22 -18 v20 a22 22 0 0 0 44 0 v-20" fill="none" stroke="#10283d" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="24" r="0"/><path d="M0 24 v6" stroke="#10283d" stroke-width="6"/><circle cx="0" cy="34" r="8" fill="#0e9f8c"/></g>
+  <path d="M20 40 h60 l12 -22 l14 44 l12 -22 h70" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".85"/>
+</svg>`;
+
+const CAPA_BALLFIGHT = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="bfc" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2a2160"/><stop offset="1" stop-color="#07060f"/></radialGradient>
+    <radialGradient id="bfa" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#bcd4ff"/><stop offset=".45" stop-color="#4f8cff"/><stop offset="1" stop-color="#1d3f99"/></radialGradient>
+    <radialGradient id="bfb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd59a"/><stop offset=".45" stop-color="#ff7b00"/><stop offset="1" stop-color="#9d0208"/></radialGradient>
+    <radialGradient id="bfl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffb703" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#c8bcff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bfc)"/>
+  <g stroke="#8b7bff" stroke-opacity=".12">
+    <path d="M0 60H640M0 120H640M0 180H640M0 240H640M0 300H640M80 0V360M160 0V360M240 0V360M320 0V360M400 0V360M480 0V360M560 0V360"/>
+  </g>
+  <rect x="24" y="22" width="592" height="316" rx="16" fill="none" stroke="#8b7bff" stroke-width="4"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M60 300 L320 170" stroke="#4f8cff" stroke-width="40" stroke-opacity=".18"/>
+    <path d="M580 70 L330 175" stroke="#ff7b00" stroke-width="60" stroke-opacity=".2"/>
+    <path d="M580 70 L330 175" stroke="#ffd166" stroke-width="18" stroke-opacity=".8"/>
+    <path d="M580 70 L330 175" stroke="#fff" stroke-width="6"/>
+  </g>
+  <circle cx="320" cy="172" r="120" fill="url(#bfl)"/>
+  <g stroke="#0b0a14" stroke-width="6" stroke-linejoin="round">
+    <path d="M300 118 L334 74 L346 82 L312 128 Z" fill="#e8eef7"/>
+    <rect x="284" y="120" width="26" height="12" rx="3" fill="#c9a227" transform="rotate(-52 297 126)"/>
+    <path d="M480 132 q40 -80 110 -66 q-30 20 -26 44 q-30 -6 -44 18 q-22 -10 -40 4 z" fill="#9d0208"/>
+    <path d="M400 132 q-40 -80 -96 -72 q26 20 22 44 q26 -4 38 18 q18 -8 36 10 z" fill="#9d0208"/>
+    <circle cx="230" cy="200" r="72" fill="url(#bfa)"/>
+    <circle cx="440" cy="176" r="64" fill="url(#bfb)"/>
+  </g>
+  <ellipse cx="205" cy="172" rx="24" ry="13" fill="#fff" opacity=".35" transform="rotate(-30 205 172)"/>
+  <ellipse cx="418" cy="150" rx="20" ry="11" fill="#fff" opacity=".35" transform="rotate(-30 418 150)"/>
+  <g font-family="Arial Black,Arial,sans-serif" font-weight="900" text-anchor="middle" stroke="#0b0a14" stroke-width="8" paint-order="stroke" fill="#fff">
+    <text x="230" y="216" font-size="46">100</text>
+    <text x="440" y="192" font-size="40">87</text>
+  </g>
+  <g fill="#fff">
+    <path d="M330 150 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+    <circle cx="372" cy="226" r="4"/><circle cx="296" cy="112" r="3"/><circle cx="352" cy="128" r="3"/>
+  </g>
+  <text x="320" y="330" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-style="italic" font-size="54" fill="url(#bft)" stroke="#2a1f78" stroke-width="6" paint-order="stroke">BALL FIGHT</text>
+</svg>`;
+
+const CAPA_XEQUE = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <rect width="640" height="360" fill="#d3d8dc"/>
+  <path d="M80 0h80v80h-80zM240 0h80v80h-80zM400 0h80v80h-80zM560 0h80v80h-80zM0 80h80v80h-80zM160 80h80v80h-80zM320 80h80v80h-80zM480 80h80v80h-80zM80 160h80v80h-80zM240 160h80v80h-80zM400 160h80v80h-80zM560 160h80v80h-80zM0 240h80v80h-80zM160 240h80v80h-80zM320 240h80v80h-80zM480 240h80v80h-80zM80 320h80v80h-80zM240 320h80v80h-80zM400 320h80v80h-80zM560 320h80v80h-80z" fill="#64768a"/>
+  <rect x="400" y="160" width="80" height="80" fill="#ef5a5f"/><rect x="160" y="160" width="80" height="80" fill="#f2c94c"/>
+  <g transform="translate(70 -8) scale(5.6)" fill="#fff" stroke="#23282e" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M13.5 32c-.5-6.5 6.5-9 6.8-13.5-2 1.2-3.8 3.6-6.8 4.7-2.2.8-4.5-1.5-3.8-3.8.8-2.4 2.8-4 3.7-7.2.7-2.2 2.2-3.7 4.3-4.7L18 4l4.2 3c8.3.4 12.6 8 12 17.5-.2 3-.9 5-1.7 7.5z"/><path d="M27 11.5c3.2 3 4 8 3.4 13" fill="none"/><circle cx="18.3" cy="13.3" r="1.1" fill="#23282e" stroke="none"/><path d="M10 38.5h26v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></g>
+  <g transform="translate(556 24) rotate(90) scale(5)" fill="#23282e" stroke="#eef1f4" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M21 3.5h3v2.8h3v3h-3V14h-3V9.3h-3v-3h3z"/><path d="M22.5 13c-2.6 0-4 2.4-3 5.5-4.5-3.5-11.5-1-11.5 4.5 0 4 4.5 5.5 6 9h17c1.5-3.5 6-5 6-9 0-5.5-7-8-11.5-4.5 1-3.1-.4-5.5-3-5.5z"/><path d="M22.5 19v9" fill="none"/><path d="M10 38.5h25v-2.5c0-2.5-2-4-4-4H14c-2 0-4 1.5-4 4z"/></g>
+  <rect y="262" width="640" height="98" fill="#16191d"/>
+  <text x="320" y="333" text-anchor="middle" font-family="Bahnschrift,Arial Narrow,Arial,sans-serif" font-weight="700" font-size="66" fill="#f2c94c">XEQUE NA IA</text>
+</svg>`;
+
+window.ARCADIA_VERSAO = "1.60.1";
 
 window.JOGOS = [
   {
+    id: "xeque-na-ia",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-24",
+    nome: "Xeque na IA",
+    genero: "Estratégia",
+    subgenero: "Xadrez contra inteligência artificial",
+    corGenero: "#f59e0b",
+    tags: ["Xadrez", "Estratégia", "IA", "Qwen", "Para iniciantes", "Tabuleiro", "2 jogadores", "Educativo", "Celular"],
+    criadoEm: "2026-12-24",
+    lancadoEm: "2026-12-24T01:36:49-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Partidas de 5 a 30 min",
+    classificacao: "Livre",
+    finais: 3,
+    caminho: "jogos/xeque-na-ia/index.html",
+    capa: CAPA_XEQUE,
+    novidades: "Lançamento: xadrez contra a IA que você escolher (com a sua chave de API), contra o robô sem chave ou em duas pessoas, com treinador para iniciantes.",
+    sinopse:
+      "Desafie o Qwen, o GPT, o Gemini ou outra IA no xadrez. Está começando? O treinador dá dicas e avisa antes de você entregar uma peça.",
+    descricao: [
+      "XEQUE NA IA é xadrez contra a inteligência artificial que você escolher. Cole a sua chave de API, escolha o modelo e jogue: a cada lance, a IA conta em português o que está planejando.",
+      "Não tem chave? Jogue contra o robô da casa, em três níveis, ou com outra pessoa no mesmo aparelho.",
+      "Quem está começando tem um treinador do lado. Ele mostra aonde cada peça pode ir, marca as que estão em perigo, dá dicas em dois passos, avisa antes de um lance ruim e deixa voltar quantos lances você quiser. Dá até para o adversário começar sem uma torre ou sem a dama.",
+      "O jogo nasceu de uma partida real entre duas IAs, Claude contra Qwen. Ela está no menu para assistir, com os comentários dos dois lados."
+    ],
+    mecanicas: [
+      "Contra IA: Groq (tem plano grátis), OpenRouter, Google Gemini, OpenAI ou outro provedor compatível",
+      "Busca sozinho os modelos que a sua chave libera",
+      "Robô sem chave em três níveis: Iniciante, Normal e Forte",
+      "Duas pessoas no mesmo aparelho",
+      "Treinador que avisa antes de um lance ruim e comenta suas jogadas",
+      "Dica em dois passos: primeiro a peça, depois o lance e o motivo",
+      "Peças em perigo marcadas no tabuleiro",
+      "Vantagem: o adversário joga sem uma torre ou sem a dama",
+      "Voltar lances, rever a partida e continuar depois",
+      "Regras completas: roque, en passant, promoção, afogamento, repetição e 50 lances"
+    ],
+    controles: [
+      ["Tocar ou clicar", "Escolhe a peça e depois a casa"],
+      ["Arrastar", "Leva a peça até a casa"],
+      ["Dica", "Um toque mostra a peça, dois mostram o lance"],
+      ["Teclado", "Tab anda pelas casas, Enter escolhe"]
+    ],
+    avisos: "Para jogar contra uma IA de fora você usa a sua própria chave de API, e o provedor pode cobrar pelo uso. A chave e os lances vão direto do seu aparelho para o provedor: a Arcádia não recebe nem guarda a chave. As IAs de conversa às vezes erram no xadrez, e isso faz parte da graça.",
+    tecnologia: [
+      "HTML, CSS e JavaScript, sem bibliotecas",
+      "Regras próprias, conferidas com contagens de lances conhecidas (perft)",
+      "Robô e treinador com busca alfa-beta num Web Worker",
+      "IAs pela API compatível com OpenAI, direto do navegador",
+      "Peças desenhadas em SVG e sons com Web Audio API"
+    ]
+  },
+  {
+    id: "ball-fight",
+    versao: "1.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-21",
+    nome: "Ball Fight",
+    genero: "Ação",
+    subgenero: "Luta de bolas com física (PvP e sandbox)",
+    corGenero: "#8b7bff",
+    tags: ["Ação", "Física", "PvP", "Multiplayer", "Ranqueada", "Sandbox", "Coleção", "Pro e Pro Max", "Celular"],
+    criadoEm: "2026-12-21",
+    lancadoEm: "2026-12-21T16:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Lutas de 30 s a 1 min e meio",
+    classificacao: "10+",
+    finais: 1,
+    caminho: "jogos/ball-fight/index.html",
+    capa: CAPA_BALLFIGHT,
+    novidades: "Versão 1.1: três bolas novas de terror urbano, com tentáculos e asas de cristal vermelho: Cauda Escarlate, Devorador Mascarado e Asa de Cristal Rubro. A conta do criador da Arcádia tem todas as bolas.",
+    sinopse:
+      "Bolas quicam sozinhas pela arena e quem bate é a física. Você só escolhe a hora de soltar cada poder. Colecione 36 bolas, abra baús e suba do Bronze até Lenda na ranqueada.",
+    descricao: [
+      "BALL FIGHT é uma arena de bolas que lutam com física. O movimento é todo da física: as bolas quicam nas paredes, batem umas nas outras e giram as armas sozinhas. Fora do sandbox, você controla só os poderes e os ataques especiais, na hora que quiser.",
+      "São 36 bolas originais com temas de anime, terror urbano, desenho, jogos, fantasia e coisas totalmente aleatórias: samurai do vento, feiticeiro estelar, mecha gigante, buraco negro, relojoeiro que para o tempo, pato de borracha e muito mais. Muitas têm duas ou três habilidades, e as mais raras têm um especial que carrega com o dano.",
+      "Jogue contra bots em cinco dificuldades (as mais difíceis dão mais moedas), monte lutas no sandbox, entre no multiplayer, suba na ranqueada (Bronze, Prata, Ouro, Diamante, Mestre, Grão-Mestre e Lenda, sempre contra gente da sua liga) ou crie uma sala com código para jogar com um amigo.",
+      "Quem começa só tem a bola inicial. As moedas abrem baús com bolas novas, e bola repetida sobe de nível. O plano Pro libera duas bolas exclusivas, 50% a mais de moedas e sandbox com todas as bolas e até 6 de uma vez. O Pro Max libera mais duas exclusivas, o dobro de moedas e um baú raro grátis por dia."
+    ],
+    mecanicas: [
+      "Movimento 100% físico: quiques, colisões e armas que giram sozinhas",
+      "Você controla só os poderes (até 3 por bola) e o especial carregado pelo dano",
+      "36 bolas originais em 7 raridades, com 2 exclusivas Pro e 2 exclusivas Pro Max",
+      "Armas que se chocam e aparam golpes e projéteis",
+      "Contra bot em 5 dificuldades: Fácil, Normal, Difícil, Insano e Pesadelo",
+      "Sandbox: escolha as bolas, a arena e a vida, e assista (até 6 bolas no Pro)",
+      "Multiplayer 1 contra 1, ranqueada por liga e sala com código para amigos",
+      "Ligas Bronze, Prata, Ouro, Diamante, Mestre, Grão-Mestre e Lenda",
+      "Baús Simples, Raro e Épico, baú grátis todo dia e bolas que sobem até o nível 10",
+      "Seis arenas, sobrecarga depois de 70 segundos e cortes de cena nos especiais"
+    ],
+    controles: [
+      ["Botões de poder", "Toque para soltar cada habilidade (no PC: 1, 2 e 3)"],
+      ["Especial", "Botão dourado que enche com o dano causado e recebido"],
+      ["Auto", "Deixa a bola usar os poderes sozinha (fora do online)"],
+      ["Sandbox", "Velocidade 0,5x a 4x e recomeçar a luta"]
+    ],
+    avisos: "Partidas online usam conexão direta entre os aparelhos (PeerJS). Todas as bolas e nomes são inventados. O jogo é grátis; os planos Pro e Pro Max só liberam extras.",
+    tecnologia: [
+      "HTML, CSS e JavaScript, sem motor de jogo",
+      "Física própria em 60 passos por segundo, desenho em Canvas 2D com brilho aditivo e partículas",
+      "Multiplayer com PeerJS: quem cria a sala simula e manda o estado 20 vezes por segundo",
+      "Sons gerados com Web Audio API",
+      "Progresso salvo no aparelho e na nuvem da conta da Arcádia"
+    ]
+  },
+  {
+    id: "a-escolha",
+    versao: "1.1.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-21",
+    nome: "A Escolha",
+    genero: "Simulação",
+    subgenero: "Simulador de vida em escolhas (estilo BitLife)",
+    corGenero: "#e4572e",
+    tags: ["Simulação", "Vida", "Escolhas", "Carreiras", "BOPE", "Facções", "Milhares de finais", "Pro e Pro Max", "Celular"],
+    criadoEm: "2026-12-21",
+    lancadoEm: "2026-12-21T02:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Uma vida em 10–30 min (sem fim, dá para seguir com os filhos)",
+    classificacao: "14+",
+    finais: 8131,
+    caminho: "jogos/a-escolha/index.html",
+    capa: CAPA_AESCOLHA,
+    novidades: "Versão 1.1: 26 países com cidades, nomes e idiomas, mudar de país com visto e cidadania, 255 situações de escolha e a escola agora termina na idade certa. PM e BOPE só no Brasil, e o BOPE fica no Rio de Janeiro.",
+    sinopse:
+      "Você nasce, e o resto é com você. Estude, trabalhe, namore, case, tenha filhos, vire astro, presidente, operador do BOPE ou chefão de facção. Cada escolha em balão leva a um dos mais de 8 mil finais.",
+    descricao: [
+      "A ESCOLHA é um simulador de vida em 2D. A cada ano aparecem situações em balões e você escolhe o que fazer: estudar ou colar, fazer bullying ou defender o colega, aceitar o suborno ou recusar, casar ou fugir.",
+      "Você nasce no Brasil ou em outro dos 26 países, na favela, na roça ou na cidade grande, cada lugar com situações e empregos próprios. Dá para aprender idiomas e se mudar de país com visto de trabalho, de estudante ou sem documentos. São 66 carreiras e quase 300 cargos: médico, juiz, astronauta, MC, peão de rodeio, presidente da República, Polícia Militar e BOPE (com a carta do Curso de Operações Especiais) e as cinco facções inventadas, do Novato ao Chefão.",
+      "Crimes, julgamentos e prisão, casas do barraco à ilha particular, carros, viagens de avião, trem, metrô ou navio, bichos de estimação, doenças, herança e a chance de continuar a vida como seu filho. Alguns momentos viram minijogos: tiro ao alvo, fuga, cofre, prova e racha.",
+      "O jogo inteiro é grátis. O plano Pro deixa escolher talento, carreira dos sonhos, onde nascer, família e aparência. O Pro Max traz máquina do tempo, Modo Deus, dois talentos e nascer na realeza."
+    ],
+    mecanicas: [
+      "Uma vida ano a ano, com 255 situações de escolha em balões",
+      "26 países, cada um com cidades, nomes, idioma, salários e situações próprias",
+      "Aprender idiomas, emigrar com visto de trabalho, de estudante ou sem documentos, e ganhar cidadania",
+      "Nascer na favela, na roça ou na cidade grande, cada uma com eventos e empregos próprios",
+      "66 carreiras e 294 cargos, com entrevistas, concursos, promoções e aposentadoria",
+      "Carreira completa da PM ao BOPE: concurso, academia, carta lacrada e curso de operações especiais em três fases",
+      "Cinco facções inventadas, com serviços, guerra de facções, batidas policiais e desafio pelo posto de chefão",
+      "Crimes, bullying na escola, julgamento com advogado, prisão, condicional e fugas",
+      "Namoro, casamento, filhos, netos, amigos, inimigos e bichos de estimação",
+      "Casas do barraco no morro à ilha particular, carros, barcos, jatinho e financiamento",
+      "Viagens e mudanças de avião, trem, metrô, ônibus, carro, moto ou navio",
+      "Minijogos 2D: tiro ao alvo, pista de obstáculos, fuga, cofre, prova e racha",
+      "8.131 finais (tipo de vida × causa × fase da vida) mais 31 finais raros, no Livro de Finais",
+      "Continuar como filho ou filha depois de morrer, geração após geração"
+    ],
+    controles: [
+      ["Botão Idade", "Avança um ano de vida"],
+      ["Balões", "Toque na escolha que você quer"],
+      ["Carreira, Bens, Relações, Atividades", "Menus de baixo para agir na vida"],
+      ["Minijogos", "Toque na tela (ou espaço) para pular e atirar"]
+    ],
+    avisos: "Tem crimes, facções criminosas inventadas, prisão, bullying e morte, sempre sem sangue e sem detalhes. Todos os nomes de facções, empresas, marcas e redes sociais são inventados. O jogo é grátis. Planos Pro e Pro Max só liberam extras.",
+    tecnologia: [
+      "HTML, CSS e JavaScript, sem bibliotecas",
+      "Retratos de pessoas e bichos desenhados por código em SVG, que envelhecem e herdam traços dos pais",
+      "Minijogos em Canvas 2D",
+      "Sons gerados com Web Audio API",
+      "Vidas e finais salvos no aparelho"
+    ]
+  },
+  {
+    id: "hospital-vida-plena",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-21",
+    nome: "Hospital Vida Plena",
+    genero: "Simulação",
+    subgenero: "Gestão hospitalar e raciocínio clínico (educativo)",
+    corGenero: "#0e9f8c",
+    tags: ["Educativo", "Medicina", "Gestão", "Simulação", "Celular"],
+    criadoEm: "2026-12-21",
+    lancadoEm: "2026-12-21T01:00:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude Opus 5.5 (Anthropic)",
+    duracao: "Livre (sem fim)",
+    classificacao: "12+",
+    finais: 1,
+    caminho: "jogos/hospital-vida-plena/index.html",
+    capa: CAPA_HOSPITAL,
+    sinopse:
+      "Você dirige um pronto-socorro. Converse com o paciente, examine, peça exames e chegue ao diagnóstico por eliminação entre 37 doenças reais. Depois contrate médicos, construa setores e faça do hospital uma referência.",
+    descricao: [
+      "Hospital Vida Plena é um jogo educativo de raciocínio clínico e gestão. Cada paciente chega com uma queixa e sinais vitais; a recepção já classifica o risco pelas cores do Protocolo de Manchester e os mais graves vão para o topo da fila.",
+      "No atendimento você conversa, faz o exame físico e pede exames. A lista de hipóteses encolhe sozinha: cada dado coletado descarta as doenças que não combinam (idade, sexo, febre, saturação, achados e resultados), até sobrar uma.",
+      "O guia mostra o próximo passo, a conduta essencial e os exames obrigatórios antes de certos tratamentos, como a tomografia antes da trombólise no AVC. Dá para desligar o guia e a triagem automática para treinar sozinho.",
+      "Fora do consultório, contrate médicos de 16 especialidades, com níveis, traços e turnos, construa 21 setores e pesquise inovações. Jogo educativo com protocolos simplificados: não substitui avaliação médica.",
+    ],
+    mecanicas: [
+      "37 doenças reais em 15 especialidades, de infarto e AVC a dengue, sepse e parto",
+      "Diagnóstico por eliminação com diferencial ao vivo e o motivo de cada descarte",
+      "Recepção que classifica o risco (Manchester), ou você mesmo classifica",
+      "Guia com próximo passo, conduta essencial e exames obrigatórios antes do tratamento",
+      "Equipe: 16 especialidades, 4 níveis (Residente a Referência), traços e turnos; médico ocioso assume casos que esperam mais de 45 min",
+      "21 setores para construir, pesquisas, eventos do dia, leitos de enfermaria e UTI",
+      "Feito para celular (menu inferior, atendimento em tela cheia) e para PC (fila ao lado, atendimento em duas colunas)",
+    ],
+    controles: [
+      ["Toque / clique", "Escolher pacientes, perguntas, exames e condutas"],
+      ["Espaço", "Pausar ou continuar (PC)"],
+      ["N", "Chamar o próximo paciente (PC)"],
+      ["Esc", "Fechar janela ou atendimento (PC)"],
+    ],
+    avisos: "Jogo educativo com protocolos clínicos simplificados. Não substitui avaliação médica. Em emergência, ligue 192 (SAMU). Fala de doenças graves, overdose e morte de pacientes.",
+    tecnologia: ["HTML5", "JavaScript puro", "Salva no aparelho (localStorage)"],
+  },
+  {
     id: "tudo-pode",
     versao: "1.1.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
-    atualizadoEm: "2026-12-20",
+    atualizadoEm: "2026-12-24",
     nome: "Tudo Pode",
     plano: "pro", // só para quem tem o plano Pro (ou Pro Max). A plataforma e o próprio jogo conferem.
     genero: "Sandbox",

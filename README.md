@@ -23,6 +23,10 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Xeque na IA** | Estratégia | Xadrez contra inteligência artificial (com treinador) | Partidas de 5 a 30 min |
+| **Ball Fight** | Ação | Luta de bolas com física (PvP, ranqueada e sandbox) | Lutas de 30 s a 1 min e meio |
+| **A Escolha** | Simulação | Simulador de vida em escolhas (estilo BitLife) | Uma vida em 10–30 min |
+| **Hospital Vida Plena** | Simulação | Gestão hospitalar e raciocínio clínico (educativo) | Livre (sem fim) |
 | **Tudo Pode** ⭐ Pro | Sandbox | Mundo aberto aleatório (faça qualquer coisa) | Livre (sem fim) |
 | **Baía Neon** | Ação | Mundo aberto (direção e perseguição) | Livre (missões de 2–6 min) |
 | **A Casa Que Lembra** | Terror | Terror Psicológico | 15–25 min |
@@ -43,6 +47,35 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Xeque na IA
+Xadrez contra a IA que você escolher, com um treinador para quem está começando.
+
+- **Contra uma IA:** cole a sua chave de API (Groq, OpenRouter, Gemini, OpenAI ou outro provedor compatível) e escolha o modelo. A chave vai direto do aparelho para o provedor; só fica salva no aparelho se a pessoa marcar "Lembrar"
+- **Contra o robô:** três níveis, sem chave
+- **Duas pessoas** no mesmo aparelho
+- **Treinador:** dicas em dois passos, aviso antes de um lance ruim, peças em perigo marcadas e voltar lances
+- **Vantagem:** o adversário pode jogar sem uma torre ou sem a dama
+- **Claude x Qwen:** a partida real que deu origem ao jogo, para assistir
+
+### A Escolha
+Simulador de vida em 2D com escolhas em balões, inspirado em BitLife. Grátis para todos; os planos Pro e Pro Max só liberam extras.
+
+- **Onde nascer:** 26 países, na favela, na roça ou na cidade grande, cada lugar com situações e empregos próprios
+- **Países e idiomas:** aprender idiomas, emigrar com visto ou sem documentos e ganhar cidadania
+- **255 situações de escolha** em balões, de bebê a idoso
+- **66 carreiras e 294 cargos:** de médico e juiz a MC, peão de rodeio e presidente da República
+- **PM e BOPE:** concurso, academia, carta lacrada e o Curso de Operações Especiais em três fases
+- **Cinco facções inventadas:** do Novato ao Chefão, com serviços, guerras e batidas policiais
+- **Crimes, bullying, julgamentos e prisão**, com fugas e condicional
+- **Amor e família:** namoro, casamento, filhos, netos e continuar a vida como seu filho
+- **Casas, carros e viagens:** do barraco à ilha particular, de avião, trem, metrô, carro ou navio
+- **Minijogos 2D:** tiro ao alvo, fuga, cofre, prova e racha
+- **8.131 finais** no Livro de Finais
+
+**Pro:** escolher talento, carreira dos sonhos, onde nascer, família e aparência, segunda chance e 3 vidas salvas. **Pro Max:** máquina do tempo, Modo Deus, dois talentos, nascer na realeza, dicas de finais e 10 vidas salvas.
+
+Todos os nomes de facções, empresas e redes sociais são inventados.
 
 ### Tudo Pode ⭐ (plano Pro)
 Sandbox de mundo aberto, visto de cima ou em 3D: uma cidade nova a cada vida, e você pode fazer qualquer coisa. Só para quem tem o plano Pro ou Pro Max (o Pro Max ganha o disco voador).

@@ -90,10 +90,17 @@
     };
     carregar();
   }
+  // o criador pode esconder o botão flutuante (no perfil): ele atrapalha os botões dos jogos
+  const CH_OCULTO = 'arcadia.moderacao.oculta';
+  const oculto = () => { try { return localStorage.getItem(CH_OCULTO) === '1'; } catch (e) { return false; } };
+  const ehCriador = () => !!(C() && C().logado() && (C().usuario() || {}).selo === 'criador');
+  window.ArcadiaModeracao = {
+    criador: ehCriador, oculto, abrir: () => abrirPainel(),
+    ocultar(v) { try { if (v) localStorage.setItem(CH_OCULTO, '1'); else localStorage.removeItem(CH_OCULTO); } catch (e) {} montarPainel(); }
+  };
   function montarPainel() {
     let b = $('#md-painel-btn');
-    const criador = !!(C() && C().logado() && (C().usuario() || {}).selo === 'criador');
-    if (!criador) { if (b) b.remove(); return; }
+    if (!ehCriador() || oculto()) { if (b) b.remove(); return; }
     if (b) return;
     b = document.createElement('button'); b.id = 'md-painel-btn'; b.className = 'md-btn'; b.textContent = '🛡️ Moderação'; b.onclick = abrirPainel;
     document.body.appendChild(b);

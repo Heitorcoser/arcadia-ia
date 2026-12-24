@@ -12,7 +12,7 @@
 <script>
 /* Mesma conferência de versão do Studio: se esta página for velha, recarrega com ?v=versão.
    Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.54.1";
+window.VERSAO_STUDIO = "1.60.1";
 (function () {
   fetch("../versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || ""); let tentou = "";
@@ -145,7 +145,7 @@ window.VERSAO_STUDIO = "1.54.1";
 </main>
 <input type="file" id="arquivo" accept="image/png,image/webp,image/jpeg,image/gif" multiple hidden>
 <div class="toast" id="toast"></div>
-<script src="../conta.js?v=1.54.1"></script>
-<script src="molduras.js?v=1.54.1"></script>
+<script src="../conta.js?v=1.60.1"></script>
+<script src="molduras.js?v=1.60.1"></script>
 </body>
 </html>
