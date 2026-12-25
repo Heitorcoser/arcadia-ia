@@ -267,7 +267,14 @@ const fala = (...i) => Fala.mostra(i);
 // ---------- progresso ----------
 const CHAVE = 'escuridao_v1';
 const Jogo = { fase: 0, mortes: 0, tempo: 0, fim: false, pesadelo: false, venceuPesadelo: false, porFase: [0, 0, 0, 0, 0, 0, 0], viu: {}, pag: { 0: 1 }, gata: {}, porta: false, comecou: false, max: 0, raspa: 0 };
-const Opc = { musica: true, sons: true, calmo: false };
+const Opc = { musica: true, sons: true, calmo: false, nivel: 1 };
+// dificuldade: dano = quanto dói, vel = velocidade dos ataques, vida = vida do chefe, inv = tempo sem levar outro golpe
+const NIVEIS = [
+  { n: 'Fácil', dano: .55, vel: .82, vida: .8, inv: 1.4, d: 'Os golpes doem menos e vêm mais devagar.\nPara quem quer sentir a história.' },
+  { n: 'Normal', dano: 1, vel: 1, vida: 1, inv: 1, d: 'Do jeito que o jogo foi pensado.\nPerder faz parte.' },
+  { n: 'Difícil', dano: 1.35, vel: 1.12, vida: 1.2, inv: .85, d: 'Os golpes doem mais e vêm mais rápido.\nOs chefes aguentam mais.' }
+];
+const nivel = () => NIVEIS[Jogo.pesadelo ? 1 : Opc.nivel] || NIVEIS[1]; // o Pesadelo tem a dificuldade dele
 function salva() { try { localStorage.setItem(CHAVE, JSON.stringify({ j: Jogo, o: Opc })); } catch (e) {} }
-function carrega() { try { const d = JSON.parse(localStorage.getItem(CHAVE) || '{}'); if (d.j) Object.assign(Jogo, d.j); if (d.o) Object.assign(Opc, d.o); } catch (e) {} aplicaOpc(); }
+function carrega() { try { const d = JSON.parse(localStorage.getItem(CHAVE) || '{}'); if (d.j) Object.assign(Jogo, d.j); if (d.o) Object.assign(Opc, d.o); if (!NIVEIS[Opc.nivel]) Opc.nivel = 1; } catch (e) {} aplicaOpc(); }
 function aplicaOpc() { FX.calmo = Opc.calmo; Som.volumes(Opc.musica, Opc.sons); }

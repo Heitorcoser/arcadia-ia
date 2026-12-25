@@ -15,13 +15,13 @@ const Cardapio = {
 function menu(l, o) { return new Promise(ok => { Cardapio.l = l; Cardapio.o = o; Cardapio.sel = lim(o.sel || 0, 0, l.length - 1); Cardapio.ok = ok; Tecla.nova.clear(); }); }
 
 // ---------- pausa ----------
-const liga01 = v => v ? 'ligado' : 'desligado', OPCOES = [{ n: () => 'Músicas: ' + liga01(Opc.musica), k: 'musica' }, { n: () => 'Sons: ' + liga01(Opc.sons), k: 'sons' }, { n: () => 'Menos tremor e clarões: ' + liga01(Opc.calmo), k: 'calmo' }];
-const mudaOpc = k => { Opc[k] = !Opc[k]; aplicaOpc(); salva(); };
+const liga01 = v => v ? 'ligado' : 'desligado', OPCOES = [{ n: () => 'Músicas: ' + liga01(Opc.musica), k: 'musica' }, { n: () => 'Sons: ' + liga01(Opc.sons), k: 'sons' }, { n: () => 'Menos tremor e clarões: ' + liga01(Opc.calmo), k: 'calmo' }, { n: () => 'Dificuldade: ' + NIVEIS[Opc.nivel].n, k: 'nivel' }];
+const mudaOpc = k => { if (k === 'nivel') { Opc.nivel = (Opc.nivel + 1) % NIVEIS.length; if (cena instanceof Luta) cena.nivelou(); } else Opc[k] = !Opc[k]; aplicaOpc(); salva(); };
 const Pausa = {
   ab: false, guarda: null,
   async abre() {
     this.ab = true; this.guarda = Cardapio.l ? { l: Cardapio.l, o: Cardapio.o, sel: Cardapio.sel, ok: Cardapio.ok } : null; Som.fx('volta', .6); Som.abafa(.55); Tecla.soltaTudo(); let sel = 0;
-    for (;;) { const l = [{ n: 'Continuar' }, ...OPCOES, { n: 'Ler o diário' }, { n: 'Sair para o começo' }]; const k = await menu(l, { x: 320, y: 172, larg: 440, alt: 36, centro: 1, sel, volta: 1 }); if (k <= 0) break; sel = k; if (k < 4) mudaOpc(OPCOES[k - 1].k); else if (k === 4) { this.ab = false; await Diario.abre(); this.ab = true; Som.abafa(.55); } else { salva(); try { sessionStorage.setItem('escuridao_aviso', '1'); } catch (e) {} location.reload(); return new Promise(() => {}); } }
+    for (;;) { const l = [{ n: 'Continuar' }, ...OPCOES, { n: 'Ler o diário' }, { n: 'Sair para o começo' }]; const k = await menu(l, { x: 320, y: 160, larg: 440, alt: 34, centro: 1, sel, volta: 1 }), n = OPCOES.length; if (k <= 0) break; sel = k; if (k <= n) mudaOpc(OPCOES[k - 1].k); else if (k === n + 1) { this.ab = false; await Diario.abre(); this.ab = true; Som.abafa(.55); } else { salva(); try { sessionStorage.setItem('escuridao_aviso', '1'); } catch (e) {} location.reload(); return new Promise(() => {}); } }
     this.ab = false; Som.abafa(0); Tecla.nova.clear(); Tecla.soltaTudo(); if (this.guarda) Object.assign(Cardapio, this.guarda); this.guarda = null;
   },
   des() { ctx.fillStyle = '#000'; ctx.globalAlpha = .86; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; caixa(76, 74, 488, 338, 5); txt('PAUSA', 320, 100, 44, TR.w, 'center'); }
@@ -52,7 +52,7 @@ class Titulo {
   constructor() { this.t = 0; this.titulo = true; }
   upd(dt) { this.t += dt; }
   des() {
-    desCidade(this.t, { sentado: Jogo.fim ? 3 : 2 }); if (this.esconde) return; const s = 'ESCURIDÃO', q = quadroT(3); ctx.font = `44px ${FONTE_T}`; const w = ctx.measureText('E').width; for (let i = 0; i < s.length; i++) { const y = 42 + (hash(i, 3) - .5) * 12 + (hash(i, q) - .5) * 2, x = 320 + (i - (s.length - 1) / 2) * (w + 4); txtB(s[i], x, y, 44, i === 4 ? TR.v : TR.w, 'center', FONTE_T); }
+    desCidade(this.t, { sentado: Jogo.fim ? 3 : 2 }); if (this.esconde) return; if (this.nivel && Cardapio.l) { txtB('QUAL DIFICULDADE?', 320, 60, 44, TR.w, 'center'); const v = NIVEIS[Cardapio.sel]; caixa(16, 366, 608, 98, 4); (v ? v.d + '\nDá para trocar depois, na pausa.' : 'Voltar para o começo.').split('\n').forEach((s, i) => txt(s, 38, 376 + i * 27, 26, i === 2 ? LETRA.fraca : TR.w)); return; } const s = 'ESCURIDÃO', q = quadroT(3); ctx.font = `44px ${FONTE_T}`; const w = ctx.measureText('E').width; for (let i = 0; i < s.length; i++) { const y = 42 + (hash(i, 3) - .5) * 12 + (hash(i, q) - .5) * 2, x = 320 + (i - (s.length - 1) / 2) * (w + 4); txtB(s[i], x, y, 44, i === 4 ? TR.v : TR.w, 'center', FONTE_T); }
     txtB('Sakamoto to Yakamatsu', 320, 112, 28, LETRA.fraca, 'center'); txt('v' + (window.VERSAO_JOGO || '1.0.0'), 632, 456, 18, LETRA.off, 'right');
   }
 }
@@ -61,9 +61,9 @@ async function titulo() {
   for (;;) {
     const l = [{ n: Jogo.fim ? 'Jogar de novo' : Jogo.comecou ? 'Continuar' : 'Começar', f: 'joga' }]; if (Jogo.comecou || Jogo.fim) l.push({ n: `Diário (${contaPag()} de ${DIARIO.length})`, f: 'diario' }); if (Jogo.fim) l.push({ n: 'Escolher uma fase', f: 'fases' }, { n: 'Pesadelo' + (Jogo.venceuPesadelo ? ' (vencido)' : ''), f: 'pesadelo' }, { n: 'Ver os créditos', f: 'creditos' }); l.push({ n: 'Opções', f: 'opcoes' }); if (Jogo.comecou || Jogo.fim) l.push({ n: 'Apagar tudo', f: 'apaga' });
     const k = await menu(l, { x: 200, y: 172, larg: 330, alt: 33, sel }), f = l[k].f; sel = k;
-    if (f === 'joga') { if (Jogo.fim) { zera(true); } return 'historia'; } if (f === 'diario') await Diario.abre(Jogo.fim ? 0 : undefined);
+    if (f === 'joga') { if (Jogo.fim || !Jogo.comecou) { T.nivel = 1; const i = await menu([...NIVEIS.map(v => ({ n: v.n })), { n: 'Voltar' }], { x: 150, y: 168, larg: 180, alt: 40, volta: 1, sel: Opc.nivel }); T.nivel = 0; if (i < 0 || i >= NIVEIS.length) continue; Opc.nivel = i; salva(); } if (Jogo.fim) { zera(true); } return 'historia'; } if (f === 'diario') await Diario.abre(Jogo.fim ? 0 : undefined);
     if (f === 'creditos') { await FX.escurece(.5); await creditos(); return 'titulo'; }
-    if (f === 'opcoes') { let s = 0; for (;;) { const i = await menu([...OPCOES, { n: 'Voltar' }], { x: 150, y: 190, larg: 420, sel: s, volta: 1 }); if (i < 0 || i === 3) break; s = i; mudaOpc(OPCOES[i].k); } }
+    if (f === 'opcoes') { let s = 0; for (;;) { const i = await menu([...OPCOES, { n: 'Voltar' }], { x: 150, y: 178, larg: 420, sel: s, volta: 1 }); if (i < 0 || i === OPCOES.length) break; s = i; mudaOpc(OPCOES[i].k); } }
     if (f === 'fases') { const i = await menu([...NOMES_AREA.map((n, j) => ({ n: `${j + 1}. ${n}` })), { n: 'Voltar' }], { x: 150, y: 164, larg: 360, alt: 31, volta: 1 }); if (i >= 0 && i < 7) { Jogo.fase = i; Jogo.porta = false; Jogo.comecou = true; Jogo.pesadelo = false; return 'historia'; } }
     if (f === 'pesadelo') { const i = await menu([{ n: 'Os sete, seguidos, muito piores' }, { n: 'Melhor não' }], { x: 140, y: 210, larg: 420, volta: 1, sel: 1 }); if (i === 0) return 'pesadelo'; }
     if (f === 'apaga') { const i = await menu([{ n: 'Não, voltar' }, { n: 'Apagar o meu progresso' }], { x: 170, y: 210, larg: 360, volta: 1 }); if (i === 1) { zera(false); salva(); Som.fx('raspa'); sel = 0; } }

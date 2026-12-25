@@ -16,9 +16,11 @@ class Luta {
     this.cx = { ...CAIXA_MENU }; this.cxA = { ...CAIXA_MENU }; this.a = { x: 320, y: 316, vx: 0, vy: 0, inv: 0, cd: [0, 0, 0], dash: 0, dx: 0, dy: -1, esc: 0, chao: false, corda: 1 };
     this.balas = []; this.tiros = []; this.cos = []; this.num = []; this.golpes = []; this.modo = 'nada'; this.ui = null; this.sel = 0; this.enc = 0; this.def = 1; this.fim = false; this.balao = null; this.flash = 0; this.stats = { dano: 0, turnos: 0, raspa: 0 };
   }
-  usaForma() { const c = this.ch, f = c.formas ? c.formas[this.formaI] : c; this.F = f; this.hpM = this.hp = f.hp; this.saco = []; this.visto = 0; this.ult = false; this.virou = false; this.fA = f.f0 || 0; }
+  usaForma() { const c = this.ch, f = c.formas ? c.formas[this.formaI] : c; this.F = f; this.hpM = this.hp = Math.round(f.hp * nivel().vida); this.saco = []; this.visto = 0; this.ult = false; this.virou = false; this.fA = f.f0 || 0; }
   // ---- limites da caixa por dentro ----
   get E() { return this.cx.x + 4; } get D() { return this.cx.x + this.cx.w - 4; } get T() { return this.cx.y + 4; } get B() { return this.cx.y + this.cx.h - 4; } get CX() { return this.cx.x + this.cx.w / 2; } get CY() { return this.cx.y + this.cx.h / 2; }
+  // a dificuldade mudou no meio da luta: a vida do chefe se ajusta e continua na mesma altura
+  nivelou() { const m = Math.round(this.F.hp * nivel().vida); if (this.hp > 0) this.hp = Math.max(1, Math.round(this.hp / this.hpM * m)); this.hpM = m; }
   caixa(w, h, x = 320, base = 382) { this.cxA = { x: x - w / 2, y: base - h, w, h }; }
   get dano() { return this.F.dano + (Jogo.pesadelo ? 4 : 0); }
   vivas() { return this.almas.map((a, i) => a.hp > 0 ? i : -1).filter(i => i >= 0); }
@@ -149,7 +151,7 @@ class Luta {
   }
   racha(b) { b.morta = 1; Som.fx('quebra', .55, 1 + R() * .2); FX.estouro(b.x, b.y, 12, b.cor || '#fff', 170, 4, .5); this.ganha(1); if (b.aoRachar) b.aoRachar(b); }
   ferir(d) {
-    const a = this.a; if (this.capa) d = Math.ceil(d / 2); d = Math.max(1, Math.round(d * (this.o.leve || 1))); const A = this.almas[this.at]; A.hp = Math.max(0, A.hp - d); this.stats.dano += d; a.inv = .95; FX.treme(8); FX.clarao(TR.w, .16, .35); FX.para(.07); Som.fx('dano', .8); this.num.push({ s: '-' + d, x: a.x, y: a.y - 26, c: ALMAS[this.at].c, t: 0 });
+    const a = this.a; if (this.capa) d = Math.ceil(d / 2); d = Math.max(1, Math.round(d * nivel().dano * (this.o.leve || 1))); const A = this.almas[this.at]; A.hp = Math.max(0, A.hp - d); this.stats.dano += d; a.inv = .95 * nivel().inv; FX.treme(8); FX.clarao(TR.w, .16, .35); FX.para(.07); Som.fx('dano', .8); this.num.push({ s: '-' + d, x: a.x, y: a.y - 26, c: ALMAS[this.at].c, t: 0 });
     if (this.o.imortal) A.hp = Math.max(1, A.hp); if (A.hp > 0) return; const v = this.vivas();
     if (!v.length) { if (!this.recusou) { this.recusou = true; this.almas[1].hp = 6; this.at = 1; a.inv = 2.4; Som.fx('fogo'); Som.fx('refaz', .6); FX.clarao(COR.det, .6, .7); this.num.push({ s: 'MAS ELA SE RECUSOU', x: 320, y: this.T - 34, c: COR.det, t: -.8 }); return; } return this.morre(); }
     Som.fx('caiu', .8); this.num.push({ s: ALMAS[this.at].nome + ' APAGOU', x: 320, y: this.T - 34, c: ALMAS[this.at].c, t: -.6 }); FX.estouro(a.x, a.y, 40, ALMAS[this.at].c, 220, 4, .9); FX.treme(12); this.at = v[0]; a.inv = 1.7;
@@ -160,7 +162,7 @@ class Luta {
   upd(dt) {
     this.t += dt; this.dor = Math.max(0, this.dor - dt); this.f += lim(this.fA - this.f, -dt, dt); if (this.fim && this.modo === 'morto') return; const c = this.cx, A = this.cxA, q = Math.min(1, dt * 13); for (const k of ['x', 'y', 'w', 'h']) c[k] += (A[k] - c[k]) * q;
     if (this.texto) this.texto.upd(dt); if (this.balao) this.balao.l.upd(dt); for (const n of this.num) n.t += dt; this.num = this.num.filter(n => n.t < 1.1); for (const g of this.golpes) g.t += dt; this.golpes = this.golpes.filter(g => g.t < .4);
-    if (this.modo === 'desvia') { for (const k of this.cos.slice()) { k.t -= dt; let n = 0; while (!k.fim && k.t <= 0 && n++ < 60) { const r = k.g.next(); if (r.done) k.fim = true; else k.t += r.value || 0; } } this.updAlma(dt); this.updBalas(dt); }
+    if (this.modo === 'desvia') { const v = dt * nivel().vel; for (const k of this.cos.slice()) { k.t -= v; let n = 0; while (!k.fim && k.t <= 0 && n++ < 60) { const r = k.g.next(); if (r.done) k.fim = true; else k.t += r.value || 0; } } this.updAlma(dt); this.updBalas(v); }
     if (this.modo === 'mira') { this.miraT += dt; const ap = Tecla.ap('a') || Tecla.toque; let usou = false; for (const m of this.mira.slice().sort((a, b) => a.x - b.x)) { if (m.r !== null) continue; m.x -= m.v * dt; if (ap && !usou) { usou = true; const d = Math.abs(m.x - 128); m.r = d < 7 ? 1.5 : d < 18 ? 1.2 : d < 42 ? 1 : d < 90 ? .6 : .3; m.b = .3; Som.fx(d < 7 ? 'perfeito' : 'ok', .7); } else if (m.x < 60) { m.r = 0; Som.fx('erra'); } } }
     if (this.ui) this.updUi();
   }
