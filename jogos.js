@@ -714,7 +714,7 @@ const CAPA_XEQUE = `
   <text x="320" y="333" text-anchor="middle" font-family="Bahnschrift,Arial Narrow,Arial,sans-serif" font-weight="700" font-size="66" fill="#f2c94c">XEQUE NA IA</text>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.60.0";
+window.ARCADIA_VERSAO = "1.60.1";
 
 window.JOGOS = [
   {

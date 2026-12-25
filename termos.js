@@ -7,6 +7,8 @@
    - Para pedir o aceite de novo depois de mudar os textos: troque VERSAO.
    - Conta sem data de nascimento (contas de antes dessa regra): pede a data uma vez,
      sem botão de fechar. Depois de salva, não muda mais.
+     Se a sessão da conta terminar com essa tela aberta, ela dá lugar à tela de entrar
+     (a data digitada volta depois do login).
    ========================================================================= */
 (function () {
   'use strict';
@@ -40,6 +42,7 @@
   /* ---------- data de nascimento (uma vez só) ---------- */
   const hojeBR = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
   function idadeDe(n) { if (!/^\d{4}-\d{2}-\d{2}$/.test(n || '') || n > hojeBR() || n < '1900-01-01') return null; const h = hojeBR(); let a = +h.slice(0, 4) - +n.slice(0, 4); if (h.slice(5) < n.slice(5)) a--; return a; }
+  let dataDigitada = null; // { id, valor }: guardada só na memória, para não digitar de novo depois do login
   function pedirIdade() {
     if (dentroDeOutraPagina || ehPaginaLegal || !aceitou() || document.getElementById('arc-idade') || !document.body) return;
     const C = window.ArcadiaConta; if (!C || !C.logado || !C.logado() || !C.usuario || !C.api) return;
@@ -61,7 +64,20 @@
     document.body.appendChild(fundo);
     const data = fundo.querySelector('#ai-data'), resp = fundo.querySelector('#ai-resp'), box = fundo.querySelector('#ai-resp-box'),
       ok = fundo.querySelector('#ai-ok'), conf = fundo.querySelector('#ai-conf'), errEl = fundo.querySelector('#ai-erro');
-    let confirmando = false;
+    let confirmando = false, saindo = false;
+    const fecharIdade = () => { saindo = true; clearInterval(vigia); fundo.remove(); liberarRolagem(); };
+    // a tela só faz sentido para esta conta, logada e sem data: se isso mudar, ela sai da frente
+    const conferirConta = () => {
+      if (saindo) return true;
+      const a = C.logado() ? C.usuario() : null;
+      if (a && a.id === u.id && a.temNascimento === false) return false;
+      if (!a && data.value) dataDigitada = { id: u.id, valor: data.value };
+      fecharIdade();
+      if (!a && C.abrir) C.abrir('entrar', { email: u.email, aviso: 'Sua sessão terminou. Entre de novo para continuar.' });
+      else if (a) pedirIdade(); // trocou de conta: confere a nova
+      return true;
+    };
+    const vigia = setInterval(conferirConta, 1000);
     const atualizar = () => {
       const i = idadeDe(data.value); confirmando = false; ok.textContent = 'Salvar data'; conf.style.display = 'none'; errEl.style.display = 'none';
       box.style.display = i !== null && i < 12 ? '' : 'none';
@@ -79,13 +95,18 @@
       try {
         const j = await C.api('definirNascimento', { nascimento: data.value, responsavelOk: i < 12 && resp.checked });
         if (j && j.usuario && C.atualizarUsuario) C.atualizarUsuario(j.usuario);
-        fundo.remove(); liberarRolagem();
+        dataDigitada = null; fecharIdade();
       } catch (e) {
+        if (conferirConta()) return; // a sessão terminou: já foi para a tela de entrar
+        // a data pode ter sido salva antes (outro aparelho, ou a resposta se perdeu): pergunta ao servidor
+        try { const j = await C.api('eu'); if (j && j.usuario && C.logado() && C.usuario().id === j.usuario.id && C.atualizarUsuario) C.atualizarUsuario(j.usuario); } catch (er) {}
+        if (conferirConta()) return;
         errEl.textContent = e.message || 'Não deu para salvar. Tente de novo.'; errEl.style.display = '';
         ok.disabled = false; ok.textContent = 'Confirmar e salvar';
       }
     };
     fundo.addEventListener('keydown', ev => ev.stopPropagation());
+    if (dataDigitada && dataDigitada.id === u.id) { data.value = dataDigitada.valor; atualizar(); }
     travarRolagem();
     setTimeout(() => data.focus(), 50);
   }
