@@ -57,6 +57,12 @@
     return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // o servidor recusou este token: tira só ele do aparelho. Uma resposta atrasada da sessão antiga não pode derrubar um login novo.
+  function sessaoTerminou(token) {
+    if (!token) return; const c = ler();
+    if (c && c.token === token) { gravar(null); atualizarBotao(); }
+    else gravarContas(lerContas().filter(x => x.token !== token));
+  }
   async function api(acao, dados = {}) {
     const url = servidor();
     if (!url) throw new Error('O sistema de contas ainda não foi ligado. Volte daqui a pouco!');
@@ -72,7 +78,7 @@
       if (e.message && e.message.startsWith('O servidor')) throw e;
       throw new Error('Sem conexão com o servidor de contas. Confira sua internet.');
     } finally { clearTimeout(tempo); }
-    if (!j.ok) { const e = new Error(j.erro || 'Algo deu errado.'); if (j.sessao === false) { gravar(null); atualizarBotao(); } throw e; }
+    if (!j.ok) { const e = new Error(j.erro || 'Algo deu errado.'); if (j.sessao === false) { e.sessao = false; sessaoTerminou(dados.token); } throw e; }
     return j;
   }
 
@@ -205,7 +211,7 @@
     document.body.appendChild(f);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && f.classList.contains('on')) fechar(); });
     atualizarBotao();
-    const c = ler(); if (c) api('eu', { token: c.token }).then(j => { c.usuario = j.usuario; gravar(c); atualizarBotao(); }).catch(() => {});
+    const c = ler(); if (c) api('eu', { token: c.token }).then(j => { const a = ler(); if (!a || a.token !== c.token) return; a.usuario = j.usuario; gravar(a); atualizarBotao(); }).catch(() => {});
     // presença: avisa que está on-line (e em qual jogo) e descobre se chegaram pedidos de amizade
     if (/\/studio\//.test(location.pathname)) jogoAtual = 'Arcádia Studio';
     presenca(); setInterval(() => { if (!document.hidden) presenca(); }, 120000);
@@ -251,7 +257,10 @@
         if (j.aviso) { er.textContent = j.aviso; er.style.display = ''; er.style.color = '#fbbf24'; campo.value = j.usuario.nome; }
         if (!j.usuario.nomeTrocar) { setTimeout(() => f.remove(), j.aviso ? 4000 : 0); }
         atualizarBotao();
-      } catch (e) { er.textContent = e.message || 'Não deu para salvar. Tente de novo.'; er.style.display = ''; }
+      } catch (e) {
+        if (!ler()) { f.remove(); abrir('entrar', { email: c.usuario && c.usuario.email, aviso: 'Sua sessão terminou. Entre de novo para continuar.' }); return; } // senão esta tela cobriria o login
+        er.textContent = e.message || 'Não deu para salvar. Tente de novo.'; er.style.display = '';
+      }
       ok.disabled = false; ok.textContent = 'Salvar nome';
     };
     setTimeout(() => campo.focus(), 50);
@@ -283,7 +292,7 @@
 
     if (tela === 'entrar') {
       const salvas = lerContas();
-      c.innerHTML = `${x}<h2>Entrar</h2><p class="sub">Use sua conta para levar seu nome para todos os jogos.</p>${semServidor}${salvas.length ? `<div class="ct-bloco"><h4>🔁 Contas salvas neste aparelho</h4><div class="ct-amg">${salvas.map(k => `<div>${avatar(k.usuario, 'av')}<span class="tx"><b>${esc(k.usuario.nome)}${seloIco(selosDe(k.usuario))}</b><small>${esc(k.usuario.email || '')}</small></span><button class="ct-sec" data-trocar="${esc(k.token)}">Entrar</button></div>`).join('')}</div></div>` : ''}
+      c.innerHTML = `${x}<h2>Entrar</h2><p class="sub">Use sua conta para levar seu nome para todos os jogos.</p>${extra && extra.aviso ? `<div class="ct-bloco" role="status" style="border-color:#f59e0b55;color:#fcd34d;font-size:13.5px;line-height:1.5">${esc(extra.aviso)}</div>` : ''}${semServidor}${salvas.length ? `<div class="ct-bloco"><h4>🔁 Contas salvas neste aparelho</h4><div class="ct-amg">${salvas.map(k => `<div>${avatar(k.usuario, 'av')}<span class="tx"><b>${esc(k.usuario.nome)}${seloIco(selosDe(k.usuario))}</b><small>${esc(k.usuario.email || '')}</small></span><button class="ct-sec" data-trocar="${esc(k.token)}">Entrar</button></div>`).join('')}</div></div>` : ''}
         <form id="ct-form" autocomplete="on"><label class="ct-campo"><span>E-mail</span><input id="ct-email" type="email" autocomplete="email" required value="${esc(extra && extra.email || '')}"></label>
         ${campoSenha('ct-senha', 'Senha', 'current-password')}<div class="ct-erro" id="ct-erro"></div><button class="ct-pri" id="ct-ir">Entrar</button></form>
         <div class="ct-rodape"><button class="ct-link" data-ir="esqueci">Esqueci minha senha</button><span>Novo aqui? <button class="ct-link" data-ir="criar">Criar conta</button></span></div>`;
