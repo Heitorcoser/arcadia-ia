@@ -134,7 +134,10 @@ async function derrota(f, L) {
     const g = { q: 0, x: L.a.x, y: L.a.y, al: 1 }; C.oy = 0; C.f = (t, g) => { if (g.q === 0) desAlma(L.at, g.x, g.y, 3); else if (g.q === 1) for (let i = 0; i < 6; i++) { const k = C.t - g.t0, a = i * 1.05 + .4; desFig(FIG.alma[L.at], g.x + cos(a) * k * 90, g.y + sen(a) * k * 70 + k * k * 160, 1, 1, k * (3 + i)); } else { poeira(t, 14); ctx.drawImage(figDeitado(), 260, 214, 120, 52); if (g.q === 3) desAlma(g.quem, 320, 160 + sen(t * 2) * 6, 3); } };
     C.g = g; FX.vel = FX.velAlvo = 0; await espera(.9); Som.fx('parte'); g.t0 = C.t; g.q = 1; await espera(1.5); Som.toca('derrota', { entra: .4 }); g.q = 2; FX.vel = 1; await FX.clareia(1.2); const l = PERDEU[f] || PERDEU[0], [q, s] = l[(n - 1) % l.length]; await espera(.6); Som.fx('fogo', .6); g.quem = ['forca', 'det', 'esp'].indexOf(q); g.q = 3; await fala([q, s]); await C.diz('Levanta, Yuta.', { y: 330, s: .4, fica: 1, vel: 18 });
   });
-  cena.fixo = 1; const k = await menu([{ n: 'Levantar' }, { n: 'Ler o diário' }, { n: 'Parar por hoje' }], { x: 320, y: 372, centro: 1 }); if (k === 1) { await Diario.abre(0); return true; } return k === 0;
+  cena.fixo = 1; const troca = !Jogo.pesadelo; let sel = 0; for (;;) { // dá para trocar a dificuldade aqui, sem perder o lugar na luta
+    const l = [{ n: 'Levantar' }, { n: 'Ler o diário' }, { n: 'Parar por hoje' }]; if (troca) l.splice(1, 0, { n: 'Dificuldade: ' + NIVEIS[Opc.nivel].n }); const k = await menu(l, { x: 320, y: troca ? 362 : 372, alt: troca ? 28 : 34, centro: 1, sel });
+    if (troca && k === 1) { mudaOpc('nivel'); sel = 1; continue; } if (k === l.length - 2) { await Diario.abre(0); return true; } return k === 0;
+  }
 }
 
 // ================= a fogueira =================

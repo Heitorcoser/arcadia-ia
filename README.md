@@ -55,6 +55,7 @@ RPG de chefões em pixel art sobre luto, para 16 anos ou mais. História de Heit
 - **A história:** Yuta perdeu Yakamatsu e não sai do quarto há dois meses. Ele atravessa a própria escuridão para escrever a última página do diário. No fim, a amiga Kazumira Satõ ajuda ele a pedir ajuda
 - **Três almas** para trocar no meio da luta: Força investe, Determinação atira e Esperança defende
 - **Sete chefes difíceis**, sem poupar ninguém; quem perde continua da mesma luta
+- **Três dificuldades:** Fácil, Normal e Difícil mudam o dano, a velocidade dos ataques e a vida dos chefes; dá para trocar no meio do jogo. O Pesadelo tem a dificuldade dele
 - **Sete lugares** com enigmas, conversas, páginas perdidas e uma gata escondida
 - **Diário completo** com 22 páginas
 - **Arte e som próprios:** desenhos de traço torto feitos por código, mais de 25 músicas e efeitos com sons de objetos
