@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Escuridão** (16+) | RPG | RPG de chefões e história (estilo Undertale) | Cerca de 2 horas |
 | **Xeque na IA** | Estratégia | Xadrez contra inteligência artificial (com treinador) | Partidas de 5 a 30 min |
 | **Ball Fight** | Ação | Luta de bolas com física (PvP, ranqueada e sandbox) | Lutas de 30 s a 1 min e meio |
 | **A Escolha** | Simulação | Simulador de vida em escolhas (estilo BitLife) | Uma vida em 10–30 min |
@@ -47,6 +48,17 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Escuridão
+RPG de chefões em pixel art sobre luto, para 16 anos ou mais. História de Heitorcoser.
+
+- **A história:** Yuta perdeu Yakamatsu e não sai do quarto há dois meses. Ele atravessa a própria escuridão para escrever a última página do diário. No fim, a amiga Kazumira Satõ ajuda ele a pedir ajuda
+- **Três almas** para trocar no meio da luta: Força investe, Determinação atira e Esperança defende
+- **Sete chefes difíceis**, sem poupar ninguém; quem perde continua da mesma luta
+- **Sete lugares** com enigmas, conversas, páginas perdidas e uma gata escondida
+- **Diário completo** com 22 páginas
+- **Arte e som próprios:** desenhos de traço torto feitos por código, mais de 25 músicas e efeitos com sons de objetos
+- **Aviso de conteúdo:** fala de morte, luto, doença e depressão, e mostra uma crise forte; há uma tentativa de suicídio, que não aparece na tela. O contato do CVV (188) aparece no começo e no fim
 
 ### Xeque na IA
 Xadrez contra a IA que você escolher, com um treinador para quem está começando.

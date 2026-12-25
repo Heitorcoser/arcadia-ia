@@ -714,9 +714,66 @@ const CAPA_XEQUE = `
   <text x="320" y="333" text-anchor="middle" font-family="Bahnschrift,Arial Narrow,Arial,sans-serif" font-weight="700" font-size="66" fill="#f2c94c">XEQUE NA IA</text>
 </svg>`;
 
-window.ARCADIA_VERSAO = "1.60.1";
+const CAPA_ESCURIDAO = `
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <rect width="640" height="360" fill="#000"/>
+  <image width="640" height="360" style="image-rendering:pixelated" href="data:image/png;base64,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"/>
+</svg>`;
+
+window.ARCADIA_VERSAO = "1.61.0";
 
 window.JOGOS = [
+  {
+    id: "escuridao",
+    versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    atualizadoEm: "2026-12-25",
+    nome: "Escuridão",
+    genero: "RPG",
+    subgenero: "RPG de chefões e história (estilo Undertale)",
+    corGenero: "#08d022",
+    tags: ["RPG", "Pixel art", "História", "Triste", "Chefões", "Difícil", "Trilha original", "Single-player", "Celular"],
+    criadoEm: "2026-12-25",
+    lancadoEm: "2026-12-25T03:12:00-03:00", // o selo "Novo" some 2 dias depois
+    criadoPor: "Claude (Anthropic)",
+    duracao: "Cerca de 2 horas (progresso salvo)",
+    classificacao: "16+",
+    finais: 1,
+    caminho: "jogos/escuridao/index.html",
+    capa: CAPA_ESCURIDAO,
+    novidades: "Lançamento: sete lugares, sete chefes, sete lembranças e um diário inteiro para ler.",
+    sinopse:
+      "Faz dois meses que Yuta não sai do quarto. Com três almas do lado, ele atravessa a própria escuridão para conseguir escrever a última página do diário.",
+    descricao: [
+      "ESCURIDÃO conta a história de Yuta Sakamoto e Yakamatsu. Eles se conheceram num hospital, aos doze anos, quando ela errou de quarto e decidiu ficar.",
+      "Agora ela se foi, e a tristeza dele virou um lugar com sete chefes dentro. Ninguém pode ser poupado, porque todos moram na cabeça dele. Perder faz parte: você levanta e continua da mesma luta.",
+      "Entre as lutas você anda por ruas que não dormem, teatros de máscaras e corredores sem fim, conversa com quem mora lá, senta perto da fogueira e junta as páginas do diário.",
+      "No fim, uma amiga da faculdade, Kazumira Satõ, chama ele de volta com uma mensagem por dia. E os dois descobrem que têm mais em comum do que queriam.",
+      "A história é de Heitorcoser. É um jogo triste, sobre luto e sobre pedir ajuda, e termina de manhã."
+    ],
+    mecanicas: [
+      "Três almas para trocar no meio da luta: Força investe, Determinação atira, Esperança defende",
+      "Sete chefes difíceis, cada um com regras próprias, e o último com três formas",
+      "Sete lugares para explorar, com enigmas e gente para conversar",
+      "O diário completo, com 22 páginas, para ler quando quiser",
+      "Páginas perdidas e uma gata escondida em cada lugar",
+      "Mais de 25 músicas originais e efeitos feitos com sons de objetos",
+      "Modo Pesadelo e escolha de fase depois do final"
+    ],
+    controles: [
+      ["Setas / WASD", "Andar, desviar e mexer nos menus"],
+      ["Z / Enter", "Confirmar, conversar e usar o poder da alma"],
+      ["X / Shift", "Trocar de alma e correr; segurar pula uma cena"],
+      ["Esc / P", "Pausa, opções e diário"],
+      ["Celular", "Direcional à esquerda, botões A e B à direita"]
+    ],
+    avisos: "Recomendado para 16 anos ou mais. Fala de morte, luto, doença e depressão, e mostra uma crise forte. Há uma tentativa de suicídio, que não aparece na tela. Se você não estiver bem, converse com alguém: o CVV atende de graça, 24 horas, pelo 188 ou em cvv.org.br. As opções têm um modo com menos tremor e clarões.",
+    tecnologia: [
+      "Canvas 2D em pixel art, sem motor de jogo e sem imagens prontas: todos os desenhos são feitos por código",
+      "Cada figura tem três versões tortas que se alternam, como um desenho refeito à mão",
+      "Músicas e efeitos sintetizados por um programa próprio e gravados em MP3",
+      "Progresso salvo no aparelho"
+    ]
+  },
   {
     id: "xeque-na-ia",
     versao: "1.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
