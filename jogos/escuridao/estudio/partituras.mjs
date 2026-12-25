@@ -3,6 +3,8 @@ const T = 'e5:4 f5:2 e5:2 a4:6 b4:2 | c5:4 d5:2 c5:2 f4:8 | g4:4 a4:2 g4:2 e5:4 
 const Tac = 'Am F C G Am F Dm E';
 const M = 'g5:4 a5:2 g5:2 c5:6 d5:2 | e5:4 f5:2 e5:2 a4:8 | a4:4 c5:2 a4:2 f5:4 e5:4 | d5:6 e5:2 d5:8 | g5:4 a5:2 g5:2 c6:6 b5:2 | a5:4 g5:2 f5:2 e5:8 | f5:4 g5:2 a5:2 g5:4 b4:4 | c5:12 d5:2 e5:2';
 const Mac = 'C Am F G C Am F,G C';
+const K = 'a4:6 c5:2 b4:4 a4:4 | c5:4 a4:4 f4:8 | g4:4 c5:4 e5:6 d5:2 | b4:12 .:4 | a4:6 c5:2 b4:4 e5:4 | f5:4 e5:2 d5:2 a4:8 | g#4:4 b4:4 d5:4 c5:4 | a4:16', Kac = 'Am F C E Am Dm E Am';
+const K2 = 'e4:6 g4:2 f4:4 e4:4 | c4:4 e4:4 c5:8 | a4:6 c5:2 a4:8 | b4:6 a4:2 g4:8 | e4:6 g4:2 f4:4 e4:4 | c5:4 b4:4 a4:8 | a4:4 c5:4 b4:4 d5:4 | c5:16';
 const P = { t: 'n', i: 'piano', v: .62, r: .35 }, BX = { t: 'b', i: 'baixo', lo: 28, v: .62, r: .02 }, GT = (p, x = {}) => ({ t: 'a', i: 'corda', voz: 'quinta', lo: 40, v: .4, p, r: .1, fx: [['distorce', 9]], op: { brilho: .7 }, ...x }), BT = { t: 'd', v: .62, r: .1 };
 const GA = (p, x = {}) => GT(p, { v: .36, op: { brilho: .6, abafa: 1 }, ...x });
 const CD = { t: 'a', i: 'cordas', lo: 55, v: .5, r: .4 }, CR = { t: 'a', i: 'coral', lo: 57, v: .55, r: .6 };
@@ -70,6 +72,16 @@ export const MUSICAS = {
   coracao: { nome: 'O Coração Dela', solto: 1, bpm: 46, forca: .11, sala: .92, cauda: 7, ordem: 'A B', mix: { m: { t: 'n', i: 'arco', v: .46, r: .6 }, m2: { t: 'n', i: 'caixinha', v: .42, r: .8 }, c: { alvo: -25, ...CD, i: 'colchao', v: .3 }, b: { alvo: -23, t: 'b', i: 'piano', lo: 33, v: .4, r: .4 }, d: { alvo: -20, ...BT, v: .45, r: .35 } },
     partes: { A: { ac: 'C Em Am F C G F G', m: 'e4:8 g4:8 | b4:12 a4:4 | c5:8 e5:8 | a4:16 | g4:8 c5:8 | b4:6 a4:2 g4:8 | a4:4 g4:4 f4:4 c4:4 | d4:16', c: 'X...............', b: 'R...............', d: 'coracao' },
       B: { ac: 'F Fm C Am Dm Fm C C', m2: 'a4:4 c5:4 f5:8 | ab5:8? f5:8? | e5:8? c5:8? | .:16 | d5:4? f5:4? a5:8? | ab5:8? g5:4? f5:4? | e5:16? | .:16', b: 'R...............', d: 'coracao coracao coracao coracao coracao nada coracao nada' } } },
+  // o tema da Kazumira (K) é triste sozinho. Tocado junto com o tema do Yuta (M), os dois se encaixam: são duas metades da mesma música
+  cha: { nome: 'Duas Xícaras', bpm: 60, forca: .11, sala: .9, cauda: 6, ordem: 'I A B A2', mix: { m: { t: 'n', i: 'sopro', v: .4, r: .5, p: -.12, e: .12 }, m1: { t: 'n', i: 'caixinha', v: .42, r: .7, p: .2 }, m2: { alvo: -23, t: 'n', i: 'arco', v: .34, r: .6, p: .2 }, k: { alvo: -24, t: 'k', i: 'piano', lo: 48, v: .36, r: .45, solta: 1 }, b: { alvo: -22, t: 'b', i: 'piano', lo: 33, v: .4, r: .4 }, c: { ...CD, i: 'colchao', v: .3 } },
+    partes: { I: { ac: 'Am F', k: '0...2...1...2...', b: 'R...............' }, A: { ac: Kac, m: K, k: '0...2...1...2...', b: 'R...............' },
+      B: { ac: Mac, m1: M, m: K2, k: '0...1...2...1...', b: 'R...............', c: 'X...............' },
+      A2: { ac: Kac, m: K, m2: 'e4:16 | c4:16 | e4:16 | g#4:12 .:4 | c5:16 | a4:16 | b4:8 e4:8 | c4:16', k: '0.1.2.3.2.1.2.1.', b: 'R.......5.......', c: 'X...............' } } },
+  // o quebra-cabeça: começa com notas soltas e as peças vão entrando, até os dois temas tocarem juntos
+  pecas: { nome: 'Peça por Peça', bpm: 63, forca: .12, sala: .9, cauda: 6, ordem: 'A B C', mix: { m: { ...P, v: .55, r: .6 }, m1: { t: 'n', i: 'caixinha', v: .44, r: .7 }, m2: { t: 'n', i: 'sopro', v: .36, r: .5, p: -.2 }, m3: { t: 'n', i: 'arco', v: .4, r: .55, p: .15 }, k: { alvo: -24, t: 'k', i: 'piano', lo: 48, v: .36, r: .45, solta: 1 }, b: { alvo: -22, t: 'b', i: 'piano', lo: 33, v: .42, r: .4 }, c: { ...CD, i: 'colchao', v: .32 }, u: { ...CR, v: .26, op: { vogal: 'u', at: .8 } } },
+    partes: { A: { ac: 'Am F C G', m: 'a4:4? .:2 c5:2? .:8 | c5:4? .:4 a4:8? | g4:4? .:2 c5:2? e5:8? | d5:16?', b: 'R...............' },
+      B: { ac: Mac, m1: M, k: '0...1...2...1...', b: 'R...............', c: 'X...............' },
+      C: { ac: Mac, m3: M, m2: K2, k: '0.1.2.3.4.3.2.1.', b: 'R.......5.......', c: 'X...............', u: 'X...............' } } },
   fogueira: { nome: 'Perto do Fogo', bpm: 80, forca: .13, sala: .84, ordem: 'A B', mix: { m: { t: 'n', i: 'sopro', v: .36, r: .4, p: .15 }, m2: { t: 'n', i: 'arco', v: .34, r: .45, p: -.2 }, k: { t: 'k', i: 'corda', lo: 48, v: .62, r: .25, solta: 1, op: { brilho: .5, sus: 3, mole: .35 } }, b: { t: 'b', i: 'corda', lo: 36, v: .55, r: .2, op: { brilho: .35, sus: 3 } }, c: { ...CD, i: 'colchao', v: .26 } },
     partes: { A: { ac: 'C Am F G C Am F,G C', m: 'g4:4 a4:2 g4:2 c4:6 d4:2 | e4:4 f4:2 e4:2 a4:8 | a4:4 c5:2 a4:2 f4:4 e4:4 | d4:12 .:4 | g4:4 a4:2 g4:2 c5:6 b4:2 | a4:4 g4:2 f4:2 e4:8 | f4:4 g4:2 a4:2 g4:4 b4:4 | c5:16', k: '0.2.3.2.4.2.3.2.', b: 'R.......5.......' },
       B: { ac: 'F Em Dm G F Em Am G', m2: 'c5:6 a4:2 f4:8 | b4:6 g4:2 e4:8 | a4:4 f4:4 d4:4 f4:4 | g4:16 | a4:4 c5:4 f5:6 e5:2 | d5:4 b4:4 g4:8 | c5:6 b4:2 a4:8 | b4:8 d5:8', k: '0.2.3.4.3.2.3.4.', b: 'R.......5.......', c: 'X...............' } } },

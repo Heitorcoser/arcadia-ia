@@ -35,7 +35,7 @@ const Som = (() => {
   function fx(n, v = 1, tom = 1, p = 0) { if (!ac || !fxBuf || volS <= 0) return; const e = EFEITOS[n]; if (!e) return; const t = ac.currentTime; if (ult[n] && t - ult[n] < .035) return; ult[n] = t; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = tom * (.965 + Math.random() * .07); g.gain.value = v; s.connect(g); if (p && ac.createStereoPanner) { const q = ac.createStereoPanner(); q.pan.value = Math.max(-1, Math.min(1, p)); g.connect(q); q.connect(bFx); } else g.connect(bFx); s.start(t, Math.max(0, e[0] + fxIni), e[1]); }
   // vozes das falas: um som por letra e cada pessoa é um objeto [som, tom, variação, volume]
   const VZ = { narr: ['lapis', 1, .16, .5], yuta: ['piano', 1, .12, .9], forca: ['mad', .8, .14, .95], det: ['corda', .9, .12, .85], esp: ['vidro', .8, .1, .7], mae: ['corda', .72, .08, .75], rafa: ['boca', 1.1, .16, .8],
-    yaka: ['caixa', .75, .06, .75], yakaC: ['caixa', 1, .1, .7], anjo: ['ar', .8, .03, .9],
+    yaka: ['caixa', .75, .06, .75], yakaC: ['caixa', 1, .1, .7], anjo: ['ar', .8, .03, .9], kazu: ['vidro', .62, .1, .8], mikau: ['corda', .6, .16, .8],
     peso: ['fundo', .9, .1, .9], ruido: ['ruido', 1, .6, .8], mascara: ['boca', 1.7, .4, .7], espelho: ['piano', .97, .02, .9], silencio: ['ar', .6, .06, .8], culpa: ['fundo', 1.5, .1, .8], escuridao: ['fundo', .7, .1, 1],
     meia: ['boca', 1.9, .25, .7], tv: ['ruido', .7, .3, .75], bilheteiro: ['mad', 1.5, .2, .8], reflexo: ['vidro', .5, .03, .8], porteiro: ['mad', .6, .1, .95], escrivao: ['lapis', .7, .1, .8], crianca: ['piano', 2, .14, .7] };
   function voz(q) { const [n, t, j, v] = VZ[q] || VZ.narr; fx('v_' + n, v, t * (1 + (Math.random() - .5) * j)); }

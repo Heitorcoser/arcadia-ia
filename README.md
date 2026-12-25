@@ -52,13 +52,13 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 ### Escuridão
 RPG de chefões em pixel art sobre luto, para 16 anos ou mais. História de Heitorcoser.
 
-- **A história:** Yuta perdeu Yakamatsu e não sai do quarto há dois meses. Ele atravessa a própria escuridão para escrever a última página do diário
+- **A história:** Yuta perdeu Yakamatsu e não sai do quarto há dois meses. Ele atravessa a própria escuridão para escrever a última página do diário. No fim, a amiga Kazumira Satõ ajuda ele a pedir ajuda
 - **Três almas** para trocar no meio da luta: Força investe, Determinação atira e Esperança defende
 - **Sete chefes difíceis**, sem poupar ninguém; quem perde continua da mesma luta
 - **Sete lugares** com enigmas, conversas, páginas perdidas e uma gata escondida
 - **Diário completo** com 22 páginas
 - **Arte e som próprios:** desenhos de traço torto feitos por código, mais de 25 músicas e efeitos com sons de objetos
-- **Aviso de conteúdo** no começo e no fim, com o contato do CVV (188)
+- **Aviso de conteúdo:** fala de morte, luto, doença, depressão e de uma tentativa de suicídio (nada é mostrado). O contato do CVV (188) aparece no começo e no fim
 
 ### Xeque na IA
 Xadrez contra a IA que você escolher, com um treinador para quem está começando.
