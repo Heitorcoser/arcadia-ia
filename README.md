@@ -58,7 +58,7 @@ RPG de chefões em pixel art sobre luto, para 16 anos ou mais. História de Heit
 - **Sete lugares** com enigmas, conversas, páginas perdidas e uma gata escondida
 - **Diário completo** com 22 páginas
 - **Arte e som próprios:** desenhos de traço torto feitos por código, mais de 25 músicas e efeitos com sons de objetos
-- **Aviso de conteúdo:** fala de morte, luto, doença, depressão e de uma tentativa de suicídio (nada é mostrado). O contato do CVV (188) aparece no começo e no fim
+- **Aviso de conteúdo:** fala de morte, luto, doença e depressão, e mostra uma crise forte; há uma tentativa de suicídio, que não aparece na tela. O contato do CVV (188) aparece no começo e no fim
 
 ### Xeque na IA
 Xadrez contra a IA que você escolher, com um treinador para quem está começando.

@@ -766,7 +766,7 @@ window.JOGOS = [
       ["Esc / P", "Pausa, opções e diário"],
       ["Celular", "Direcional à esquerda, botões A e B à direita"]
     ],
-    avisos: "Recomendado para 16 anos ou mais. Fala de morte, luto, doença, depressão e de uma tentativa de suicídio (nada é mostrado). Se você não estiver bem, converse com alguém: o CVV atende de graça, 24 horas, pelo 188 ou em cvv.org.br. As opções têm um modo com menos tremor e clarões.",
+    avisos: "Recomendado para 16 anos ou mais. Fala de morte, luto, doença e depressão, e mostra uma crise forte. Há uma tentativa de suicídio, que não aparece na tela. Se você não estiver bem, converse com alguém: o CVV atende de graça, 24 horas, pelo 188 ou em cvv.org.br. As opções têm um modo com menos tremor e clarões.",
     tecnologia: [
       "Canvas 2D em pixel art, sem motor de jogo e sem imagens prontas: todos os desenhos são feitos por código",
       "Cada figura tem três versões tortas que se alternam, como um desenho refeito à mão",
