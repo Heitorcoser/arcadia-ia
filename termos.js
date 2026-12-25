@@ -44,7 +44,7 @@
   function idadeDe(n) { if (!/^\d{4}-\d{2}-\d{2}$/.test(n || '') || n > hojeBR() || n < '1900-01-01') return null; const h = hojeBR(); let a = +h.slice(0, 4) - +n.slice(0, 4); if (h.slice(5) < n.slice(5)) a--; return a; }
   let dataDigitada = null; // { id, valor }: guardada só na memória, para não digitar de novo depois do login
   function pedirIdade() {
-    if (dentroDeOutraPagina || ehPaginaLegal || !aceitou() || document.getElementById('arc-idade') || !document.body) return;
+    if (dentroDeOutraPagina || ehPaginaLegal || !aceitou() || document.getElementById('arc-idade') || document.getElementById('ct-nome-novo') || !document.body) return; // uma tela por vez: a de nome novo vem antes, senão esta rouba o teclado dela
     const C = window.ArcadiaConta; if (!C || !C.logado || !C.logado() || !C.usuario || !C.api) return;
     const u = C.usuario(); if (!u || u.temNascimento !== false) return; // servidor antigo não manda o campo: não pede nada
     estilo();

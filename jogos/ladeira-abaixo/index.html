@@ -57,6 +57,7 @@
   .pista b{display:block}
   .pista small{color:var(--muted)}
   @media (max-width:640px){ h1{font-size:34px} #banner h2{font-size:44px} .caixa{padding:14px} }
+  input,textarea{user-select:text;-webkit-user-select:text} /* sem isto o Safari (iPhone, iPad, Mac) não deixa digitar */
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
