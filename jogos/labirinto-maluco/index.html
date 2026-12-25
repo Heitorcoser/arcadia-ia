@@ -75,6 +75,7 @@
   #tremor{position:fixed;inset:0;pointer-events:none}
   #carregando{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--fundo);font-weight:800}
   @media (max-width:700px){h1{font-size:40px}}
+  input,textarea{user-select:text;-webkit-user-select:text} /* sem isto o Safari (iPhone, iPad, Mac) não deixa digitar */
 </style>
 </head>
 <body>

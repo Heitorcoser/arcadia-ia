@@ -733,7 +733,7 @@ window.JOGOS = [
     corGenero: "#08d022",
     tags: ["RPG", "Pixel art", "História", "Triste", "Chefões", "Difícil", "Trilha original", "Single-player", "Celular"],
     criadoEm: "2026-12-25",
-    lancadoEm: "2026-12-25T12:00:00-03:00", // o selo "Novo" some 2 dias depois
+    lancadoEm: "2026-12-25T03:05:00-03:00", // o selo "Novo" some 2 dias depois
     criadoPor: "Claude (Anthropic)",
     duracao: "Cerca de 2 horas (progresso salvo)",
     classificacao: "16+",
