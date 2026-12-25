@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Escuridão</title>
+<meta name="description" content="Um RPG de chefões difícil, em pixel art: Yuta perdeu Yakamatsu, e precisa atravessar a própria escuridão com três almas ao lado.">
+<style>
+  @font-face { font-family: "VT323"; src: url(fonts/vt323.woff2) format("woff2"); }
+  @font-face { font-family: "PressStart"; src: url(fonts/pressstart2p.woff2) format("woff2"); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; }
+  body { display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #palco { flex: 0 1 auto; aspect-ratio: 4 / 3; height: min(100dvh, calc((100vw - 330px) * .75)); max-width: 100%; }
+  #jogo { width: 100%; height: 100%; display: block; image-rendering: pixelated; background: #000; }
+  .lado { flex: 0 0 155px; display: flex; align-items: center; justify-content: center; }
+  #manche { position: relative; width: 146px; height: 146px; border-radius: 50%; border: 2px solid #ffffff44; background: radial-gradient(circle, #ffffff0d 0 55%, #ffffff1c 56% 100%); touch-action: none; }
+  #bola { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; background: #ffffff40; border: 2px solid #ffffff88; pointer-events: none; }
+  .bts { position: relative; width: 150px; height: 170px; }
+  .bts div { position: absolute; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
+    font: 10px/1.5 "PressStart", monospace; color: #fff; background: #ffffff14; border: 2px solid; touch-action: none; }
+  .bts .a { right: 0; top: 0; color: #08d022; } .bts .b { left: 0; bottom: 0; color: #a497c9; } .bts .on { background: #ffffff44; }
+  .bts .p { width: 40px; height: 40px; right: 0; bottom: 0; color: #888; font-size: 9px; }
+  .pc .lado { display: none; } .pc #palco { height: min(100dvh, 75vw); }
+  @media (orientation: portrait) {
+    body:not(.pc) { flex-wrap: wrap; align-content: flex-start; justify-content: space-around; padding-top: max(12px, env(safe-area-inset-top)); }
+    body:not(.pc) #palco { order: -1; flex: 0 0 100%; width: 100%; height: auto; } .lado { margin-top: 26px; }
+  }
+</style>
+</head>
+<body>
+  <div class="lado"><div id="manche"><div id="bola"></div></div></div>
+  <div id="palco"><canvas id="jogo" width="640" height="480" aria-label="Escuridão, jogo de batalhas"></canvas></div>
+  <div class="lado"><div class="bts"><div class="a" data-k="a">A<br>poder</div><div class="b" data-k="b">B<br>troca</div><div class="p" data-k="pausa">II</div></div></div>
+  <script src="js/efeitos-mapa.js?v=1.0.0"></script>
+  <script src="js/som.js?v=1.0.0"></script>
+  <script src="js/musicas.js?v=1.0.0"></script>
+  <script src="js/base.js?v=1.0.0"></script>
+  <script src="js/estilo.js?v=1.0.0"></script>
+  <script src="js/arte.js?v=1.0.0"></script>
+  <script src="js/monstros.js?v=1.0.0"></script>
+  <script src="js/cenario.js?v=1.0.0"></script>
+  <script src="js/luta.js?v=1.0.0"></script>
+  <script src="js/chefes1.js?v=1.0.0"></script>
+  <script src="js/chefes2.js?v=1.0.0"></script>
+  <script src="js/diario.js?v=1.0.0"></script>
+  <script src="js/mundo.js?v=1.0.0"></script>
+  <script src="js/cenas.js?v=1.0.0"></script>
+  <script src="js/principal.js?v=1.0.0"></script>
+<script>/* Arcádia IA: versão deste jogo (igual a "versao" em jogos.js) */ window.VERSAO_JOGO = "1.0.0";
+try { parent.postMessage({ fonte: "arcadia-jogo", id: "escuridao", evento: "iniciado" }, "*"); } catch (e) {}</script>
+</body>
+</html>
