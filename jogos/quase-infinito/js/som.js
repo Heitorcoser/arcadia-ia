@@ -33,6 +33,7 @@ S.velha = () => { if (!pronto()) return; const t = ac.currentTime; corpo(.26, t)
 S.nao = () => { if (!pronto()) return; const t = ac.currentTime; batida(170, .28, .09, MAD, t); batida(150, .24, .09, MAD, t + .1); };
 S.varre = () => { if (!pronto()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) chiado(1500, .5, .2, .24, t + i * .22, 'bandpass', 3400); };
 S.segredo = () => { if (!pronto()) return; S.prensa(); const t = ac.currentTime + .22; toca([0, 4, 7, 6, 5, 4, 3, 4], .3, .14, t); toca([0, 2, 4, 7], .26, .03, t + 1.25); corpo(.4, t); corpo(.3, t + .42); corpo(.4, t + .84); chiado(6000, 1, .05, .07, t + .28); chiado(6000, 1, .05, .07, t + .7); };
+S.festa = () => { if (!pronto()) return; const t = ac.currentTime; toca([2, 4, 6, 7, 9], .28, .085, t + .02); toca([0, 4], .2, .17, t + .05); batida(420, .2, .09, MAD, t); batida(520, .2, .09, MAD, t + .17); batida(630, .24, .12, MAD, t + .34); };
 S.estrondo = () => { if (!pronto()) return; const t = ac.currentTime; corpo(.8, t); corpo(.6, t + .07); chiado(300, .5, .5, 1.1, t, 'lowpass', 90); chiado(1400, .5, .16, .4, t); };
 S.sopro = () => { if (!pronto()) return; chiado(500, .9, .22, 1.6, ac.currentTime, 'bandpass', 900); };
 S.agua = () => { if (!pronto()) return; const t = ac.currentTime; for (let i = 0; i < 26; i++) chiado(2400 + Math.random() * 3800, 4, .03 + Math.random() * .04, .03, t + Math.random() * 2.2); };

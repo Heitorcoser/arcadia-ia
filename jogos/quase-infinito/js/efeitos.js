@@ -27,6 +27,21 @@ const E = {
   'maquina-do-tempo'(i) { const l = QI.passado.slice(0, -1).slice(-3); S.varre(); l.forEach(([a, b], q) => setTimeout(() => { for (const [k, d] of [[a, -70], [b, 70]]) { const n = QI.ler(k); if (n && QI.itens.length < 160) QI.cria(n, i.x + d + (Math.random() - .5) * 30, i.y - 120 - q * 104, { s: .3 }); } S.solta(); QI.guardaMesa(); QI.acorda(); }, 260 + q * 240)); },
   voce() { const n = QI.nomeDaPessoa(); setTimeout(() => QI.recado(n ? 'Achou você, ' + n + '.' : 'Achou você.'), 3300); },
   tudo() { setTimeout(() => QI.final(), 2600); },
+  /* 1.1 */
+  redemoinho(i) { S.agua(); poe({ dur: 2400, passo: (l, dt, p) => { for (const o of l) if (o !== i && o !== QI.peg.item) { const dx = o.x - i.x, dy = o.y - i.y, d = Math.hypot(dx, dy); if (d < 460 && d > 6) { const a = Math.atan2(dy, dx) - dt * 4.4 * (1 - p), q = Math.max(110, d - dt * 90 * (1 - p)); o.x = i.x + Math.cos(a) * q; o.y = i.y + Math.sin(a) * q; } } } }); },
+  'buraco-de-minhoca'(i) { S.sopro(); const l = QI.itens.filter(o => o !== i && o !== QI.peg.item), c = l.map(o => [o.x, o.y]); l.forEach((o, q) => { const [x, y] = c[(q + 1) % c.length]; o.x = x; o.y = y; o.s = .2; }); QI.acorda(); },
+  'chuva-de-meteoros'() { S.estrondo(); treme(500); poe(gotas(46, 3400, QI.CORES.o, 5, 26, 7, -2.2)); }, 'chuva-de-canivete'() { S.agua(); poe(gotas(46, 3000, '#6c767c', 4, 22, 9, 0)); },
+  'tela-azul'() { S.nao(); poe({ dur: 2100, frente: (g, p, W, H) => { if (p > .94) return; g.fillStyle = '#2f79b5'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff6dc'; g.textAlign = 'left'; g.font = '52px QITipo, Georgia, serif'; g.fillText(':(', 28, H * .3); g.font = '600 18px QITexto, Georgia, serif'; g.fillText('Seu papel teve um problema.', 28, H * .3 + 40); g.fillText(`Passando a ferro: ${Math.min(100, p * 112 | 0)}%`, 28, H * .3 + 68); } }); },
+  'erro-404'() { QI.bugado = true; poe({ dur: 2600, passo() {}, fim: () => { QI.bugado = false; QI.acorda(); } }); setTimeout(() => QI.recado('Combinação não encontrada. Mentira, está ali.'), 3300); },
+  'botao-vermelho'(i) { setTimeout(() => { if (!QI.itens.includes(i)) return; E.bomba(i); QI.recado('Eu avisei.'); }, 3600); },
+  'fim-do-mundo'() { S.estrondo(); treme(1500); poe(noite(5200, .85)); setTimeout(() => QI.recado('Acabou. Já recomeçou.'), 5400); },
+  'homem-na-lua'() { S.sopro(); poe({ dur: 3600, passo: (l, dt, p) => { l.forEach((o, q) => { if (o !== QI.peg.item) o.y += Math.sin(p * Math.PI * 2) * -46 * dt * (1 + (q % 3) * .3); }); } }); },
+  patins() { for (const o of QI.itens) { o.vx = (Math.random() < .5 ? -1 : 1) * (240 + Math.random() * 260); o.vy = 0; } S.sopro(); QI.acorda(); }, 'capivara-de-patins'() { E.patins(); },
+  capoeira(i) { S.festa(); poe({ dur: 1300, passo: (l, dt, p) => { i.r += dt * 9 * (1 - p); } }); }, frevo: festa, gol: festa, 'parque-de-diversoes': festa, campeao: festa, olimpiada: festa,
+  rock() { S.estrondo(); treme(700); }, eco() { for (let q = 1; q < 5; q++) setTimeout(() => S.solta(), q * 330); }, 'balde-de-agua-fria'() { S.agua(); poe(gotas(130, 1500, QI.CORES.b, 3, 20, 5, 0)); },
+  'robo-gigante'(i) { i.s = 2.6; treme(500); S.estrondo(); }, 'montanha-russa'() { poe({ dur: 2600, passo: (l, dt, p) => { l.forEach(o => { if (o !== QI.peg.item) o.y += Math.cos(p * 18 + o.x / 90) * 90 * dt * (1 - p); }); } }); S.sopro(); },
+  'conversa-pra-boi-dormir'() { poe(noite(5000, .45)); }, 'sol-de-oculos'() { poe({ dur: 3200, atras: (g, p, W, H) => { g.save(); g.globalAlpha = .4 * Math.min(1, p * 6, (1 - p) * 5); g.fillStyle = QI.CORES.y; g.translate(W / 2, H * .4); g.rotate(p * .5); for (let q = 0; q < 12; q++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(H, -H * .11); g.lineTo(H, H * .11); g.fill(); } g.restore(); } }); },
+  'nome-na-areia'() { const n = QI.nomeDaPessoa(); if (n) setTimeout(() => QI.recado(n + '. A onda já vem.'), 3400); S.agua(); }, 'wi-fi'() { setTimeout(() => QI.recado('Senha: junte cadeado com palavra. Não, brincadeira.'), 3400); },
 };
 QI.acontece = (n, i) => { const f = n.t === 'a' && !n.m.length && E[n.id]; if (f) f(i); };
 /* palavras que fazem coisa na busca */
@@ -34,6 +49,9 @@ QI.PALAVRAS = {
   emoji: () => 'Aqui não tem disso. É tudo cortado à mão.', heitor: () => 'Foi ele que pediu este jogo.', cordel: () => { festa({ x: QI.cam.x, y: QI.cam.y }); return 'Pendurado no barbante, contando tudo em verso.'; },
   abracadabra: () => { E.aurora(); return 'Funcionou, mas não era para tanto.'; }, 'chuva de capivara': () => { S.agua(); poe({ dur: 6000, frente: (g, p, W, H) => { const c = QI.carimbo(QI.at('capivara')); for (let q = 0; q < 16; q++) { const y = ((q * .37 + p * 1.7) % 1.3 - .15) * H, x = (q * .618 % 1) * W; g.save(); g.translate(x, y); g.rotate(p * 5 * (q % 2 ? 1 : -1) + q); g.drawImage(c, -42, -42, 84, 84); g.restore(); } } }); return 'Previsão do tempo confirmada.'; },
   vassoura: () => { QI.varre(); return 'Varrido.'; }, 42: () => 'Certo. Mas qual era a pergunta?', gravidade: () => { E.gravidade(); return 'Tudo cai.'; }, socorro: () => 'Calma. Aperta em Dica.', infinito: () => 'Quase.',
+  senha: () => 'Não é aqui.', 'bom dia': () => 'Bom dia! Já tomou café?', 'boa noite': () => { poe(noite(6000, .6)); return 'Boa noite. O papel fica guardado.'; }, floppa: () => 'Procure um caracal com internet.', claude: () => 'Presente.', arcadia: () => 'Você está nela.',
+  'sete a um': () => 'A gente combinou.', '7 a 1': () => 'A gente combinou.', fim: () => 'Ainda não.', sextou: () => { festa({ x: QI.cam.x, y: QI.cam.y }); return 'Sextou.'; }, frevo: () => { festa({ x: QI.cam.x, y: QI.cam.y }); return 'Segura a sombrinha.'; }, terremoto: () => { E.terremoto(); return 'Foi você.'; },
+  neve: () => { E.neve(); return 'No papel, pode nevar em qualquer lugar.'; }, 'vamos fugir': () => { E.patins(); return 'Fugiram.'; }, espelho: () => { E.espelho(); return 'oirártnoc oA'; },
 };
 QI.efeitos = E;
 })();

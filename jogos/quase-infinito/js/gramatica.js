@@ -24,7 +24,15 @@ for (const l of R.QI_DADOS.join('\n').split('\n')) {
 }
 CAPS.splice(CAPS.length - 1, 0, 'Tabela periódica');
 for (const e of R.QI_ELEMENTOS) { const id = norm(e.nome); novo(id, { nome: e.nome, g: e.g, cat: e.fam === 'g' ? 'gas' : 'mat', cap: 'Tabela periódica', frase: e.frase, z: e.z, s: e.s, fam: e.fam }); QI.EL[e.z] = id; }
-for (const r of R.QI_EXTRAS.split(';')) { const q = r.trim().split('='); pend.push([q[0], q[1]]); }
+/* o que chegou na 1.1 entra depois, para a ordem das antigas (e o nome das invenções guardadas) não mudar */
+for (const l of (R.QI_DADOS2 || []).join('\n').split('\n')) {
+  if (!l) continue;
+  if (l[0] === '@') { cap = l.slice(1); if (!CAPS.includes(cap)) CAPS.splice(CAPS.indexOf('Tabela periódica'), 0, cap); continue; }
+  const p = l.split('|'), id = norm(p[0]);
+  novo(id, { nome: p[0], g: p[1].toLowerCase(), pl: p[1] < 'a', cat: p[2], cap, frase: p[4] || '' });
+  for (const r of p[3].split(',')) if (r) pend.push([r, id]);
+}
+for (const r of (R.QI_EXTRAS + ';' + (R.QI_EXTRAS2 || '')).split(';')) { const q = r.trim().split('='); if (q[1]) pend.push([q[0], q[1]]); }
 for (const [r, id] of pend) { const q = r.split('+'); receita(q[0], q[1], id); }
 QI.TOTAL = ORD.length;
 
@@ -390,8 +398,21 @@ const nivelW = n => n.t === 'w' ? 1 + nivelW(n.x) : 0;
 const temW = (n, id) => n.t === 'w' && (n.id === id || temW(n.x, id));
 
 /* criança não mexe com coisa perigosa: a vó resolve */
-const MIUDO = /\b(crianca|bebe)\b/, PERIGO = /\b(bomba|polvora|faca|veneno|tanque|explosao|explosivo|espada|lanca|usina-nuclear|radiacao)\b/, LUTO = /\b(morte|cadaver|tumba|cemiterio|doenca|virus)\b/;
-const vigia = (a, b) => { const x = chave(a), y = chave(b), c = MIUDO.test(x) ? y : MIUDO.test(y) ? x : ''; return !c ? '' : PERIGO.test(c) ? 'chinelo-de-vo' : LUTO.test(c) ? 'tristeza' : ''; };
+const MIUDO = /\b(crianca|bebe|irmao|gemeos|familia|esconde-esconde)\b/, PERIGO = /\b(bomba|polvora|faca|veneno|tanque|explosao|explosivo|espada|lanca|usina-nuclear|radiacao|canhao|catapulta|botao-vermelho|chuva-de-canivete|fogo|incendio|fogueira|brasa|lava|plasma|laser|gasolina|acido|piranha|raio|eletricidade|tomada|machado|serra)\b/, LUTO = /\b(morte|cadaver|tumba|cemiterio|doenca|virus)\b/;
+/* escola, hospital e casa de fé em apuros chamam o bombeiro. Bicho parente nosso não vira apelido de gente. */
+const ABRIGO = /\b(escola|hospital|igreja|templo|santo-de-casa)\b/, ATAQUE = /\b(bomba|polvora|tanque|explosao|explosivo|canhao|botao-vermelho|fogo|incendio|guerra)\b/, SIMIO = /\b(macaco|gorila|macaco-no-galho|mico-leao-dourado)\b/;
+const deGente = n => { const h = cabeca(n); return !!h && cat(h) === 'gen' || /\b(samba|capoeira|frevo|p:[a-z-]+)\b/.test(chave(n)); };
+const vigia = (a, b) => {
+  const x = chave(a), y = chave(b);
+  if ((SIMIO.test(x) && deGente(b)) || (SIMIO.test(y) && deGente(a))) return 'alegria';
+  if ((ABRIGO.test(x) && ATAQUE.test(y)) || (ABRIGO.test(y) && ATAQUE.test(x))) return 'bombeiro';
+  const c = MIUDO.test(x) ? y : MIUDO.test(y) ? x : '', m = c === y ? x : y; if (!c) return '';
+  if (/\b(noiva|cupido)\b/.test(c) && /\b(crianca|bebe|irmao|gemeos)\b/.test(m)) return 'familia';
+  if (sagrada(a, b)) return '';
+  return PERIGO.test(c) ? 'chinelo-de-vo' : LUTO.test(c) ? 'tristeza' : '';
+};
+/* receita feita à mão com nome próprio vale mais que o aviso */
+const sagrada = (a, b) => simples(a) && simples(b) && REC.has(par(a.id, b.id));
 const junta1 = (a, b) => { /* a e b já em ordem fixa */
   const sa = simples(a), sb = simples(b);
   if (a.t === 'l' || b.t === 'l') return null;
@@ -482,6 +503,6 @@ const junta = (a, b) => {
 };
 QI.junta = junta; QI.at = at; QI.essencia = essencia; QI.cabeca = cabeca;
 QI.ehMao = n => n.t === 'a' && !n.m.length;
-QI.genero = gen;
+QI.genero = gen; QI.nomeMin = nomeMin;
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module !== 'undefined') module.exports = globalThis.QI;

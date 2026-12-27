@@ -1,12 +1,12 @@
 /* Quase Infinito — o que a pessoa já descobriu: guarda no aparelho e, com conta, na nuvem da Arcádia */
 (function () {
 'use strict';
-const QI = window.QI; QI.ID = 'quase-infinito'; window.VERSAO_JOGO = QI.VERSAO = '1.0.0';
+const QI = window.QI; QI.ID = 'quase-infinito'; window.VERSAO_JOGO = QI.VERSAO = '1.1.0';
 QI.avisar = (evento, extra) => { try { parent.postMessage(Object.assign({ fonte: 'arcadia-jogo', id: QI.ID, evento }, extra || {}), '*'); } catch (e) {} };
 const CHAVE = 'quase-infinito:dados', NUVEM = 'jogo:quase-infinito';
-const novo = () => ({ v: 1, desc: QI.INICIO.slice(), inv: [], rec: {}, mesa: [], juntadas: 0, papel: 'amarelo', som: true, viola: true, calmo: false, viu: false, fim: false, atualizado: 0 });
+const novo = () => ({ v: 1, desc: QI.INICIO.slice(), inv: [], rec: {}, mesa: [], juntadas: 0, papel: 'amarelo', som: true, viola: true, calmo: false, viu: false, fim: false, atualizado: 0, conq: [], entregues: 0, enc: null, estampa: 'lisa', fixo: [] });
 const D = QI.D = novo(); QI.tem = new Set(); QI.temInv = new Set();
-const veste = o => { Object.assign(D, novo(), o); D.desc = [...new Set(QI.INICIO.concat(D.desc || []))].filter(i => QI.A[i]); D.inv = [...new Set(D.inv || [])].filter(k => typeof k === 'string'); QI.tem = new Set(D.desc); QI.temInv = new Set(D.inv); };
+const veste = o => { Object.assign(D, novo(), o); D.desc = [...new Set(QI.INICIO.concat(D.desc || []))].filter(i => QI.A[i]); D.inv = [...new Set(D.inv || [])].filter(k => typeof k === 'string'); QI.tem = new Set(D.desc); QI.temInv = new Set(D.inv); D.fixo = (D.fixo || []).filter(k => QI.tem.has(k) || QI.temInv.has(k)); if (!Array.isArray(D.conq)) D.conq = []; };
 try { const o = JSON.parse(localStorage.getItem(CHAVE)); veste(o && o.v === 1 ? o : {}); } catch (e) { veste({}); }
 let t1 = 0, t2 = 0;
 const grava = () => { D.atualizado = Date.now(); try { localStorage.setItem(CHAVE, JSON.stringify(D)); } catch (e) { /* cheio: fica com as invenções mais novas */ try { localStorage.setItem(CHAVE, JSON.stringify(Object.assign({}, D, { inv: D.inv.slice(-20000) }))); } catch (e2) {} } };
@@ -19,7 +19,7 @@ addEventListener('pagehide', QI.salvarJa); document.addEventListener('visibility
 /* junta o que está na nuvem com o que está aqui: nada se perde */
 QI.sincronizar = async () => {
   const C = api(); if (!C) return false;
-  try { const r = await C.api('lerNuvem', { chave: NUVEM }); if (r && r.valor) { const n = JSON.parse(r.valor); if (n && n.v === 1) { const a = D.desc.length, b = D.inv.length; for (const i of n.desc || []) if (QI.A[i] && !QI.tem.has(i)) { QI.tem.add(i); D.desc.push(i); } for (const k of n.inv || []) if (!QI.temInv.has(k)) { QI.temInv.add(k); D.inv.push(k); } D.juntadas = Math.max(D.juntadas, n.juntadas || 0); if (D.desc.length > a || D.inv.length > b) { QI.salvar(); return true; } } } } catch (e) {}
+  try { const r = await C.api('lerNuvem', { chave: NUVEM }); if (r && r.valor) { const n = JSON.parse(r.valor); if (n && n.v === 1) { const a = D.desc.length, b = D.inv.length; for (const i of n.desc || []) if (QI.A[i] && !QI.tem.has(i)) { QI.tem.add(i); D.desc.push(i); } for (const k of n.inv || []) if (!QI.temInv.has(k)) { QI.temInv.add(k); D.inv.push(k); } D.juntadas = Math.max(D.juntadas, n.juntadas || 0); D.entregues = Math.max(D.entregues || 0, n.entregues || 0); for (const c of n.conq || []) if (!D.conq.includes(c)) D.conq.push(c); if (D.desc.length > a || D.inv.length > b) { QI.salvar(); return true; } } } } catch (e) {}
   return false;
 };
 QI.nomeDaPessoa = () => { try { const C = parent.ArcadiaConta, i = C && C.infoJogo && C.infoJogo(); if (i && i.logado && i.nome) return String(i.nome).slice(0, 24); } catch (e) {} return ''; };
@@ -31,7 +31,7 @@ QI.registra = (n, a, b) => {
   if (QI.temInv.has(k)) { QI.salvar(); return ''; } QI.temInv.add(k); D.inv.push(k); QI.salvar(); return 'invento';
 };
 /* papéis: cada um abre com um tanto de descobertas */
-QI.PAPEIS = [['amarelo', '#e9c873', 0], ['azul', '#a3cbd1', 30], ['rosa', '#e8aea0', 80], ['verde', '#b1ca98', 160], ['cru', '#efe5cf', 300], ['lilás', '#c3b2d6', 500], ['laranja', '#ea9f5e', 700], ['ouro velho', '#cfa64a', 865]];
+QI.PAPEIS = [['amarelo', '#e9c873', 0], ['azul', '#a3cbd1', 30], ['rosa', '#e8aea0', 80], ['verde', '#b1ca98', 160], ['cru', '#efe5cf', 300], ['lilás', '#c3b2d6', 500], ['laranja', '#ea9f5e', 700], ['ouro velho', '#cfa64a', 865], ['menta', '#a9d3bf', 1000], ['prata', '#cdd0cc', 1244]];
 QI.corPapel = () => (QI.PAPEIS.find(p => p[0] === D.papel) || QI.PAPEIS[0])[1];
 /* dica: uma receita que a pessoa já consegue fazer e ainda não fez */
 QI.dica = () => {

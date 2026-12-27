@@ -55,9 +55,10 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 Jogo de combinar elementos, com figuras no estilo da xilogravura de cordel. Ideia de Heitorcoser.
 
 - **Onze começos:** fogo, água, terra, frio, calor, vento, hidrogênio, carbono, oxigênio, silício e ferro
-- **865 descobertas** com receita própria, todas alcançáveis a partir dos onze, com os 118 elementos da tabela periódica
-- **Invenções:** a dupla sem receita ganha nome e desenho na hora. São 335.429 resultados em uma mistura e cerca de 109 milhões em duas
-- **40 segredos**, lendas, tabela periódica para completar e palavras escondidas na busca
+- **1.244 descobertas** com receita própria, todas alcançáveis a partir dos onze, com os 118 elementos da tabela periódica
+- **Invenções:** a dupla sem receita ganha nome e desenho na hora. São 712.195 resultados em uma mistura e cerca de 387 milhões em duas
+- **Encomendas, 40 conquistas** e 36 ditados populares
+- **70 segredos**, lendas, tabela periódica para completar e palavras escondidas na busca
 - **Como foi feito:** `js/dados*.js` guarda as receitas, `js/gramatica.js` inventa os nomes e `js/gravura.js` corta as figuras
 
 ### Four Nights in Forest
