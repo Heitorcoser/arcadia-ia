@@ -64,7 +64,7 @@ Jogo de combinar elementos, com figuras no estilo da xilogravura de cordel. Idei
 Terror 3D em primeira pessoa, o primeiro da série FNIF. Ideia de Heitorcoser.
 
 - **O emprego:** vigiar a Torre 1 da Serra do Breu por quatro noites, em junho de 1987, até as seis da manhã
-- **A bateria** alimenta a luminária, o holofote e a trava do alçapão. Quando acaba, é preciso descer e ligar o próximo gerador
+- **A bateria** alimenta a luminária, a lanterna e a trava do alçapão. Quando acaba, é preciso descer e ligar o próximo gerador
 - **Sete ameaças**, cada uma com seu jeito de vir e de escapar: Escora, Rastro, Olheira, Compadre, Guará-Cego, mariposas e a Torre 2
 - **Quatro noites** com clima próprio: céu limpo, neblina, tempestade e lua vermelha
 - **Oito folhas** do antigo vigia, um final verdadeiro e o modo Pesadelo
