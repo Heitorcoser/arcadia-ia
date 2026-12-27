@@ -1,0 +1,49 @@
+/* Telas: caderno, opções, exposições, abertura e finais */
+(function () {
+'use strict';
+const AV = window.AV, T = AV.T, { $, cria } = AV, S = AV.som, D = AV.D; const F = $('#folha');
+const abre = (tit, cls) => { F.className = 'pag ' + (cls || ''); F.innerHTML = `<header><h2>${tit}</h2><button class="fx">Fechar</button></header><div class="corpo" tabindex="-1"></div>`; F.hidden = false; document.body.classList.add('empag'); $('.fx', F).onclick = fecha; S.papel(); return $('.corpo', F); };
+const fecha = () => { S.papel(); F.hidden = true; F.innerHTML = ''; document.body.classList.remove('empag'); };
+AV.fechaFolha = fecha;
+const etq = { f: ['Fato', ''], h: ['Hipótese', 'h'], c: ['Curiosidade', 'c'] };
+const verb = v => { const fo = v.fonte && AV.FONTES[v.fonte], e = v.tipo && etq[v.tipo]; return `<div class="verb">${e ? `<span class="etq ${e[1]}">${e[0]}</span>` : ''}<b>${v.nome}</b><p>${v.txt}</p>${fo ? `<small>Fonte: ${fo[1] ? `<a href="${fo[1]}" target="_blank" rel="noopener">${fo[0]}</a>` : fo[0]}</small>` : ''}</div>`; };
+/* caderno */
+const ABAS = [['fichas', 'Suas fichas'], ['arquivo', 'Arquivo'], ['ops', 'Operações'], ['aberto', 'Em aberto'], ['fontes', 'Fontes']];
+let assunto = 0, busca = '';
+AV.caderno = qual => {
+  const c = abre('Caderno'); const ab = cria('div', 'abas'); ab.setAttribute('role', 'tablist'); for (const [i, n] of ABAS) { const b = cria('button', '', n); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', i === qual); b.onclick = () => AV.caderno(i); ab.append(b); } F.insertBefore(ab, c);
+  if (qual === 'fichas') { let h = `<p>${D.fichas.length} de ${AV.ordem.length * 4} fichas. Cada nível vencido guarda uma.</p>`; for (const a of AV.ANDARES) { const l = AV.doAndar(a.n).flatMap(s => s.niveis.map((n, i) => ({ s, i, f: n.ficha }))), tem = l.filter(x => D.fichas.includes(x.f)); h += `<h3>−${a.n} ${a.nome}</h3>`; h += tem.map(x => AV.fichaHtml(x.f)).join(''); const falta = l.length - tem.length; if (falta) h += `<p class="falta">${falta === l.length ? 'Nada ainda.' : `Faltam ${falta}.`}</p>`; } c.innerHTML = h; }
+  else if (qual === 'ops') c.innerHTML = '<p>Contas que existem de verdade e quase nunca aparecem na escola. Várias estão na Calculadora estranha.</p>' + AV.OPERACOES.map(verb).join('');
+  else if (qual === 'aberto') c.innerHTML = '<p>Perguntas sem resposta aceita até dezembro de 2026. Se você resolver uma, o livro muda.</p>' + AV.ABERTOS.map(verb).join('');
+  else if (qual === 'fontes') c.innerHTML = `<p>Tudo o que o jogo afirma saiu destas páginas, lidas em dezembro de 2026. <b>Fato</b> é o que tem prova ou medida repetida. <b>Hipótese</b> ainda está em disputa. <b>Curiosidade</b> é história de bastidor.</p>` + Object.values(AV.FONTES).map(f => `<p class="falta">${f[1] ? `<a href="${f[1]}" target="_blank" rel="noopener">${f[0]}</a>` : f[0]}</p>`).join('');
+  else arquivo(c);
+};
+const limpo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const arquivo = c => { const A = AV.ARQUIVO; c.innerHTML = ''; const tot = A.reduce((s, a) => s + a.itens.length, 0); c.append(cria('p', '', `${tot} verbetes em ${A.length} gavetas, abertos desde o começo.`)); const i = cria('input'); i.placeholder = 'Procurar no arquivo'; i.value = busca; i.setAttribute('aria-label', 'Procurar no arquivo'); i.className = 'campo'; c.append(i); const l = cria('div', 'gavs'); c.append(l); const r = cria('div'); c.append(r);
+  const pinta = () => { l.innerHTML = ''; if (!busca) A.forEach((a, j) => { const b = cria('button', 'gav', a.nome); b.setAttribute('aria-pressed', j === assunto); b.onclick = () => { assunto = j; S.papel(); pinta(); }; l.append(b); }); const q = limpo(busca), L = busca ? A.flatMap(a => a.itens).filter(v => limpo(v.nome + ' ' + v.txt).includes(q)) : A[assunto].itens; r.innerHTML = L.length ? L.map(verb).join('') : '<p class="falta">Nada com essa palavra.</p>'; }; i.oninput = () => { busca = i.value.trim(); pinta(); }; pinta(); };
+/* exposições */
+AV.expo = id => {
+  if (id === 'porta') return porta(); const c = abre(id === 'gigantes' ? 'Galeria dos gigantes' : 'Salão das tradições');
+  if (id === 'gigantes') c.innerHTML = `<p>Não existe maior número do mundo: seja qual for, some um. O que existe é número grande que alguém conseguiu descrever. Eles estão em fila, do menor para o maior.</p>` + AV.GIGANTES.map(verb).join('');
+  else c.innerHTML = `<p>Aqui cada tradição conta no que acredita e o que faz. O jogo não diz qual está certa: isso é de cada um. A ordem é alfabética.</p>` + AV.TRADICOES.map(verb).join('') + `<h3>Uma ideia que se repete</h3><p>Povos que nunca se encontraram escreveram conselhos parecidos.</p>` + AV.OURO.map(verb).join('');
+};
+const porta = () => { const l = AV.luzes(); if (l < AV.PORTA && !D.fim) { S.nao(); AV.fala(`Trancada. Ela abre com ${AV.PORTA} lâmpadas acesas, e você tem ${l}.`, 'ops'); return; } AV.final(1); };
+AV.final = q => {
+  const c = abre('', 'final'); const cv = cria('canvas', 'ceu'), w = Math.min(640, innerWidth) - 36, h = Math.min(270, innerHeight * .34), z = Math.min(2.5, devicePixelRatio || 1); cv.width = w * z; cv.height = h * z; cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.scale(z, z); const k = T.lapis(g), r = AV.sorteio(q * 8);
+  if (q === 1) { k.r(0, 0, w, h, '#140b20'); for (let i = 0; i < 90; i++) k.f(T.estrela(r() * w, r() * h, .8 + r() * 2.600, .35, 4), r() < .2 ? '#f3b740' : r() < .3 ? '#58c2ad' : '#eee4ff'); k.f(`M${w / 2 - 42} ${h}V${h * .4}Q${w / 2} ${h * .08} ${w / 2 + 42} ${h * .4}V${h}Z`, '#f3b740').f(`M${w / 2 - 32} ${h}V${h * .44}Q${w / 2} ${h * .18} ${w / 2 + 32} ${h * .44}V${h}Z`, '#170e27'); for (let i = 0; i < 24; i++) k.c(w / 2 - 28 + r() * 56, h * .4 + r() * h * .6, .6 + r() * 1.300, '#fff'); k.em(w / 2 - 74, h - 42, .8, () => AV.cavaco(k, 'pensa')); }
+  else { k.r(0, 0, w, h, '#1f2f5c'); for (let i = 0; i < 60; i++) k.c(r() * w, r() * h * .7, .5 + r(), '#fff3dc'); const x = w * .12, y = h * .3, ww = w * .76; k.r(x, y, ww, h, '#e7c98d').f(`M${x - 12} ${y + 3}L${x + 12} ${y - 26}H${x + ww - 12}L${x + ww + 12} ${y + 3}Z`, '#c8432a'); for (let a = 0; a < 3; a++) for (let i = 0; i < 7; i++) k.r(x + 10 + i * (ww - 14) / 7, y + 14 + a * 50, ww / 7 - 12, 32, '#ffe27a'); k.em(w - 60, h - 44, .84, () => AV.cavaco(k, 'viva')); }
+  T.imprime(cv, .8, z); c.append(cv);
+  c.append(cria('div', '', q === 1 ? '<h2>Do outro lado não tem resposta.</h2><p>Tem pergunta. Metade do que está escrito nos livros de ciência já foi, um dia, a parede desta sala: ninguém sabia, e alguém ficou curioso o bastante para não ir embora.</p><p>O Cavaco segura a porta aberta. As outras lâmpadas continuam esperando.</p>' : '<h2>A escola inteira acendeu.</h2><p>Cento e vinte lâmpadas. Quem passa na rua estranha a luz a essa hora e acha que esqueceram acesa.</p><p>Você fez um Turing trabalhar, matou uma hidra que a aritmética comum não consegue garantir que morre e viu um hóspede que não cabe no infinito. Agora conte para alguém.</p>'));
+  const l = cria('div', 'bts'); const b = cria('button', 'chapa', q === 1 ? 'Ver as perguntas' : 'Fechar'); b.onclick = () => q === 1 ? AV.caderno('aberto') : fecha(); l.append(b); c.append(l); S.venceu(); if (D.fim < q) { D.fim = q; AV.salvar(); } AV.avisar('concluido', { final: q === 1 ? 'porta' : 'escola-acesa' }); if (q === 2) AV.monta();
+};
+/* opções */
+AV.opcoes = () => { const c = abre('Opções'); const liga = (n, ch, fn) => { const b = cria('button', 'op', `${n}<em>${D[ch] ? 'ligado' : 'desligado'}</em>`); b.onclick = () => { D[ch] = !D[ch]; $('em', b).textContent = D[ch] ? 'ligado' : 'desligado'; AV.salvar(); S.abre(); if (fn) fn(); S.toque(); }; c.append(b); }; liga('Sons', 'som'); liga('Música', 'musica'); liga('Menos movimento', 'calmo'); const z = cria('button', 'op', 'Apagar meu progresso<em></em>'); z.onclick = () => pergunta('Apagar tudo?', 'As lâmpadas e as fichas somem deste aparelho e da sua conta. Não dá para desfazer.', 'Apagar', () => { AV.zerar(); fecha(); AV.monta(); scrollTo(0, 0); }); c.append(z);
+  c.append(cria('div', '', '<h3>Como funciona</h3><p>Cada sala tem quatro níveis. Vencer um nível acende uma lâmpada e guarda uma ficha. Lâmpadas abrem os andares de baixo.</p><p>É difícil de propósito. Errar mostra o motivo, e a dica está sempre no canto da tela, de graça.</p><h3>Créditos</h3><p>Ideia de Heitorcoser. Desenhos, sons, música e textos feitos por código para este jogo. Letras League Spartan e Atkinson Hyperlegible Next, licença OFL.</p>')); };
+const pergunta = (t, p, sim, fn) => { const a = $('#aviso'); a.innerHTML = `<div><h2>${t}</h2><p>${p}</p><div class="bts"><button class="bt pri">${sim}</button><button class="bt">Cancelar</button></div></div>`; a.hidden = false; const [s, n] = a.querySelectorAll('button'); n.focus(); s.onclick = () => { a.hidden = true; fn(); }; n.onclick = () => { S.toque(); a.hidden = true; }; };
+$('#bMenu').onclick = () => { S.abre(); S.toca(); AV.opcoes(); }; $('#bCaderno').onclick = () => { S.abre(); S.toca(); AV.caderno('fichas'); };
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#aviso').hidden) $('#aviso').hidden = true; else if (!F.hidden) fecha(); else if (AV.sessao()) AV.sai(); });
+/* começo */
+const comeca = () => { AV.monta(); if (!D.viu) AV.fala('Oi. Eu sou o Cavaco, cuido do elevador. A escola não sabe que isto aqui existe.', 'oi', ['Descer', () => { D.viu = true; AV.salvar(); S.toca(); AV.vai(1); }]); AV.sincronizar().then(m => { if (m && !AV.sessao()) AV.monta(); }); };
+const pronto = document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('800 20px AVTitulo'), document.fonts.load('600 16px AVTexto')]), new Promise(r => setTimeout(r, 1800))]) : Promise.resolve(); pronto.then(comeca, comeca);
+addEventListener('pointerdown', () => { S.abre(); S.toca(); }, { once: true });
+})();
