@@ -115,14 +115,14 @@ export class Revelador {
     const S = (f, u) => new T.ShaderMaterial({ vertexShader: TELA, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
     this.mClaro = S('varying vec2 vU; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c = vec3(0.); for(int i=-1;i<=1;i+=2) for(int j=-1;j<=1;j+=2) c += min(texture2D(t, vU+vec2(float(i),float(j))*px).rgb, vec3(12.)); c *= .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c*smoothstep(.35, 1.5, l), 1.); }', { t: { value: null }, px: { value: new T.Vector2() } });
     this.mBorra = S('varying vec2 vU; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, vU).rgb*.227; c += (texture2D(t, vU+d*1.385).rgb+texture2D(t, vU-d*1.385).rgb)*.3162; c += (texture2D(t, vU+d*3.231).rgb+texture2D(t, vU-d*3.231).rgb)*.0703; gl_FragColor = vec4(c, 1.); }', { t: { value: null }, d: { value: new T.Vector2() } });
-    this.u = { t: { value: null }, b1: { value: null }, b2: { value: null }, uT: AR.uT, uExp: { value: 1.25 }, uSat: { value: 1 }, uTom: { value: V3(1, 1, 1) }, uPreto: { value: 0 }, uMedo: { value: 0 }, uChia: { value: 0 }, uDano: { value: 0 }, uAsp: { value: 1.7 }, uGrao: { value: 1 }, uPisca: { value: 0 } };
-    this.mFim = S(`varying vec2 vU; uniform sampler2D t, b1, b2; uniform float uT, uExp, uSat, uPreto, uMedo, uChia, uDano, uAsp, uGrao, uPisca; uniform vec3 uTom;
+    this.u = { t: { value: null }, b1: { value: null }, b2: { value: null }, uT: AR.uT, uExp: { value: 1.25 }, uSat: { value: 1 }, uTom: { value: V3(1, 1, 1) }, uPreto: { value: 0 }, uMedo: { value: 0 }, uChia: { value: 0 }, uDano: { value: 0 }, uAsp: { value: 1.7 }, uGrao: { value: 1 }, uPisca: { value: 0 }, uFacho: { value: 0 } };
+    this.mFim = S(`varying vec2 vU; uniform sampler2D t, b1, b2; uniform float uT, uExp, uSat, uPreto, uMedo, uChia, uDano, uAsp, uGrao, uPisca, uFacho; uniform vec3 uTom;
       float h(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
       void main(){ vec2 u = vU, c = u-.5; float r2 = dot(c, c);
         float fx = floor(u.y*90.); u.x += uChia*(h(vec2(fx, floor(uT*24.)))-.5)*.09*step(.6, h(vec2(floor(u.y*14.), floor(uT*12.)))); 
         vec2 ab = c*(.0022+.012*uMedo+.02*uChia)*(1.+2.*r2); vec3 q; q.r = texture2D(t, u+ab).r; q.g = texture2D(t, u).g; q.b = texture2D(t, u-ab).b;
-        q += texture2D(b1, u).rgb*.42+texture2D(b2, u).rgb*.5; q *= uExp*uTom; q = aces(q);
+        q += texture2D(b1, u).rgb*.42+texture2D(b2, u).rgb*.5; { vec2 k = c*vec2(max(uAsp, 1.), max(1./uAsp, 1.)); float e = dot(k, k); q += uFacho*vec3(1.,.88,.68)*(exp(-e*7.)+.6*exp(-e*34.)); } q *= uExp*uTom; q = aces(q);
         float l = dot(q, vec3(.299,.587,.114)); q = mix(vec3(l), q, uSat*(1.-.35*uMedo)); q = pow(q, vec3(1./2.2)); q = mix(q, q*q*(3.-2.*q), .3); q = q*vec3(.985,.988,.975)+vec3(.010,.014,.018);
         float vg = smoothstep(.95, .22, length(c*vec2(mix(1., uAsp, .35), 1.))*(1.05+.28*uMedo)); q *= mix(.5, 1., vg); q = mix(q, vec3(.35,.01,.0)*l*1.6, uDano*(1.-vg*.7));
         float g = h(gl_FragCoord.xy*.013+fract(uT*7.13)*17.)-.5; q += g*(.042*uGrao+.3*uChia)*(1.1-l); q += uPisca; q *= 1.-uPreto; gl_FragColor = vec4(q, 1.); gl_FragColor.rgb += (h(gl_FragCoord.xy*.71)-.5)/255.; }`, this.u);
