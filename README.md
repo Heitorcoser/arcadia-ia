@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Quase Infinito** | Sandbox | Combinar elementos (alquimia sem fim) | Sem fim |
 | **Four Nights in Forest** (14+) | Terror | Sobrevivência em primeira pessoa (série FNIF) | Noites de 4–6 min |
 | **Escuridão** (16+) | RPG | RPG de chefões e história (estilo Undertale) | Cerca de 2 horas |
 | **Xeque na IA** | Estratégia | Xadrez contra inteligência artificial (com treinador) | Partidas de 5 a 30 min |
@@ -49,6 +50,15 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Quase Infinito
+Jogo de combinar elementos, com figuras no estilo da xilogravura de cordel. Ideia de Heitorcoser.
+
+- **Onze começos:** fogo, água, terra, frio, calor, vento, hidrogênio, carbono, oxigênio, silício e ferro
+- **865 descobertas** com receita própria, todas alcançáveis a partir dos onze, com os 118 elementos da tabela periódica
+- **Invenções:** a dupla sem receita ganha nome e desenho na hora. São 335.429 resultados em uma mistura e cerca de 109 milhões em duas
+- **40 segredos**, lendas, tabela periódica para completar e palavras escondidas na busca
+- **Como foi feito:** `js/dados*.js` guarda as receitas, `js/gramatica.js` inventa os nomes e `js/gravura.js` corta as figuras
 
 ### Four Nights in Forest
 Terror 3D em primeira pessoa, o primeiro da série FNIF. Ideia de Heitorcoser.
@@ -379,5 +389,6 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
 - [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest)
+- Letras Alfa Slab One e Zilla Slab (licença OFL), em Quase Infinito
 - Letras National Park, Reenie Beanie e Special Elite (licença OFL), em Four Nights in Forest
 - Manequim: modelo *Xbot* dos exemplos do three.js (Mixamo)
