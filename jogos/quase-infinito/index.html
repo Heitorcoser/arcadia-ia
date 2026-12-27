@@ -39,6 +39,12 @@ button{border:0;background:none;padding:0;cursor:pointer}
 #faixa.curta{padding:8px 16px}#faixa.curta b{font:700 16px/1.25 QITexto,Georgia,serif}
 #faixa.segredo{background:var(--tinta);color:var(--cal)}#faixa.segredo small{color:#f0b21f}
 [hidden]{display:none!important}
+/* encomenda pendurada no canto */
+#pedido{position:fixed;left:10px;top:64px;z-index:3;background:var(--cal);color:var(--tinta);padding:7px 14px 8px;font-size:14px;line-height:1.2;text-align:left;max-width:min(300px,64vw);min-height:44px}
+#pedido small{display:block;color:var(--verm);font-size:12px;font-weight:700}
+#pedido.feito{top:142px;z-index:7;background:var(--verm);color:var(--cal)}#pedido.feito small{color:var(--cal)}
+.conq{display:grid;grid-template-columns:34px 1fr;gap:2px 10px;padding:10px 0;border-bottom:3px solid rgba(23,18,15,.85);align-items:start}.conq i{grid-row:1/3;width:28px;height:28px;margin-top:2px;box-shadow:inset 0 0 0 3px var(--tinta)}.conq.tem i{background:var(--verm);box-shadow:none}.conq b{font-size:16.5px}.conq span{font-size:14.5px}.conq:not(.tem){opacity:.72}
+.peca.fixa::before{content:"";position:absolute;left:5px;top:4px;width:8px;height:14px;background:var(--verm);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
 /* recado com botão */
 #recado{position:fixed;left:50%;bottom:calc(var(--gav) + 66px);transform:translateX(-50%);background:var(--tinta);color:var(--cal);padding:10px 16px;font-size:15px;z-index:6;display:none;align-items:center;gap:14px;width:max-content;max-width:min(430px,calc(100vw - 24px))}
 #recado.on{display:flex}#recado button{font-weight:700;color:#f0b21f;min-height:32px;white-space:nowrap}
@@ -131,6 +137,7 @@ body.pegando #ladoB{opacity:.25;pointer-events:none}
   <div class="acoes"><button class="bt c" id="bDica">Dica</button><button class="bt c" id="bLivro">Livro</button><button class="bt c" id="bMenu" aria-label="Opções">Mais</button></div>
 </header>
 <div id="ensino" hidden></div>
+<button id="pedido" class="c" hidden></button>
 <div id="faixa" role="status" aria-live="polite" class="c"></div>
 <div id="recado" class="c" role="status"></div>
 <div id="ladoB"><button class="bt c claro" id="bCentra" hidden>Achar tudo</button><button class="bt c claro" id="bVarre">Varrer</button></div>
@@ -144,8 +151,8 @@ body.pegando #ladoB{opacity:.25;pointer-events:none}
 <div id="ficha" role="dialog" aria-modal="true"><div class="c"></div></div>
 <div id="fim"></div>
 <script src="js/dados1.js"></script><script src="js/dados2.js"></script><script src="js/dados3.js"></script><script src="js/dados4.js"></script>
-<script src="js/elementos.js"></script><script src="js/gramatica.js"></script><script src="js/gravura.js"></script>
-<script src="js/figuras1.js"></script><script src="js/figuras2.js"></script><script src="js/figuras3.js"></script><script src="js/figuras4.js"></script><script src="js/figuras5.js"></script><script src="js/figuras6.js"></script><script src="js/figuras7.js"></script>
-<script src="js/som.js"></script><script src="js/estado.js"></script><script src="js/mesa.js"></script><script src="js/efeitos.js"></script><script src="js/telas.js"></script>
+<script src="js/elementos.js"></script><script src="js/dados5.js"></script><script src="js/dados6.js"></script><script src="js/gramatica.js"></script><script src="js/gravura.js"></script>
+<script src="js/figuras1.js"></script><script src="js/figuras2.js"></script><script src="js/figuras3.js"></script><script src="js/figuras4.js"></script><script src="js/figuras5.js"></script><script src="js/figuras6.js"></script><script src="js/figuras7.js"></script><script src="js/figuras8.js"></script><script src="js/figuras9.js"></script><script src="js/figuras10.js"></script><script src="js/figuras11.js"></script>
+<script src="js/som.js"></script><script src="js/estado.js"></script><script src="js/mesa.js"></script><script src="js/objetivos.js"></script><script src="js/efeitos.js"></script><script src="js/telas.js"></script>
 </body>
 </html>
