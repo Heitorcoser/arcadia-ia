@@ -10,7 +10,7 @@ AV.sai = () => { fecha(); raiz.hidden = true; raiz.innerHTML = ''; document.body
 AV.entra = (id, nv) => {
   const s = AV.salas[id]; if (!s) return; if (nv == null) nv = Math.min(3, AV.luzes(id)); fecha(); atual = id; const cor = AV.ANDARES[s.andar - 1], N = s.niveis[nv];
   raiz.hidden = false; document.body.classList.add('emsala'); S.baixinho(true); S.andar(s.andar - 1);
-  for (const q of 'peabc') raiz.style.setProperty('--' + q, cor[q]);
+  for (const q of 'peabc') raiz.style.setProperty('--' + q, q === 'a' && cor.ui || cor[q]);
   raiz.innerHTML = `<header class="topo"><button class="sai" aria-label="Voltar ao prédio"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M14.5 4 6 12l8.5 8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="square"/></svg></button><div class="tit"><b>${s.nome}</b><span class="lamps">${lampadas(id, nv)}</span></div><button class="dica">Dica</button></header><p class="meta"></p><div class="palco"><canvas></canvas></div><p class="diz" role="status"></p><footer class="pe"></footer>`;
   const palco = $('.palco', raiz), cv = $('canvas', palco), ctx = cv.getContext('2d');
   J = { id, sala: s, nv, N, cor, palco, cv, ctx, k: null, pe: $('.pe', raiz), w: 0, h: 0, t: 0, vivo: true, tempos: [], acabou: false, est: {} };

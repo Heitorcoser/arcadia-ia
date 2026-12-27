@@ -7,6 +7,7 @@ AV.$ = (s, r) => (r || document).querySelector(s);
 AV.cria = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 AV.limita = (v, a, b) => v < a ? a : v > b ? b : v;
 AV.mistura = (a, b, t) => a + (b - a) * t;
+AV.baralha = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 AV.sorteio = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 AV.num = (v, c) => v.toLocaleString('pt-BR', { maximumFractionDigits: c == null ? 0 : c, minimumFractionDigits: c == null ? 0 : c });
 AV.avisar = (evento, extra) => { try { parent.postMessage(Object.assign({ fonte: 'arcadia-jogo', id: AV.ID, evento }, extra || {}), '*'); } catch (e) {} };
@@ -16,7 +17,7 @@ AV.ANDARES = [
   { n: 1, nome: 'Números que não cabem', pede: 0, p: '#e2552d', e: '#5e1512', a: '#ffcf4d', b: '#1c6b70', c: '#fff0d2' },
   { n: 2, nome: 'Os jogos por dentro', pede: 3, p: '#7a61b8', e: '#28194f', a: '#ffd24a', b: '#ff7a59', c: '#f4edff' },
   { n: 3, nome: 'Matemática torta', pede: 7, p: '#1a8480', e: '#08333a', a: '#ffb42e', b: '#f0705a', c: '#e6f5ea' },
-  { n: 4, nome: 'O muito pequeno', pede: 12, p: '#eba929', e: '#5a2a0c', a: '#c73a2b', b: '#1d4d7c', c: '#fff3cd' },
+  { n: 4, nome: 'O muito pequeno', pede: 12, p: '#eba929', e: '#5a2a0c', a: '#c73a2b', b: '#1d4d7c', c: '#fff3cd', ui: '#ffcf57' },
   { n: 5, nome: 'Coisas vivas', pede: 17, p: '#559a48', e: '#173d25', a: '#ff8557', b: '#ffd84a', c: '#eef7d6' },
   { n: 6, nome: 'Céu e tempo', pede: 23, p: '#2a4585', e: '#0e1a42', a: '#ffcd52', b: '#ef6d68', c: '#e4ecff' },
   { n: 7, nome: 'As fés do mundo', pede: 30, p: '#aa4470', e: '#451232', a: '#ffc25a', b: '#38a59e', c: '#ffecef' },
