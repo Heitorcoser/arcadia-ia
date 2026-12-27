@@ -1,0 +1,4 @@
+// Escreve js/musicas.js: duração exata e batida de cada música, para o jogo repetir sem emenda e bater junto.
+import { writeFileSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { MUSICAS, FURIA } from './partituras.mjs'; import { SR } from './sintetizador.mjs';
+const m = {}; for (const [k, s] of Object.entries(MUSICAS)) { let p = 0; for (const q of s.ordem.split(' ')) p += s.partes[q].ac.trim().split(/\s+/).length * (s.comp ?? 16); m[k] = { t: s.nome, bpm: s.bpm, d: +(Math.round(p * 60 / s.bpm / 4 * SR) / SR).toFixed(6), l: s.solto ? 0 : 1, f: FURIA.includes(k) ? 1 : 0 }; }
+writeFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'js', 'musicas.js'), "// Feito por estudio/mapa.mjs: t = nome, bpm, d = duração em segundos, l = repete, f = tem versão fúria\n'use strict';\nconst MUSICAS = " + JSON.stringify(m).replace(/},/g, '},\n  ') + ';\n');

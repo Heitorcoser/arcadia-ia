@@ -103,6 +103,7 @@
   #girar{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(10,12,16,.92);font-size:20px;font-weight:800;text-align:center;padding:24px}
   @media (orientation:portrait){ body.toque #girar{display:flex} }
   @media (max-width:700px){ h1{font-size:46px} #bl-arma .mun{font-size:38px} #minimapa{width:120px;height:120px} #bussola{width:240px} #bl-vida{width:170px} }
+  input,textarea{user-select:text;-webkit-user-select:text} /* sem isto o Safari (iPhone, iPad, Mac) não deixa digitar */
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }

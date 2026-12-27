@@ -64,6 +64,7 @@
   #coop button { display: block; width: 100%; margin: 8px 0; padding: 10px; font: 16px "PressStart", monospace; background: #000; color: #ffe680; border: 3px solid #ffe680; cursor: pointer; }
   #coop button.sec { color: #ff9a6a; border-color: #ff9a6a; }
   #coop .row { display: flex; gap: 8px; align-items: center; } #coop .row input { margin: 0; } #coop .row button { width: auto; margin: 0; white-space: nowrap; }
+  input,textarea{user-select:text;-webkit-user-select:text} /* sem isto o Safari (iPhone, iPad, Mac) não deixa digitar */
 </style>
 </head>
 <body>
