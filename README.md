@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Four Nights in Forest** (14+) | Terror | Sobrevivência em primeira pessoa (série FNIF) | Noites de 4–6 min |
 | **Escuridão** (16+) | RPG | RPG de chefões e história (estilo Undertale) | Cerca de 2 horas |
 | **Xeque na IA** | Estratégia | Xadrez contra inteligência artificial (com treinador) | Partidas de 5 a 30 min |
 | **Ball Fight** | Ação | Luta de bolas com física (PvP, ranqueada e sandbox) | Lutas de 30 s a 1 min e meio |
@@ -48,6 +49,16 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Four Nights in Forest
+Terror 3D em primeira pessoa, o primeiro da série FNIF. Ideia de Heitorcoser.
+
+- **O emprego:** vigiar a Torre 1 da Serra do Breu por quatro noites, em junho de 1987, até as seis da manhã
+- **A bateria** alimenta a luminária, o holofote e a trava do alçapão. Quando acaba, é preciso descer e ligar o próximo gerador
+- **Sete ameaças**, cada uma com seu jeito de vir e de escapar: Escora, Rastro, Olheira, Compadre, Guará-Cego, mariposas e a Torre 2
+- **Quatro noites** com clima próprio: céu limpo, neblina, tempestade e lua vermelha
+- **Oito folhas** do antigo vigia, um final verdadeiro e o modo Pesadelo
+- **Como foi feito:** `estudio/` guarda os programas que esculpem os bichos, pintam as texturas e criam os sons
 
 ### Escuridão
 RPG de chefões em pixel art sobre luto, para 16 anos ou mais. História de Heitorcoser.
@@ -367,5 +378,6 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
-- [three.js](https://threejs.org) r160
+- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest)
+- Letras National Park, Reenie Beanie e Special Elite (licença OFL), em Four Nights in Forest
 - Manequim: modelo *Xbot* dos exemplos do three.js (Mixamo)
