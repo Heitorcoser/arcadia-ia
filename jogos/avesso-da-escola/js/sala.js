@@ -16,7 +16,7 @@ AV.entra = (id, nv) => {
   J = { id, sala: s, nv, N, cor, palco, cv, ctx, k: null, pe: $('.pe', raiz), w: 0, h: 0, t: 0, vivo: true, tempos: [], acabou: false, est: {} };
   const eu = J;
   Object.assign(J, {
-    mede() { const z = Math.min(3, devicePixelRatio || 1), w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; eu.w = w; eu.h = h; eu.z = z; cv.width = Math.round(w * z); cv.height = Math.round(h * z); ctx.setTransform(z, 0, 0, z, 0, 0); eu.k = T.lapis(ctx); eu.fundoCv = null; if (eu.aoMedir) eu.aoMedir(); },
+    mede() { const z = Math.min(AV.nitidez || 3, devicePixelRatio || 1), w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; eu.w = w; eu.h = h; eu.z = z; cv.width = Math.round(w * z); cv.height = Math.round(h * z); ctx.setTransform(z, 0, 0, z, 0, 0); eu.k = T.lapis(ctx); eu.fundoCv = null; if (eu.aoMedir) eu.aoMedir(); },
     fundo(fn) { eu.fundoFn = fn; eu.fundoCv = null; },
     diz(t, tipo) { const d = $('.diz', raiz); d.innerHTML = t || ''; d.dataset.tipo = tipo || ''; },
     meta(t) { $('.meta', raiz).innerHTML = t; },
@@ -36,7 +36,8 @@ AV.entra = (id, nv) => {
   $('.lamps', raiz).onclick = e => { const b = e.target.closest('[data-nv]'); if (b && !b.disabled) { S.toque(); AV.entra(id, +b.dataset.nv); } };
   J.meta(N.meta); J.mede(); addEventListener('resize', J.mede);
   s.joga(J, nv, N); J.mede();
-  let ult = performance.now(); const passo = a => { if (!eu.vivo) return; eu.raf = requestAnimationFrame(passo); const dt = Math.min(.05, (a - ult) / 1000); ult = a; eu.t += dt; if (!eu.w) return;
+  /* aparelho lento: baixa a nitidez em vez de travar */
+  let ult = performance.now(), nq = 0, sq = 0; const passo = a => { if (!eu.vivo) return; eu.raf = requestAnimationFrame(passo); const bruto = a - ult, dt = Math.min(.05, bruto / 1000); ult = a; if (++nq > 6 && bruto < 400) sq += bruto; if (nq === 30) { if (sq / 24 > 45 && eu.z > 1) { AV.nitidez = Math.max(1, eu.z * .7); eu.mede(); } nq = sq = 0; } eu.t += dt; if (!eu.w) return;
     ctx.clearRect(0, 0, eu.w, eu.h); if (!eu.fundoCv) { const c = eu.fundoCv = T.tela(eu.w * eu.z, eu.h * eu.z), g = c.getContext('2d'); g.scale(eu.z, eu.z); const k = T.lapis(g); g.fillStyle = cor.p; g.fillRect(0, 0, eu.w, eu.h); if (eu.fundoFn) eu.fundoFn(k, eu.w, eu.h); else AV.parede(k, eu.w, eu.h, cor); T.imprime(c, .8, eu.z); }
     ctx.drawImage(eu.fundoCv, 0, 0, eu.w, eu.h); if (eu.desenha) eu.desenha(eu.k, dt, eu.t); };
   J.raf = requestAnimationFrame(passo);

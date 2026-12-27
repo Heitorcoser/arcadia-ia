@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **O Avesso da Escola** | Quebra-cabeça | Minijogos de ciência, matemática e religiões (educativo) | Várias horas |
 | **Quase Infinito** | Sandbox | Combinar elementos (alquimia sem fim) | Sem fim |
 | **Four Nights in Forest** (14+) | Terror | Sobrevivência em primeira pessoa (série FNIF) | Noites de 4–6 min |
 | **Escuridão** (16+) | RPG | RPG de chefões e história (estilo Undertale) | Cerca de 2 horas |
@@ -50,6 +51,14 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### O Avesso da Escola
+Jogo educativo difícil: uma escola com nove andares escondidos embaixo. Ideia de Heitorcoser.
+
+- **30 minijogos** com 4 níveis cada, e nenhum é prova disfarçada: a ideia se aprende mexendo nela
+- **Andar dos jogos:** sementes, sorte falsa, números que dão a volta e terreno feito de ruído
+- **120 fichas e 184 curiosidades**, marcadas como fato, hipótese ou curiosidade, com fonte
+- **Religiões** com o mesmo espaço e o mesmo respeito, em ordem alfabética
 
 ### Quase Infinito
 Jogo de combinar elementos, com figuras no estilo da xilogravura de cordel. Ideia de Heitorcoser.
@@ -390,6 +399,7 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
 - [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest)
+- Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
 - Letras Alfa Slab One e Zilla Slab (licença OFL), em Quase Infinito
 - Letras National Park, Reenie Beanie e Special Elite (licença OFL), em Four Nights in Forest
 - Manequim: modelo *Xbot* dos exemplos do three.js (Mixamo)

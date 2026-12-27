@@ -3,10 +3,10 @@
 'use strict';
 const AV = window.AV, T = AV.T, { $, cria } = AV, S = AV.som, D = AV.D, mix = T.mix;
 const P = $('#predio'), TERRA = '#2b1a26'; let LARG = 0, POCO = 56, SUP = 0, pisos = [], cab, cabY = 0, alvoY = 0;
-const ALT = 150, VAO = 9, TETO = 58, LAJE = 12;
+const ALT = 164, FAIXA = 38, VAO = 9, TETO = 58, LAJE = 12;
 /* planta: a primeira sala larga, o resto em pares. Exposições entram no fim. */
 const EXPO = { 1: [{ id: 'gigantes', nome: 'Galeria dos gigantes' }], 7: [{ id: 'tradicoes', nome: 'Salão das tradições' }], 9: [{ id: 'porta', nome: 'A porta' }] };
-const planta = n => { const s = AV.doAndar(n).concat(EXPO[n] || []), L = [], w = LARG - POCO - 46 + (LARG > 560 ? 0 : 0); let y = TETO, meia = (w - VAO) / 2, i = 0; if (s.length % 2) { L.push({ s: s[0], x: 0, y, w, h: ALT }); y += ALT + VAO; i = 1; } for (; i < s.length; i += 2) { L.push({ s: s[i], x: 0, y, w: meia, h: ALT }, { s: s[i + 1], x: meia + VAO, y, w: meia, h: ALT }); y += ALT + VAO; } return { L, alt: y + LAJE }; };
+const planta = n => { const s = AV.doAndar(n).concat(EXPO[n] || []), L = [], w = LARG - POCO - 54; let y = TETO, meia = (w - VAO) / 2, i = 0; if (s.length % 2) { L.push({ s: s[0], x: 0, y, w, h: ALT }); y += ALT + VAO; i = 1; } for (; i < s.length; i += 2) { L.push({ s: s[i], x: 0, y, w: meia, h: ALT }, { s: s[i + 1], x: meia + VAO, y, w: meia, h: ALT }); y += ALT + VAO; } return { L, alt: y + LAJE }; };
 const dpr = () => Math.min(2.5, devicePixelRatio || 1);
 
 const terra = (k, w, h, sem) => { const r = AV.sorteio(sem); k.r(0, 0, w, h, TERRA); k.seca(`M0 0H${w}V${h}H0Z`, '#3a2431', 4, 14, .8); for (let i = 0; i < h / 26; i++) { const x = r() < .5 ? r() * 14 : w - r() * 40, y = r() * h, q = 3 + r() * 8; k.c(x, y, q, r() < .5 ? '#4b303c' : '#533a33', q * .7); } };
@@ -26,11 +26,11 @@ const poco = (k, h) => { k.r(8, 0, POCO - 8, h, '#120a12'); k.r(13, 0, 2.500, h,
 const luzDe = s => s.niveis ? AV.luzes(s.id) / 4 : 1;
 const desenhaPiso = (cv, n) => {
   const { L, alt } = planta(n), c = AV.ANDARES[n - 1], z = dpr(), ab = AV.aberto(n); cv.width = LARG * z; cv.height = alt * z; const g = cv.getContext('2d'); g.scale(z, z); const k = T.lapis(g); terra(k, LARG, alt, n * 13); poco(k, alt);
-  const bx = POCO + 2, bw = LARG - POCO - 42; if (!ab) { k.r(bx, TETO - 6, bw, alt - TETO - LAJE + 2, '#1d1019'); k.seca(`M${bx} ${TETO - 6}h${bw}v${alt - TETO - LAJE + 2}h${-bw}Z`, '#3a2431', 84, 12, .55); const r = AV.sorteio(n); for (let i = 0; i < 6; i++) k.r(bx - 4, TETO + 6 + i * (alt - TETO - 40) / 6, bw + 8, 17, i % 2 ? '#6b4a38' : '#7d5a42', (r() - .5) * .09); T.imprime(cv, .9, z); return; }
+  const bx = POCO + 2, bw = LARG - POCO - 50; if (!ab) { k.r(bx, TETO - 6, bw, alt - TETO - LAJE + 2, '#1d1019'); k.seca(`M${bx} ${TETO - 6}h${bw}v${alt - TETO - LAJE + 2}h${-bw}Z`, '#3a2431', 84, 12, .55); const r = AV.sorteio(n); for (let i = 0; i < 6; i++) k.r(bx - 4, TETO + 6 + i * (alt - TETO - 40) / 6, bw + 8, 17, i % 2 ? '#6b4a38' : '#7d5a42', (r() - .5) * .09); T.imprime(cv, .9, z); return; }
   k.r(bx - 2, TETO - 8, bw + 6, alt - TETO - LAJE + 14, c.e); k.seca(`M${bx - 2} ${TETO - 8}h${bw + 6}v${alt - TETO - LAJE + 14}h${-bw - 6}Z`, mix(c.e, TERRA, .5), 0, 10, .6);
-  for (const q of L) { const x = bx + 2 + q.x, y = q.y, w = q.w, h = q.h - 26, l = luzDe(q.s); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); k.r(0, 0, w, h, c.p); k.seca(`M0 0H${w}V${h}H0Z`, mix(c.p, '#fff3d6', .13), 88, 12, .5); const e = h / 100; g.scale(e, e); const f = AV.CENAS[q.s.id]; if (f) f(k, w / e, c); g.setTransform(z, 0, 0, z, 0, 0); g.translate(x, y);
-    if (l < 1) { g.globalCompositeOperation = 'multiply'; g.fillStyle = mix('#ffffff', mix(c.e, '#2b2440', .5), [.74, .5, .32, .16][l * 4 | 0]); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } g.restore();
-    k.r(x, y + h, w, 26, l >= 1 ? c.a : mix(c.e, '#000000', .28)); }
+  for (const q of L) { const x = bx + 2 + q.x, y = q.y, w = q.w, h = q.h - FAIXA, l = luzDe(q.s); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); k.r(0, 0, w, h, c.p); k.seca(`M0 0H${w}V${h}H0Z`, mix(c.p, '#fff3d6', .13), 88, 12, .5); const e = h / 100; g.scale(e, e); const f = AV.CENAS[q.s.id]; if (f) f(k, w / e, c); g.setTransform(z, 0, 0, z, 0, 0); g.translate(x, y);
+    if (l < 1) { g.globalCompositeOperation = 'multiply'; g.fillStyle = mix('#ffffff', mix(c.e, '#2b2440', .5), [.56, .4, .26, .13][l * 4 | 0]); g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } g.restore();
+    k.r(x, y + h, w, FAIXA, l >= 1 ? c.ui || c.a : mix(c.e, '#000000', .28)); }
   T.imprime(cv, .85, z);
 };
 const placaHtml = s => { const l = s.niveis ? AV.luzes(s.id) : -1; return `<span>${s.nome}${l < 0 ? '' : `<i>${[0, 1, 2, 3].map(i => `<b class="${i < l ? 'on' : ''}"></b>`).join('')}</i>`}</span>`; };
@@ -56,7 +56,8 @@ let ant = 0; const passo = a => { requestAnimationFrame(passo); const dt = Math.
 P.addEventListener('click', e => { const b = e.target.closest('[data-sala]'); if (!b) return; S.abre(); S.toca(); S.toque(); const id = b.dataset.sala; if (AV.salas[id]) AV.entra(id); else AV.expo(id); });
 addEventListener('scroll', aoRolar, { passive: true }); let tr = 0, li = innerWidth; addEventListener('resize', () => { clearTimeout(tr); tr = setTimeout(() => { if (innerWidth !== li) { li = innerWidth; const n = visto; monta(); if (n > 0) AV.vai(n, true); } else aoRolar(); }, 180); });
 let antes = []; AV.foto = () => { antes = AV.ANDARES.map(a => a.n).map(AV.aberto); };
-AV.voltou = id => { const n = id && AV.salas[id] ? AV.salas[id].andar : 0; conta(); const ab = AV.ANDARES.map(a => a.n).map(AV.aberto), novos = []; ab.forEach((v, i) => { if (v && !antes[i]) novos.push(i + 1); if (v !== antes[i] || i + 1 === n || !v) montaPiso(i + 1); }); antes = ab; for (const b of $('#painel').children) b.className = +b.dataset.n && !AV.aberto(+b.dataset.n) ? 'fechado' : ''; visto = -1; aoRolar(); if (novos.length) { S.sineta(2); AV.fala(`Abriu o andar −${novos[0]}: ${AV.ANDARES[novos[0] - 1].nome}.`, 'viva', ['Descer', () => AV.vai(novos[0])]); } else if (AV.luzes() >= AV.PORTA && D.fim < 1) AV.fala('Setenta lâmpadas. A porta do último andar destrancou.', 'oi', ['Ir até lá', () => AV.vai(9)]); else if (AV.cheio() && D.fim < 2) AV.fala('Todas acesas. Suba até o térreo para ver a escola.', 'viva', ['Subir', () => AV.final(2)]); };
+AV.voltou = id => { const n = id && AV.salas[id] ? AV.salas[id].andar : 0; conta(); const ab = AV.ANDARES.map(a => a.n).map(AV.aberto), novos = []; ab.forEach((v, i) => { if (v && !antes[i]) novos.push(i + 1); if (v !== antes[i] || i + 1 === n || !v) montaPiso(i + 1); }); antes = ab; for (const b of $('#painel').children) b.className = +b.dataset.n && !AV.aberto(+b.dataset.n) ? 'fechado' : ''; visto = -1; aoRolar(); if (novos.length) { S.sineta(2); AV.fala(`Abriu o andar −${novos[0]}: ${AV.ANDARES[novos[0] - 1].nome}.`, 'viva', ['Descer', () => AV.vai(novos[0])]); } else AV.convida(); };
+AV.convida = () => { if (AV.luzes() >= AV.PORTA && D.fim < 1) AV.fala('Setenta lâmpadas. A porta do último andar destrancou.', 'oi', ['Ir até lá', () => AV.vai(9)]); else if (AV.cheio() && D.fim < 2) AV.fala('Todas acesas. Suba até o térreo para ver a escola.', 'viva', ['Subir', () => AV.final(2)]); };
 AV.fala = (txt, pose, bt) => { const f = $('#fala'); f.innerHTML = ''; f.append(AV.tatu(pose || 'oi', 84), cria('p', '', txt)); const b = cria('button', 'chapa', bt ? bt[0] : 'Certo'); b.onclick = () => { S.toque(); f.hidden = true; if (bt) bt[1](); }; f.append(b); f.hidden = false; };
 AV.monta = () => { AV.foto(); monta(); }; AV.repinta = () => { for (const a of pisos) montaPiso(a.n); conta(); aoRolar(); };
 requestAnimationFrame(passo);
