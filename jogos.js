@@ -757,7 +757,7 @@ window.JOGOS = [
     corGenero: "#d8433a",
     tags: ["Speedrun", "3D", "Floppa", "Escola", "Perseguição", "Humor", "Primeira pessoa", "Single-player", "Celular"],
     criadoEm: "2026-12-28",
-    lancadoEm: "2026-12-28T00:00:00-03:00", // o selo "Novo" some 2 dias depois
+    lancadoEm: "2026-12-28T04:32:49-03:00", // o selo "Novo" some 2 dias depois
     criadoPor: "Claude (Anthropic)",
     duracao: "1 a 4 min por corrida (recordes salvos)",
     classificacao: "Livre",
