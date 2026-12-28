@@ -398,7 +398,8 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
-- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest)
+- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest e em Floppa: Último Sinal)
+- Letras Bowlby One, Patrick Hand e Gochi Hand (licença OFL), em Floppa: Último Sinal
 - Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
 - Letras Alfa Slab One e Zilla Slab (licença OFL), em Quase Infinito
 - Letras National Park, Reenie Beanie e Special Elite (licença OFL), em Four Nights in Forest
