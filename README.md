@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Corujão: Simulador de Lan House** | Simulação | Gestão de lan house dos anos 2000 | Várias horas |
 | **O Avesso da Escola** | Quebra-cabeça | Minijogos de ciência, matemática e religiões (educativo) | Várias horas |
 | **Quase Infinito** | Sandbox | Combinar elementos (alquimia sem fim) | Sem fim |
 | **Four Nights in Forest** (14+) | Terror | Sobrevivência em primeira pessoa (série FNIF) | Noites de 4–6 min |
@@ -51,6 +52,15 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Corujão: Simulador de Lan House
+Gestão em 3D: uma lan de bairro que começa na garagem da vó, em 2004. Ideia de Heitorcoser.
+
+- **Loja viva:** cada cliente anda, faz fila, paga, joga, reclama, come e deixa recado
+- **Montar tudo:** 38 móveis, pisos, paredes, internet, energia e as peças de cada PC
+- **Consertar com o dedo:** cinco defeitos de computador e o quadro de luz
+- **Histórias:** dez fregueses, quatro épocas, corujão com RG na porta e campeonatos
+- **Como foi feito:** `js/sim.js` é a loja sem desenho nenhum, `js/cena.js` desenha, `estudio/` esculpe os modelos (`node estudio/monta.mjs`) e grava os sons (`node estudio/sons.mjs`)
 
 ### O Avesso da Escola
 Jogo educativo difícil: uma escola com nove andares escondidos embaixo. Ideia de Heitorcoser.
@@ -398,7 +408,8 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
-- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest e em Floppa: Último Sinal)
+- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest, em Floppa: Último Sinal e em Corujão)
+- Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão
 - Letras Bowlby One, Patrick Hand e Gochi Hand (licença OFL), em Floppa: Último Sinal
 - Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
 - Letras Alfa Slab One e Zilla Slab (licença OFL), em Quase Infinito
