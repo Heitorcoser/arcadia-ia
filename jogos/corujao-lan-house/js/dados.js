@@ -8,7 +8,7 @@ export const MOVEIS = {
   estufa: { nome: 'Estufa de salgados', cat: 'venda', w: 1, d: 1, preco: 340, nivel: 4, p: [['estufa', 0, 0, 0]], vende: 'coxinha', watts: 3, luz: [[1, .7, .35], .45, 1.4], desc: 'Coxinha quente rende bem. O que sobra estraga no fim do dia.' },
   cafe: { nome: 'Cantinho do café', cat: 'venda', w: 1, d: 1, preco: 220, nivel: 5, p: [['cafe', 0, 0, 0]], vende: 'cafe', watts: 2, desc: 'Adultos adoram. No corujão, todo mundo adora.' },
   impressora: { nome: 'Impressora', cat: 'servico', w: 1, d: 1, preco: 160, nivel: 2, p: [['impressora', 0, 0, 0]], servico: 'imprime', watts: 1, desc: 'Trabalho de escola, currículo e boleto. Gasta papel.' },
-  copiadora: { nome: 'Copiadora', cat: 'servico', w: 1, d: 1, preco: 900, nivel: 9, p: [['copiadora', 0, 0, 0]], servico: 'imprime', rapida: 1, watts: 2, desc: 'Imprime três vezes mais rápido e quase não enrosca.' },
+  copiadora: { nome: 'Copiadora', cat: 'servico', w: 1, d: 1, preco: 900, nivel: 9, p: [['copiadora', 0, 0, 0]], servico: 'imprime', rapida: 1, watts: 2, desc: 'Imprime três vezes mais rápido.' },
   filtro: { nome: 'Filtro de barro', cat: 'conforto', w: 1, d: 1, preco: 60, nivel: 1, p: [['filtro', 0, 0, 0]], conforto: 3, beleza: 2, agua: 1, desc: 'Água fresca de graça. Quem tem sede não vai embora.' },
   ventiladorPe: { nome: 'Ventilador de pé', cat: 'clima', w: 1, d: 1, preco: 70, nivel: 1, p: [['ventiladorPe', 0, 0, 0]], helice: [[0, 1.12, .09]], frio: 2.2, raio: 4, barulho: 2, watts: 1, desc: 'Refresca quem está perto. Faz um barulhinho.' },
   sofa: { nome: 'Sofá de espera', cat: 'conforto', w: 2, d: 1, preco: 190, nivel: 3, p: [['sofa', 0, 0, 0]], conforto: 5, beleza: 3, espera: 2, desc: 'Quem espera sentado espera o dobro do tempo.' },
@@ -34,7 +34,7 @@ export const MOVEIS = {
   ventiladorParede: { nome: 'Ventilador de parede', cat: 'clima', parede: 1, preco: 95, nivel: 2, alt: 2.15, p: [['ventiladorParede', 0, 0, 0]], helice: [[0, 0, -.02]], frio: 2.4, raio: 4.5, barulho: 2, watts: 1, desc: 'Não ocupa chão.' },
   arcond: { nome: 'Ar-condicionado', cat: 'clima', parede: 1, preco: 890, nivel: 8, alt: 2.35, p: [['arcond', 0, 0, 0]], frio: 7, raio: 7, watts: 6, desc: 'Gela de verdade. A conta de luz também.' },
   roteador: { nome: 'Roteador reserva', cat: 'servico', parede: 1, preco: 180, nivel: 5, alt: 2.2, p: [['roteador', 0, 0, 0]], reserva: 1, desc: 'Se a internet cair, volta na metade do tempo.' },
-  camera: { nome: 'Câmera', cat: 'servico', parede: 1, preco: 160, nivel: 6, alt: 2.4, p: [['camera', 0, 0, 0]], vigia: 1, desc: 'Quem sai sem pagar pensa duas vezes.' },
+  camera: { nome: 'Câmera', cat: 'servico', parede: 1, preco: 160, nivel: 6, alt: 2.4, p: [['camera', 0, 0, 0]], vigia: 1, desc: 'Sem ela, de vez em quando some um mouse ou um salgadinho.' },
   extintor: { nome: 'Extintor', cat: 'servico', parede: 1, preco: 55, nivel: 3, alt: 0, p: [['extintor', 0, 0, 0]], seguranca: 1, desc: 'A fiscalização pergunta por ele.' },
   mural: { nome: 'Mural de recados', cat: 'parede', parede: 1, preco: 65, nivel: 3, alt: 1.55, p: [['mural', 0, 0, 0]], beleza: 2, fama: .5, desc: 'Procura-se banda. Vende-se bicicleta. Traz gente.' },
   neon: { nome: 'Neon com o seu nome', cat: 'parede', parede: 1, preco: 680, nivel: 9, alt: 2.05, p: [['neon', 0, 0, 0]], beleza: 9, watts: 1, luz: [[1, .42, .22], 1.7, 3.2], desc: 'O nome da lan aceso na parede.' },
@@ -107,13 +107,13 @@ export const TIPOS = {
 /* ---------------- equipe ---------------- */
 export const CARGOS = {
   atendente: { nome: 'Atendente', faz: 'Atende o balcão e recebe o dinheiro.', nivel: 3, base: 14 }, tecnico: { nome: 'Técnico', faz: 'Conserta PC, internet e disjuntor.', nivel: 4, base: 18 },
-  faxina: { nome: 'Faxina', faz: 'Recolhe o lixo e limpa as mesas.', nivel: 2, base: 10 }, repositor: { nome: 'Repositor', faz: 'Guarda caixas e pede estoque quando falta.', nivel: 6, base: 13 }, monitor: { nome: 'Monitor', faz: 'Acalma briga, baixa o barulho e cobra quem foge.', nivel: 7, base: 16 }
+  faxina: { nome: 'Faxina', faz: 'Recolhe o lixo e limpa as mesas.', nivel: 2, base: 10 }, repositor: { nome: 'Repositor', faz: 'Guarda caixas e pede estoque quando falta.', nivel: 6, base: 13 }, monitor: { nome: 'Monitor', faz: 'Baixa o barulho e fica de olho em todo mundo.', nivel: 7, base: 16 }
 };
 export const CANDIDATOS = [
   { n: 'Tati', t: 'Conversa com todo mundo. Às vezes demais.', tr: 'simpatica', id: 101 }, { n: 'Rogério', t: 'Faz tudo rápido e reclama rápido.', tr: 'rapido', id: 102 }, { n: 'Marli', t: 'Já criou cinco filhos. Nada assusta.', tr: 'calma', id: 103 }, { n: 'Edmilson', t: 'Desmonta rádio desde os oito anos.', tr: 'caprichoso', id: 104 }, { n: 'Jaque', t: 'Estuda de manhã, trabalha à tarde.', tr: 'rapido', id: 105 },
   { n: 'Seu Dirceu', t: 'Chega sempre meia hora antes.', tr: 'caprichoso', id: 106 }, { n: 'Kaíque', t: 'Aceita pagamento em coxinha.', tr: 'barato', id: 107 }, { n: 'Lurdinha', t: 'Sabe o nome de cada cliente.', tr: 'simpatica', id: 108 }, { n: 'Bruno', t: 'Fala pouco e resolve.', tr: 'calma', id: 109 }, { n: 'Nanda', t: 'Primeiro emprego e muita vontade.', tr: 'barato', id: 110 }, { n: 'Ueslei', t: 'Era campeão de Ponto de Ruptura.', tr: 'rapido', id: 111 }, { n: 'Dalva', t: 'Limpa cantando. Canta bem.', tr: 'simpatica', id: 112 }
 ];
-export const TRACOS = { simpatica: 'Clientes saem mais contentes', rapido: 'Trabalha 25% mais rápido', calma: 'Quase nunca cansa', caprichoso: 'O serviço dura mais', barato: 'Cobra 25% menos' };
+export const TRACOS = { simpatica: 'Clientes saem mais contentes', rapido: 'Trabalha 25% mais rápido', calma: 'A fila espera com mais calma', caprichoso: 'Menos sujeira e menos defeito', barato: 'Cobra 25% menos' };
 /* ---------------- textos soltos ---------------- */
 export const NOMES = { f: ['Bia', 'Duda', 'Carol', 'Jéssica', 'Lívia', 'Rafa', 'Sabrina', 'Vitória', 'Paulinha', 'Camila', 'Letícia', 'Aninha', 'Gabi', 'Milena', 'Thaís', 'Yasmin', 'Kelly', 'Renata', 'Sônia', 'Márcia', 'Ivone', 'Célia'], m: ['Juninho', 'Vitor', 'Caio', 'Diego', 'Léo', 'Marquinhos', 'Pedrinho', 'Thiago', 'Wesley', 'Renan', 'Felipe', 'Igor', 'Alan', 'Murilo', 'Danilo', 'Edu', 'Robson', 'Nivaldo', 'Gilberto', 'Otávio', 'Sérgio', 'Nelson'] };
 export const FALAS = {
