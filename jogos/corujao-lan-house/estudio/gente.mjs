@@ -14,7 +14,7 @@ function alisa(m, N) { const A = new Float64Array(m.p.length); for (let k = 0; k
 nova('g_tronco', k => tronco(k, { o: () => 1, p: () => 1 }));
 nova('g_troncoF', k => tronco(k, { o: y => y < .08 ? 1.02 : y < .22 ? .86 : .9, p: y => y > .2 && y < .34 ? 1.14 : .93 }));
 nova('g_troncoG', k => tronco(k, { o: y => y < .3 ? 1.28 : 1.12, p: y => y < .06 ? 1.3 : y < .26 ? 1.62 : 1.25 }));
-nova('g_quadril', k => { k.zona(3).tinta('#ffffff', 10); k.torno([[0, -.1], [.06, -.098], [.112, -.05], [.122, .0], [.12, .035], [0, .04]], 14, { sz: .8, vivo: -1 }); });
+nova('g_quadril', k => { k.zona(3).tinta('#ffffff', 10); k.torno([[0, -.052], [.07, -.05], [.106, -.022], [.119, .008], [.12, .035], [0, .04]], 14, { sz: .74, vivo: -1 }); });
 nova('g_saia', k => { k.zona(3).tinta('#ffffff', 10); k.torno([[0, -.1], [.175, -.27], [.18, -.27], [.12, .01], [.118, .04], [0, .04]], 16, { sz: .86 }); });
 nova('g_vestido', k => { k.zona(2).tinta('#ffffff', 10); k.torno([[0, -.1], [.2, -.37], [.205, -.37], [.13, -.05], [.12, .04], [0, .05]], 16, { sz: .88 }); });
 nova('g_braco', k => { k.zona(2).tinta('#ffffff', 0); k.em(0, .004, 0, () => k.bola(.05, 10, 6, 1, .9, 1)); membro(k, [[0, .012, 0], [0, -.06, 0], [0, -.16, 0], [0, -.235, 0]], t => .048 - t * .012, 2); });
