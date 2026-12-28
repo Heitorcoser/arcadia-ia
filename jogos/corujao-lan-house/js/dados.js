@@ -3,11 +3,11 @@
 /* w,d em quadrados; p: [peça, x, y, z, giro]; parede: fica pendurado (y = altura); luz: [cor, força, alcance] */
 export const MOVEIS = {
   balcao: { nome: 'Balcão com caixa', cat: 'loja', w: 2, d: 1, preco: 0, unico: 1, p: [['balcao', 0, 0, 0]], atras: 1, desc: 'Onde você recebe todo mundo. Dá para mudar de lugar, não dá para vender.' },
-  geladeira: { nome: 'Geladeira de refri', cat: 'venda', w: 1, d: 1, preco: 260, nivel: 2, p: [['geladeira', 0, 0, 0]], vende: 'refri', watts: 3, luz: [[.75, .9, .95], .5, 1.8], desc: 'Vende refri gelado sozinha. Precisa de estoque.' },
-  prateleira: { nome: 'Prateleira de salgadinho', cat: 'venda', w: 1, d: 1, preco: 150, nivel: 1, p: [['prateleira', 0, 0, 0]], vende: 'salgadinho', desc: 'Salgadinho e bolacha. Deixa farelo no teclado.' },
+  geladeira: { nome: 'Geladeira de refri', cat: 'venda', w: 1, d: 1, preco: 180, nivel: 2, p: [['geladeira', 0, 0, 0]], vende: 'refri', watts: 3, luz: [[.75, .9, .95], .5, 1.8], desc: 'Vende refri gelado sozinha. Precisa de estoque.' },
+  prateleira: { nome: 'Prateleira de salgadinho', cat: 'venda', w: 1, d: 1, preco: 80, nivel: 1, p: [['prateleira', 0, 0, 0]], vende: 'salgadinho', desc: 'Salgadinho e bolacha. Deixa farelo no teclado.' },
   estufa: { nome: 'Estufa de salgados', cat: 'venda', w: 1, d: 1, preco: 340, nivel: 4, p: [['estufa', 0, 0, 0]], vende: 'coxinha', watts: 3, luz: [[1, .7, .35], .45, 1.4], desc: 'Coxinha quente rende bem. O que sobra estraga no fim do dia.' },
   cafe: { nome: 'Cantinho do café', cat: 'venda', w: 1, d: 1, preco: 220, nivel: 5, p: [['cafe', 0, 0, 0]], vende: 'cafe', watts: 2, desc: 'Adultos adoram. No corujão, todo mundo adora.' },
-  impressora: { nome: 'Impressora', cat: 'servico', w: 1, d: 1, preco: 240, nivel: 2, p: [['impressora', 0, 0, 0]], servico: 'imprime', watts: 1, desc: 'Trabalho de escola, currículo e boleto. Gasta papel.' },
+  impressora: { nome: 'Impressora', cat: 'servico', w: 1, d: 1, preco: 160, nivel: 2, p: [['impressora', 0, 0, 0]], servico: 'imprime', watts: 1, desc: 'Trabalho de escola, currículo e boleto. Gasta papel.' },
   copiadora: { nome: 'Copiadora', cat: 'servico', w: 1, d: 1, preco: 900, nivel: 9, p: [['copiadora', 0, 0, 0]], servico: 'imprime', rapida: 1, watts: 2, desc: 'Imprime três vezes mais rápido e quase não enrosca.' },
   filtro: { nome: 'Filtro de barro', cat: 'conforto', w: 1, d: 1, preco: 60, nivel: 1, p: [['filtro', 0, 0, 0]], conforto: 3, beleza: 2, agua: 1, desc: 'Água fresca de graça. Quem tem sede não vai embora.' },
   ventiladorPe: { nome: 'Ventilador de pé', cat: 'clima', w: 1, d: 1, preco: 70, nivel: 1, p: [['ventiladorPe', 0, 0, 0]], helice: [[0, 1.12, .09]], frio: 2.2, raio: 4, barulho: 2, watts: 1, desc: 'Refresca quem está perto. Faz um barulhinho.' },
@@ -45,7 +45,7 @@ export const CATS = [['pcs', 'PCs'], ['loja', 'Loja'], ['venda', 'Venda'], ['ser
 export const LEDS = ['#ff5a36', '#37d6c0', '#7a5cff', '#ffcf4d', '#ff4fa0', '#6bd968'];
 /* ---------------- computadores ---------------- */
 export const KITS = [
-  { id: 'k1', nome: 'PC de segunda mão', preco: 130, nivel: 1, c: { mesa: 1, mon: 1, per: 1, cad: 1, proc: 1, mem: 1, vid: 1 }, desc: 'Já foi de um escritório de contabilidade. Roda o básico.' },
+  { id: 'k1', nome: 'PC de segunda mão', preco: 95, nivel: 1, c: { mesa: 1, mon: 1, per: 1, cad: 1, proc: 1, mem: 1, vid: 1 }, desc: 'Já foi de um escritório de contabilidade. Roda o básico.' },
   { id: 'k2', nome: 'Turbão II', preco: 460, nivel: 4, c: { mesa: 2, mon: 2, per: 2, cad: 2, proc: 2, mem: 2, vid: 2 }, desc: 'Baia de fórmica, tela maior e fone. O campeão do bairro.' },
   { id: 'k3', nome: 'Relâmpago', preco: 1250, nivel: 9, c: { mesa: 2, mon: 3, per: 2, cad: 2, proc: 3, mem: 3, vid: 3 }, desc: 'Tela fininha e placa de vídeo de respeito.' },
   { id: 'k4', nome: 'Faísca 9000', preco: 3400, nivel: 14, c: { mesa: 3, mon: 4, per: 3, cad: 3, proc: 5, mem: 5, vid: 5 }, desc: 'Brilha mais que a rua. Roda tudo que existe.' }
@@ -125,4 +125,8 @@ export const FALAS = {
 export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 /* nível da lan: experiência para chegar em cada um */
-export const XP = n => Math.round(26 * Math.pow(n, 1.62) + 14 * n);
+export const XP = n => Math.round(40 * Math.pow(n, 2.1)); // total para passar do nível n para o seguinte
+export const HORA = 32; // segundos de verdade em uma hora da loja
+export const NIVEL_MAX = 20;
+/* programa que libera o PC sem passar pelo balcão */
+export const AUTOS = [{ nome: 'Caderno e caneta', p: 0, preco: 0, nivel: 1, desc: 'Todo mundo passa pelo balcão.' }, { nome: 'Sentinela 1.0', p: .4, preco: 420, nivel: 6, desc: 'Quem tem cadastro senta direto. 4 em cada 10.' }, { nome: 'Sentinela Rede', p: .7, preco: 1900, nivel: 10, desc: 'Crédito pré-pago. 7 em cada 10 sentam direto.' }];
