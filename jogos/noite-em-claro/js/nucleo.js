@@ -1,5 +1,5 @@
 /* Ajustes, gravação, conversa com o site e desenhos de botão. */
-export const ID = 'noite-em-claro', VERSAO = '1.0.1', CHAVE = ID + ':dados'; window.VERSAO_JOGO = VERSAO;
+export const ID = 'noite-em-claro', VERSAO = '1.0.2', CHAVE = ID + ':dados'; window.VERSAO_JOGO = VERSAO;
 export const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
 export const lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, um = a => a[Math.random() * a.length | 0], esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const toque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window && !matchMedia('(pointer: fine)').matches;
