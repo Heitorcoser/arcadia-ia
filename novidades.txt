@@ -52,7 +52,7 @@
 #  Não precisa mudar a versão do site para publicar só um texto.
 # ======================================================================
 
-[2026-12-29 02:30]
+[2026-12-29 02:04]
 tipo: site
 titulo: Grupos de jogos
 texto: Crie um grupo, ligue seus jogos nele e deixe com a sua cara: foto, banner, cores, fundo e textos. Chame gente para a equipe e deixe os outros entrarem.
