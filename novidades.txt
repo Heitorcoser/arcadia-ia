@@ -54,6 +54,13 @@
 
 [2026-12-29]
 tipo: site
+titulo: Chat separado por idade
+texto: Converse na sala de cada jogo com gente da sua faixa de idade: até 12, 13 a 17 e 18 ou mais. No privado, só com amigos confiáveis, que entram pelo seu link ou QR code.
+
+Menores de 18 anos começam com frases prontas, e o responsável libera o texto livre pelo e-mail.
+
+[2026-12-29]
+tipo: site
 titulo: A Arcádia ganhou uma página de novidades
 texto: Jogos novos, atualizações e mudanças do site ficam aqui, da mais nova para a mais antiga. O número ao lado de Novidades mostra quantas você ainda não viu.
 
