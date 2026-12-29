@@ -218,7 +218,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) presenca(); });
   }
   let jogoAtual = '', pedidosPend = 0;
-  function presenca() { const c = ler(); if (!c || !servidor()) return; api('presenca', { token: c.token, jogo: jogoAtual }).then(j => { pedidosPend = j.pedidos || 0; atualizarBotao(); }).catch(() => {}); }
+  function presenca() { const c = ler(); if (!c || !servidor()) return; api('presenca', { token: c.token, jogo: jogoAtual }).then(j => { pedidosPend = j.pedidos || 0; atualizarBotao(); window.dispatchEvent(new CustomEvent('arcadia-presenca', { detail: j })); }).catch(() => {}); }
   function atualizarBotao() {
     const b = $('#ct-btn'); if (!b) return; const c = ler();
     if (c && c.usuario) { b.classList.remove('sem'); const f = foto(c.usuario); b.innerHTML = `<span class="av${f.emoji ? ' emo' : ''}" style="${f.estilo}">${esc(f.txt)}</span><span class="nm">${esc(c.usuario.nome)}${seloIco(selosDe(c.usuario))}</span>` + (pedidosPend > 0 ? `<span class="ct-badge" title="Pedidos de amizade">${pedidosPend}</span>` : ''); b.title = 'Minha conta (verificada)'; }

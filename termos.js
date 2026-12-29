@@ -12,7 +12,7 @@
    ========================================================================= */
 (function () {
   'use strict';
-  const VERSAO = '2026-12-20b';
+  const VERSAO = '2026-12-29';
   const CHAVE = 'arcadia.termos', CHAVE_CONTAS = 'arcadia.termosContas';
   const base = (document.currentScript && document.currentScript.src) || location.href;
   const link = p => new URL(p, base).href;
