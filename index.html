@@ -365,8 +365,8 @@ const VERSAO_HTML = "1.69.1";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
-    const pronto = () => { if (++n === 4) (window.ARCADIA_INICIAR || (() => {}))(); };
-    for (const arq of ["jogos.js", "conta.js", "planos.js", "visual.js"]) { const el = document.createElement("script"); el.src = arq + q; el.async = false; el.onload = el.onerror = pronto; document.body.appendChild(el); }
+    const pronto = () => { if (++n === 5) (window.ARCADIA_INICIAR || (() => {}))(); };
+    for (const arq of ["jogos.js", "conta.js", "planos.js", "visual.js", "novidades.js"]) { const el = document.createElement("script"); el.src = arq + q; el.async = false; el.onload = el.onerror = pronto; document.body.appendChild(el); }
   };
   fetch("versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || "");
@@ -523,6 +523,7 @@ window.ARCADIA_INICIAR = () => {
     $("#grade").innerHTML = h;
   }
 
+  const novidadeDe = j => window.ArcadiaNovidades ? ArcadiaNovidades.doJogo(j) : j.novidades || ""; // texto de novidades.txt ou, sem ele, o de jogos.js
   function renderModal() {
     const j = jogoAberto; if (!j) return;
     const s = st(j.id), av = avaliacoes[j.id] || {};
@@ -561,7 +562,7 @@ window.ARCADIA_INICIAR = () => {
                 <span>Criado por</span><b>${esc(j.criadoPor)}</b>
                 <span>Lançado em</span><b>${dataBR(j.criadoEm)}</b>
                 <span>Versão</span><b>${esc(j.versao || "1.0.0")}${j.atualizadoEm && j.atualizadoEm !== j.criadoEm ? ` · atualizado em ${dataBR(j.atualizadoEm)}` : ""}</b>
-                ${j.novidades ? `<span>Novidades</span><b>${esc(j.novidades)}</b>` : ""}
+                ${novidadeDe(j) ? `<span>Novidades</span><b>${esc(novidadeDe(j))}</b>` : ""}
                 <span>Duração</span><b>${esc(j.duracao)}</b>
                 <span>Finais</span><b>${j.finais === 0 ? "Sem final (sandbox)" : j.finais || 1}</b>
                 <span>Classificação</span><b>${esc(j.classificacao)}</b>
@@ -870,8 +871,10 @@ window.ARCADIA_INICIAR = () => {
 
   /* ---------- nuvem: notas e estatísticas acompanham a conta ---------- */
   var timerNuvem = 0, sincronizando = false; // var: gravar() pode ser chamado antes desta linha
+  const paraNuvem = () => JSON.stringify({ avaliacoes, stats, novidades: window.ArcadiaNovidades ? ArcadiaNovidades.vistas() : undefined });
   function juntar(rem) {
     const av = rem.avaliacoes || {}, sts = rem.stats || {};
+    if (window.ArcadiaNovidades) ArcadiaNovidades.juntar(rem.novidades);
     for (const [id, r] of Object.entries(av)) { const l = avaliacoes[id]; if (!l || (r.data && (!l.data || r.data > l.data))) avaliacoes[id] = { ...(l || {}), ...r }; }
     for (const [id, r] of Object.entries(sts)) { const l = st(id); l.jogadas = Math.max(l.jogadas || 0, r.jogadas || 0); l.tempo = Math.max(l.tempo || 0, r.tempo || 0); l.concluido = l.concluido || !!r.concluido; l.finais = [...new Set([...(l.finais || []), ...(r.finais || [])])]; }
   }
@@ -881,16 +884,17 @@ window.ARCADIA_INICIAR = () => {
       const r = await C.api("lerNuvem", { chave: "plataforma" });
       if (r.valor) { juntar(JSON.parse(r.valor)); gravar(LS_AV, avaliacoes, true); gravar(LS_ST, stats, true); renderTudo(); }
       // só manda de volta se este aparelho tinha algo que a nuvem não tinha (salvar ocupa a fila do servidor)
-      const novo = JSON.stringify({ avaliacoes, stats }); if (novo !== r.valor) await C.api("salvarNuvem", { chave: "plataforma", valor: novo });
+      const novo = paraNuvem(); if (novo !== r.valor) await C.api("salvarNuvem", { chave: "plataforma", valor: novo });
     } catch (e) {} finally { sincronizando = false; }
   }
-  function agendarNuvem() { const C = Conta(); if (!C || !C.logado()) return; clearTimeout(timerNuvem); timerNuvem = setTimeout(() => C.api("salvarNuvem", { chave: "plataforma", valor: JSON.stringify({ avaliacoes, stats }) }).catch(() => {}), 4000); }
+  function agendarNuvem() { const C = Conta(); if (!C || !C.logado()) return; clearTimeout(timerNuvem); timerNuvem = setTimeout(() => C.api("salvarNuvem", { chave: "plataforma", valor: paraNuvem() }).catch(() => {}), 4000); }
   addEventListener("arcadia-conta", e => { if (e.detail) sincronizar(); carregarOnline(); });
   setTimeout(sincronizar, 800);
 
   let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3200); }
 
   renderTudo();
+  if (window.ArcadiaNovidades) ArcadiaNovidades.iniciar({ jogos: JOGOS, capa: capaSrc, aoMudar: agendarNuvem }); // página de novidades (textos em novidades.txt)
   // versão visível no rodapé (e do app, quando aberto pelo app)
   const app = (navigator.userAgent.match(/ArcadiaApp\/(\w+)\/([\d.]+)/) || []);
   $("#versao").textContent = "Plataforma v" + (window.ARCADIA_VERSAO || VERSAO_HTML) + (app[2] ? ` · App ${app[1]} v${app[2]}` : "");
