@@ -268,7 +268,11 @@ export async function rodarIsolado(dados, { segundos = 90 } = {}) {
     });
     if (usuario) await matarUsuario(usuario); // nada do jogo continua rodando depois (nem para mexer no próximo)
     return ok ? lerRodou(pasta) : null;
-  } finally { rmSync(pasta, { recursive: true, force: true }); }
+  } finally {
+    // o que o jogo gravou é do usuário "jogos": apaga com sudo
+    if (usuario) await new Promise(fim => { const k = spawn('sudo', ['-n', 'rm', '-rf', '--', pasta], { stdio: 'ignore' }); k.on('exit', fim); k.on('error', fim); });
+    try { rmSync(pasta, { recursive: true, force: true }); } catch (e) {}
+  }
 }
 
 async function verificarJogo(p) {
