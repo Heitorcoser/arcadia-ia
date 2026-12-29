@@ -612,7 +612,7 @@ function makeWaterMat(far) {
           f.x=ab*smoothstep(kT-1.0,kT+9.0,t)*(1.0-smoothstep(kF_-6.0,kF_+10.0,t))*smoothstep(0.25,0.9,c.ph);
           f.y=c.A; f.z=smoothstep(1.0,1.35,c.ph)*c.fo;
           // a beirada do lábio é rasgada, com dedos de água de vários tamanhos
-          float rg=(sin(x*1.9+uTime*0.7)+sin(x*4.3-uTime*0.9+1.0)*0.7+sin(x*0.63+2.0)*0.9)*0.35*exp(-pow((t-kT)/5.0,2.0))*ab*(1.0-smoothstep(1.0,1.3,c.ph));
+          float mu=slot>1.5?uW[2].y:slot>0.5?uW[1].y:uW[0].y, xr=x/sqrt(max(mu,1.0)); float rg=(sin(xr*1.9+uTime*0.7)+sin(xr*4.3-uTime*0.9+1.0)*0.7+sin(xr*0.63+2.0)*0.9)*0.35*exp(-pow((t-kT)/5.0,2.0))*ab*(1.0-smoothstep(1.0,1.3,c.ph));
           z-=rg*0.035*c.A; h-=(rg+0.3*abs(rg))*0.05*c.A;
         } else {
           float a0=meio(k0)-4.0*k0.L, b0=meio(k0)+4.2*k0.L, a1=meio(k1)-4.0*k1.L, b1=meio(k1)+4.2*k1.L, a2=meio(k2)-4.0*k2.L, b2=meio(k2)+4.2*k2.L;
@@ -658,8 +658,9 @@ function makeWaterMat(far) {
           vec2 qu=vWorld.xz; float r1=texture2D(uAgua,qu*0.11+uTime*0.02).b, r2=texture2D(uAgua,qu*0.19-uTime*0.03).b;
           float jan=smoothstep(0.55,0.85,-V.y), br=pow(clamp(r1+r2-0.55,0.0,1.0),3.0);
           vec3 cu=mix(uDeep*0.9,uShallow*1.1+vec3(0.05),0.35+0.5*jan)+uSunColor*br*0.35; cu=mix(cu,vec3(0.75,0.82,0.82)*(0.45+0.4*jan),clamp(vE.x,0.0,1.0)*0.7);
-          gl_FragColor=vec4(mix(cu,uDeep*0.7,smoothstep(3.0,26.0,dist)),1.0); return;
+          gl_FragColor=vec4(mix(cu,mix(uDeep,uShallow,0.32)*mix(1.0,1.7,smoothstep(0.0,1.0,-V.y)),smoothstep(2.0,16.0,dist)),1.0); return;
         }
+        if(uUnder>0.5){ gl_FragColor=vec4(mix(uDeep,uShallow,0.32)*(1.0+0.35*clamp(vE.x,0.0,1.0)),1.0); return; }   // do outro lado de outra onda
         vec2 q=vWorld.xz, qa=vec2(vWorld.x,vE.y);                       // qa: preso na água (sobe a parede com ela)
         vec3 N=normalize(vN);
         float longe=smoothstep(30.0,260.0,dist), vento=0.55+0.45*uEnv.y, est=clamp(1.0/vE.z,0.25,1.0);
@@ -1222,12 +1223,14 @@ boardToSand(BOARD_HOME.x, BOARD_HOME.z, 0.6);
 const marker = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
 marker.rotation.x = Math.PI; scene.add(marker);
 
-/* ---------- Vaca: mini ragdoll levado pela água ----------
-   15 partículas nas juntas (integração de Verlet, 120 passos/s) ligadas por bastões rígidos: cada junta é uma
-   bola-e-soquete (como um BallSocketConstraint), gira livre, com limites simples no cotovelo, joelho e pescoço.
-   A água age em cada partícula: empuxo (o peito boia mais por causa do ar no pulmão, os pés afundam), arrasto
-   contra a velocidade da água, a espuma empurrando para a praia, a superfície subindo e levando junto, e o
-   redemoinho da água branca girando o corpo ("máquina de lavar"). A prancha boia presa no pé pela cordinha. */
+/* ---------- Caldo: o corpo solto dentro da onda ----------
+   15 partículas nas juntas (Verlet, 120 passos/s) ligadas por bastões, com joelho e cotovelo que só dobram para o lado
+   certo e músculos: no caldo o corpo se encolhe e protege a cabeça, depois nada para cima.
+   Quem manda no movimento é a ÁGUA. fluxo() diz a velocidade da água em cada ponto da onda: ela sobe a parede e suga,
+   o lábio cai e bate, o rolo gira para a frente em cima e para trás embaixo (a "máquina de lavar"), a espuma empurra
+   para a praia e o fundo puxa de volta. Cada parte do corpo é arrastada pela água do lugar onde ela está; por isso o
+   corpo gira, dobra e afunda sozinho, diferente a cada vaca. Água cheia de ar sustenta menos: é ela que segura embaixo.
+   A prancha é um corpo rígido (4 partículas) que boia, capota e puxa o pé pela cordinha. */
 const RD_N = ['pel', 'che', 'hea', 'shL', 'shR', 'elL', 'elR', 'haL', 'haR', 'hpL', 'hpR', 'knL', 'knR', 'ftL', 'ftR'];
 const RI = {}; RD_N.forEach((n, i) => { RI[n] = i; });
 const RD_REST = { pel: [0, 0.95, 0], che: [0, 1.5, 0], hea: [0, 1.74, 0], shL: [0.235, 1.5, 0], shR: [-0.235, 1.5, 0], elL: [0.235, 1.2, 0], elR: [-0.235, 1.2, 0],
@@ -1241,14 +1244,45 @@ const RD_MIN = [['shL', 'haL', 0.32], ['shR', 'haR', 0.32], ['hpL', 'ftL', 0.5],
   ['haL', 'hpL', 0.12], ['haR', 'hpR', 0.12], ['ftL', 'ftR', 0.12], ['knL', 'knR', 0.12]].map(([a, b, d]) => [RI[a], RI[b], d]);
 const RD_BUOY = [1.12, 1.5, 1.25, 1.15, 1.15, 1.0, 1.0, 0.95, 0.95, 1.08, 1.08, 0.98, 0.98, 0.9, 0.9];
 const RD_H = 1 / 120;
-const RD = { on: false, t: 0, acc: 0, p: [], o: [], wh: new Float32Array(15), wf: new Float32Array(15), wv: new Float32Array(15), hp: new Float32Array(15),
+const RD_AREA = [1, 1.1, 0.8, 1, 1, 1.1, 1.1, 1.4, 1.4, 1, 1, 1.1, 1.1, 1.5, 1.5];
+const RD = { on: false, fv: [], ar: new Float32Array(19), enc: 0, nada: 0, B: [], BO: [], bL: 0, bw: new Float32Array(4), bq: new THREE.Quaternion(), fundo: 0, t: 0, acc: 0, p: [], o: [], wh: new Float32Array(15), wf: new Float32Array(15), wv: new Float32Array(15), hp: new Float32Array(15),
   b: new V3(), bo: new V3(), byaw: 0, spin: new V3(), swim: 0, cm: new V3(),
   carry: null, cT: new V3(), cV: new V3(), cHas: false, holdT: 2 };
 for (let i = 0; i < 15; i++) { RD.p.push(new V3()); RD.o.push(new V3()); }
+for (let i = 0; i < 19; i++) RD.fv.push(new V3()); for (let i = 0; i < 4; i++) { RD.B.push(new V3()); RD.BO.push(new V3()); }
 const _ra = new V3(), _rb = new V3(), _rc = new V3(), _rd = new V3(), _re = new V3(), _rm = new THREE.Matrix4();
 const _rq1 = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rq3 = new THREE.Quaternion(), _rq4 = new THREE.Quaternion();
 const V_DOWN = new V3(0, -1, 0), V_UP = new V3(0, 1, 0);
 const JL = () => [J.hips, J.spine, J.head, J.shL, J.elL, J.shR, J.elR, J.hipL, J.knL, J.hipR, J.knR];
+/* Velocidade da água num ponto (mundo parado). Devolve em out; fluxo.ar = quanto ar tem na água ali (0 a 1). */
+const _fw = { h: 0, foam: 0 };
+function fluxo(x, y, z, out) {
+  out.set(0, 0, 0); fluxo.ar = 0; const wo = waveAt(x, z, _fw), h = wo.h, fo = clamp(wo.foam, 0, 1.3); fluxo.h = h; fluxo.fo = fo;
+  for (let i = 0; i < 3; i++) {
+    const c = colW(i, x), w = W[i]; if (c.A < 0.3) continue; const A = c.A, u = (c.zc - z) / c.L; if (u < -1.4 || u > 2.4) continue;
+    const vg = Math.sqrt(9.8 * A), base = LEVEL * (1 - smooth(40, 120, z)), yr = y - base, env = smooth(-1.4, -0.5, u) * smooth(2.4, 1.5, u);
+    if (c.hc > 0.4 && c.ph > 0.03 && c.ph < 1.12 && u > -0.3) {                         // dentro do lábio: cai com ele
+      const te = tabU(oCe, c.ph, u) / 150, en = tabU(oEn, c.ph, u) / 200 - 0.1;
+      if (te < 1.3 && yr > te * A - 0.25 && yr < en * A + 0.3) {
+        const p0 = lin(OP.ponta, c.ph), p1 = lin(OP.ponta, Math.min(c.ph + 0.06, 1.1)), q = 1 / (0.06 * w.land); out.set(0, (p1[1] - p0[1]) * A * q, -C - (p1[0] - p0[0]) * c.L * q).clampLength(0, 26); fluxo.ar = 0.35; fluxo.h = Math.max(h, base + en * A); return out;
+      }
+    }
+    const prof = Math.max(0, h - y), dec = Math.exp(-prof / (0.5 * A + 0.3)) * env;
+    if (c.ph < 1.5 && dec > 0.02) {                                                       // parede: a água sobe e te leva junto
+      const gz = clamp((waveAt(x, z + 0.3, _lw).h - waveAt(x, z - 0.3, _lw).h) / 0.6, -3, 3), sq = 1 / Math.sqrt(1 + gz * gz), v = lerp(C * Math.max(1, Math.sqrt(A / 4.5)), Math.max(0.48 * vg, 2.2), clamp(yr / A, 0, 1)), k = dec * smooth(0.12, 0.5, Math.abs(gz)) * (1 - smooth(1.1, 1.5, c.ph));
+      out.y += v * gz * sq * k; out.z += (v * sq - C) * k;
+    }
+    if (c.ph > 0.92) {                                                                    // rolo depois que o lábio bate
+      const k = smooth(0.92, 1.12, c.ph) * Math.exp(-Math.max(0, c.ph - 1.7) / 1.5) * (0.35 + 0.65 * c.hc) * c.fo, u0 = lerp(0.72, 0.95, smooth(1, 2, c.ph)), R = 0.46 * A + 0.15, dz = z - (c.zc - c.L * u0), dy = yr - 0.26 * A, r = Math.hypot(dz, dy) / R, f = (r < 1 ? 1 : Math.exp(-(r - 1) * 2.6)) * k, om = 1.35 * vg / R;
+      out.y += om * dz * f; out.z += -om * dy * f - C * 0.78 * f; fluxo.ar = Math.max(fluxo.ar, clamp(f * 1.2, 0, 1));
+      const tb = 0.30 * vg * f, s1 = T * 5.1 / Math.sqrt(A), q = 2.3 / (0.4 * A + 0.5);       // redemoinhos menores
+      out.x += tb * 1.6 * Math.sin(q * z + s1 + 3 * Math.sin(q * y * 0.7 - s1 * 0.6)); out.y += tb * Math.sin(q * x * 1.3 - s1 * 1.4 + 2 * Math.sin(q * z)); out.z += tb * Math.sin(q * y * 1.7 + s1 * 0.8 + 2 * Math.sin(q * x));
+      if (yr < 0.1 * A) out.z += 1.4 * k * env;                                           // no fundo a água volta para o mar
+    }
+    if (fo > 0.3) { const k = clamp((fo - 0.3) * 1.3, 0, 1) * dec; out.z += (-C * 0.7 - out.z) * k * 0.55; fluxo.ar = Math.max(fluxo.ar, k * 0.75); }
+  }
+  return out;
+}
 // orientação com eixo Y = yAx e X = xAx (ortogonalizado)
 function basisQ(xAx, yAx, out) {
   _rb.copy(yAx).normalize(); _ra.copy(xAx).addScaledVector(_rb, -xAx.dot(_rb));
@@ -1282,65 +1316,87 @@ function rdStart(vx, vy, vz, opt = {}) {
     const wo = waveAt(P[i].x, P[i].z, _lw); RD.hp[i] = wo.h; RD.wh[i] = wo.h; RD.wf[i] = wo.foam; RD.wv[i] = 0;
   }
   rig.updateMatrixWorld(true);
-  RD.b.copy(rig.getWorldPosition(new V3())); RD.bo.set(RD.b.x - vx * RD_H * 0.8, RD.b.y - 2 * RD_H, RD.b.z - vz * RD_H * 0.8);
+  RD.b.copy(rig.getWorldPosition(new V3())); RD.bL = (FORMAS[board.userData.tipo] || FORMAS.short).L * 0.42 * board.scale.x;
+  for (let i = 0; i < 4; i++) { const r = RD_BR(i); RD.B[i].copy(rig.localToWorld(new V3(r[0], r[1], r[2]))); const sp = 2 + (i === 0 ? 1.6 : 0) + rs(1); RD.BO[i].set(RD.B[i].x - (vx * 0.8 + rs(1)) * RD_H, RD.B[i].y - sp * RD_H, RD.B[i].z - (vz * 0.85 + rs(1)) * RD_H); }
+  RD.enc = 0; RD.nada = 0; RD.fundo = 0; RD.sub = 0; RD.dir = rs(1) > 0 ? 1 : -1;
   RD.byaw = S.heading; RD.spin.set(-3.5 - Math.random() * 2.5, rs(1.2), rs(1.2));
   RD.t = 0; RD.acc = 0; RD.swim = 0; RD.on = true;
   RD.carry = opt.carry || null; RD.cHas = false; RD.holdT = opt.holdT || 2;
   scene.add(hero);
   rdPose();
 }
+const RD_BR = i => i === 0 ? [0, 0.05, RD.bL] : i === 1 ? [0, 0.05, -RD.bL] : i === 2 ? [0.2, 0.03, 0] : [-0.2, 0.03, 0];
+const RD_BL = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]], CORDA = 2.15;
+function rdLiga(pa, pb, L, k, so) {   // puxa dois pontos para a distância L. so: 1 = só se passou, -1 = só se está perto demais
+  _ra.subVectors(pb, pa); const d = _ra.length() || 1e-6; if ((so > 0 && d <= L) || (so < 0 && d >= L)) return; const q = (d - L) / d * 0.5 * k; pa.addScaledVector(_ra, q); pb.addScaledVector(_ra, -q);
+}
 function rdStep(h) {
-  const P = RD.p, O = RD.o, cm = RD.cm.set(0, 0, 0);
-  const release = 1 + 0.3 * smooth(1.2, 2.6, RD.t);         // passado o caldo, o corpo relaxa e boia
+  const P = RD.p, O = RD.o, cm = RD.cm.set(0, 0, 0), g = 9.8;
   for (let i = 0; i < 15; i++) cm.add(P[i]); cm.multiplyScalar(1 / 15);
+  const presa = RD.t < RD.holdT * 0.8;
+  // direções do corpo: frente e cima
+  _re.subVectors(P[RI.shL], P[RI.shR]).normalize(); const up = _rfw.subVectors(P[RI.che], P[RI.pel]).normalize(), fr = _rfr.crossVectors(_re, up).normalize();
   for (let i = 0; i < 15; i++) {
-    const p = P[i], o = O[i];
-    const vx = (p.x - o.x) / h, vy = (p.y - o.y) / h, vz = (p.z - o.z) / h;
-    const wh = RD.wh[i], fo = clamp(RD.wf[i], 0, 1.4);
-    const sub = clamp((wh - p.y + 0.1) / 0.3, 0, 1);       // 0 = no ar, 1 = submerso
-    let ax = 0, ay = -9.8, az = 0;
-    // no caldo a água branca (cheia de ar, girando) te segura embaixo: quase não há empuxo até o tempo do caldo passar
-    const buoyK = RD.carry ? 0 : RD.t < RD.holdT * 0.8 ? 0.3 : 1;
-    ay += 9.8 * RD_BUOY[i] * sub * (release + RD.swim) * buoyK;     // empuxo (+ nadando para cima)
-    const kd = 0.12 + 3.2 * sub * (1 + 0.6 * fo);            // arrasto da água
-    ax += -vx * kd; ay += (RD.wv[i] - vy) * kd * 0.5; az += (-C * 0.4 * fo - vz) * kd;   // a espuma empurra para a praia (bem mais devagar que a onda, que passa por cima)
-    if (sub > 0 && fo > 0.2) {                               // redemoinho da água branca (mais forte durante o caldo)
-      _ra.subVectors(p, cm); _rb.crossVectors(RD.spin, _ra); const k = fo * sub * 3.5 * (RD.t < RD.holdT ? 1.6 : 1);
-      ax += _rb.x * k; ay += _rb.y * k; az += _rb.z * k;
-    }
-    if (RD.carry && RD.cHas) {
-      // levado pelo lábio: o corpo segue a ponta do lábio (mola amortecida) e rola por cima da crista
-      ax += (RD.cT.x - cm.x) * 45 + (RD.cV.x - vx) * 9;
-      ay += (RD.cT.y - cm.y) * 45 + (RD.cV.y - vy) * 9 + 9.8;
-      az += (RD.cT.z - cm.z) * 45 + (RD.cV.z - vz) * 9;
+    const p = P[i], o = O[i], f = RD.fv[i], ar = RD.ar[i];
+    const vx = (p.x - o.x) / h, vy = (p.y - o.y) / h, vz = (p.z - o.z) / h, sub = clamp((RD.wh[i] - p.y + 0.1) / 0.3, 0, 1);
+    let ax = 0, ay = -g, az = 0;
+    // empuxo: água com ar sustenta menos; enquanto o caldo segura, quase nada
+    ay += g * RD_BUOY[i] * sub * (RD.carry ? 0 : (presa ? 0.62 : 1.12 + RD.swim * 0.35) * (1 - 0.5 * ar));
+    // arrasto: cresce com o quadrado da velocidade contra a água dali. Encolhido, pega menos água
+    const rx = f.x - vx, ry = f.y - vy, rz = f.z - vz, rel = Math.sqrt(rx * rx + ry * ry + rz * rz), kd = sub > 0 ? Math.min(sub * RD_AREA[i] * (1.1 + 0.62 * rel) * (1 - 0.35 * RD.enc), 26) : 0.12;
+    if (sub > 0) { ax += rx * kd; ay += ry * kd; az += rz * kd; } else { ax -= vx * kd; ay -= vy * kd; az -= vz * kd; }
+    if (RD.carry && RD.cHas) {   // levado pelo lábio: o corpo segue a ponta dele e rola por cima da crista
+      ax += (RD.cT.x - cm.x) * 30 + (RD.cV.x - vx) * 7; ay += (RD.cT.y - cm.y) * 30 + (RD.cV.y - vy) * 7 + g; az += (RD.cT.z - cm.z) * 30 + (RD.cV.z - vz) * 7;
       _ra.subVectors(p, cm); _rb.crossVectors(RD.spin, _ra); ax += _rb.x * 6; ay += _rb.y * 6; az += _rb.z * 6;
     }
-    const nx = p.x + (p.x - o.x) * 0.998 + ax * h * h, ny = p.y + (p.y - o.y) * 0.998 + ay * h * h, nz = p.z + (p.z - o.z) * 0.998 + az * h * h;
+    // nadar: braçadas para cima e pernada
+    if (RD.nada > 0.05) {
+      const k = RD.nada, bs = i === RI.haL ? 1 : i === RI.haR ? -1 : 0, ps = i === RI.ftL ? 1 : i === RI.ftR ? -1 : 0;
+      if (bs) { const q = Math.sin(RD.t * 6.5) * bs; ax += (up.x * q * 26 + fr.x * 9 * Math.cos(RD.t * 6.5) * bs) * k; ay += (up.y * q * 26 + fr.y * 9 * Math.cos(RD.t * 6.5) * bs) * k; az += (up.z * q * 26 + fr.z * 9 * Math.cos(RD.t * 6.5) * bs) * k; }
+      if (ps) { const q = Math.sin(RD.t * 12) * ps * 22 * k; ax += fr.x * q; ay += fr.y * q; az += fr.z * q; }
+      if (i === RI.hea || i === RI.che) ay += 5 * k; if (i === RI.pel) ay -= 1.5 * k;           // cabeça para cima
+    }
+    const nx = p.x + (p.x - o.x) * 0.999 + ax * h * h, ny = p.y + (p.y - o.y) * 0.999 + ay * h * h, nz = p.z + (p.z - o.z) * 0.999 + az * h * h;
     o.copy(p); p.set(nx, ny, nz);
-    const ter = terrainH(p.x, p.z) + 0.06;
-    if (p.y < ter) { p.y = ter; o.x += (p.x - o.x) * 0.35; o.z += (p.z - o.z) * 0.35; }   // atrito na areia
+    const ter = terrainH(p.x, p.z) + (i < 3 ? 0.13 : 0.06);
+    if (p.y < ter) {   // bateu na areia: quica um pouco, raspa e levanta poeira
+      const bate = (o.y - p.y) / h; if (bate > 1.6) RD.fundo = Math.max(RD.fundo, bate); p.y = ter; o.y = ter + (bate > 0 ? -bate * h * 0.22 : 0); o.x += (p.x - o.x) * 0.3; o.z += (p.z - o.z) * 0.3;
+    }
   }
+  const enc = RD.enc * 0.10;
   for (let it = 0; it < 8; it++) {
-    for (const [a, b, L] of RD_LINKS) {
-      const pa = P[a], pb = P[b]; _ra.subVectors(pb, pa); const d = _ra.length() || 1e-6; const k = (d - L) / d * 0.5;
-      pa.addScaledVector(_ra, k); pb.addScaledVector(_ra, -k);
+    for (const [a, b, L] of RD_LINKS) rdLiga(P[a], P[b], L, 1, 0);
+    for (const [a, b, L] of RD_MIN) rdLiga(P[a], P[b], L, 1, -1);
+    if (enc > 0.005) {   // encolher: mãos na cabeça, joelhos no peito, calcanhar na bunda
+      rdLiga(P[RI.haL], P[RI.hea], 0.2, enc, 1); rdLiga(P[RI.haR], P[RI.hea], 0.2, enc, 1); rdLiga(P[RI.knL], P[RI.che], 0.42, enc, 1); rdLiga(P[RI.knR], P[RI.che], 0.42, enc, 1); rdLiga(P[RI.ftL], P[RI.pel], 0.42, enc * 0.7, 1); rdLiga(P[RI.ftR], P[RI.pel], 0.42, enc * 0.7, 1);
     }
-    for (const [a, b, L] of RD_MIN) {
-      const pa = P[a], pb = P[b]; _ra.subVectors(pb, pa); const d = _ra.length() || 1e-6; if (d >= L) continue; const k = (d - L) / d * 0.5;
-      pa.addScaledVector(_ra, k); pb.addScaledVector(_ra, -k);
+    // joelho dobra para trás, cotovelo para a frente, coxa não passa muito para trás do corpo
+    for (let q = 0; q < 2; q++) {
+      const hp = P[q ? RI.hpR : RI.hpL], kn = P[q ? RI.knR : RI.knL], ft = P[q ? RI.ftR : RI.ftL], sh = P[q ? RI.shR : RI.shL], el = P[q ? RI.elR : RI.elL], ha = P[q ? RI.haR : RI.haL];
+      let sx = (kn.x - (hp.x + ft.x) / 2) * fr.x + (kn.y - (hp.y + ft.y) / 2) * fr.y + (kn.z - (hp.z + ft.z) / 2) * fr.z; const ey = (kn.x - hp.x) * up.x + (kn.y - hp.y) * up.y + (kn.z - hp.z) * up.z;
+      if (sx < 0.015 && ey < 0.1) { const k = (0.015 - sx) * 0.45; kn.addScaledVector(fr, k); hp.addScaledVector(fr, -k * 0.5); ft.addScaledVector(fr, -k * 0.5); }
+      sx = (kn.x - hp.x) * fr.x + (kn.y - hp.y) * fr.y + (kn.z - hp.z) * fr.z; if (sx < -0.2) { const k = (-0.2 - sx) * 0.4; kn.addScaledVector(fr, k); hp.addScaledVector(fr, -k); }
+      sx = (el.x - (sh.x + ha.x) / 2) * fr.x + (el.y - (sh.y + ha.y) / 2) * fr.y + (el.z - (sh.z + ha.z) / 2) * fr.z; if (sx > 0.06 && (el.y - sh.y) * up.y < 0.05) { const k = (sx - 0.06) * 0.35; el.addScaledVector(fr, -k); ha.addScaledVector(fr, k * 0.5); sh.addScaledVector(fr, k * 0.5); }
     }
   }
-  // prancha: boia na superfície, a espuma empurra e a cordinha (2,6 m) segura no pé direito
-  const b = RD.b, bo = RD.bo, bw = waveAt(b.x, b.z, _lw), bfo = clamp(bw.foam, 0, 1.4);
-  const bvx = (b.x - bo.x) / h, bvy = (b.y - bo.y) / h, bvz = (b.z - bo.z) / h;
-  const bsub = clamp((bw.h + 0.03 - b.y) / 0.12, 0, 1);
-  const bkd = 0.2 + 3 * bsub;
-  const bay = -9.8 + 9.8 * 3 * bsub + (0 - bvy) * bkd, bax = -bvx * bkd, baz = (-C * 0.55 * bfo - bvz) * bkd;
-  bo.copy(b); b.set(b.x + bvx * h + bax * h * h, b.y + bvy * h + bay * h * h, b.z + bvz * h + baz * h * h);
-  const bt = terrainH(b.x, b.z) + 0.05; if (b.y < bt) b.y = bt;
-  const ft = P[RI.ftR]; _ra.subVectors(b, ft); const ld = _ra.length();
-  if (ld > 2.6) { const k = (ld - 2.6) / ld; b.addScaledVector(_ra, -k * 0.85); ft.addScaledVector(_ra, k * 0.15); }
+  // prancha: 4 pontos rígidos, muito leve; plana arrasta pouco de comprido e muito de chapa
+  const B = RD.B, BO = RD.BO; _rm.makeBasis(_ra.set(1, 0, 0), _rb.set(0, 1, 0), _rc.set(0, 0, 1));
+  const bx = _rbx.subVectors(B[2], B[3]).normalize(), bz = _rbz.subVectors(B[0], B[1]).normalize(), by = _rby.crossVectors(bz, bx);
+  for (let i = 0; i < 4; i++) {
+    const p = B[i], o = BO[i], f = RD.fv[15 + i], ar = RD.ar[15 + i], vx = (p.x - o.x) / h, vy = (p.y - o.y) / h, vz = (p.z - o.z) / h, sub = clamp((RD.bw[i] + 0.03 - p.y) / 0.14, 0, 1);
+    const rx = f.x - vx, ry = f.y - vy, rz = f.z - vz, ch = rx * by.x + ry * by.y + rz * by.z, kc = sub * Math.min(2 + 1.1 * Math.abs(ch), 24), ks = sub * 0.9 + 0.08;
+    let ax = rx * ks + by.x * ch * kc, ay = ry * ks + by.y * ch * kc - g + g * 2.9 * sub * (1 - 0.4 * ar), az = rz * ks + by.z * ch * kc;
+    if (by.y < 0.4 && ar < 0.25 && sub > 0.05 && i > 1) ay += (i === 2 ? 1 : -1) * RD.dir * 14 * (0.4 - by.y);      // de cabeça para baixo na água calma: desvira
+    const nx = p.x + (p.x - o.x) * 0.999 + ax * h * h, ny = p.y + (p.y - o.y) * 0.999 + ay * h * h, nz = p.z + (p.z - o.z) * 0.999 + az * h * h; o.copy(p); p.set(nx, ny, nz);
+    const ter = terrainH(p.x, p.z) + 0.05; if (p.y < ter) { p.y = ter; o.x += (p.x - o.x) * 0.2; o.z += (p.z - o.z) * 0.2; }
+  }
+  for (let it = 0; it < 6; it++) {
+    for (const [a, b] of RD_BL) { const u = RD_BR(a), v = RD_BR(b); rdLiga(B[a], B[b], Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]), 1, 0); }
+    // cordinha: elástica, puxa o pé e a rabeta
+    _ra.subVectors(B[1], P[RI.ftR]); const d = _ra.length(); if (d > CORDA) { const k = (d - CORDA) / d * (d > CORDA + 0.5 ? 0.8 : 0.22); B[1].addScaledVector(_ra, -k * 0.8); P[RI.ftR].addScaledVector(_ra, k * 0.2); }
+  }
 }
+const _rfw = new V3(), _rfr = new V3(), _rbx = new V3(), _rby = new V3(), _rbz = new V3(), _rwp = new V3();
 /* Caldo ("over the falls"): o lábio te suga parede acima e te leva junto. O corpo segue a ponta de verdade do lábio
    daquela coluna (a mesma malha que aparece na tela) até ele bater na base; aí vem a pancada para baixo e para a
    frente, e a água branca te segura e gira por um tempo que cresce com o tamanho da onda. */
@@ -1363,7 +1419,7 @@ function updateCarry(dt) {
     RD.carry = null;
     const v = RD.cV, sx = clamp(v.x, -6, 6), sy = Math.min(-5, v.y * 0.8 - 3), sz = clamp(v.z, -10, 0) - 2;
     for (let q = 0; q < 15; q++) RD.o[q].set(RD.p[q].x - sx * RD_H, RD.p[q].y - sy * RD_H, RD.p[q].z - sz * RD_H);
-    RD.spin.set(-7 - Math.random() * 3, rs(2), rs(2));
+    RD.spin.set(-7 - Math.random() * 3, rs(2), rs(2)); RD.t = Math.min(RD.t, 0.3);
     const pel = RD.p[RI.pel];
     emit(pel.x, pel.y, pel.z, 0, 4, -2, 60, 2.2, 1.4); emitMist(pel.x, pel.y + 0.5, pel.z, 0, 1.5, -1, 4, 1.4, 3.5);
     splashSound(1); shakeT = Math.max(shakeT, 1.2); dropsT = Math.max(dropsT, 1.6);
@@ -1372,21 +1428,26 @@ function updateCarry(dt) {
 function rdUpdate(dt) {
   RD.t += dt;
   if (RD.carry) updateCarry(dt);
-  for (let i = 0; i < 15; i++) {
-    const p = RD.p[i], wo = waveAt(p.x, p.z, _lw);
-    RD.wv[i] = clamp((wo.h - RD.hp[i]) / Math.max(dt, 1e-3), -8, 8); RD.hp[i] = wo.h; RD.wh[i] = wo.h; RD.wf[i] = wo.foam;
+  let ar = 0;
+  for (let i = 0; i < 19; i++) {
+    const p = i < 15 ? RD.p[i] : RD.B[i - 15]; fluxo(p.x, p.y, p.z, RD.fv[i]); RD.ar[i] = fluxo.ar; if (i < 15) { RD.wh[i] = fluxo.h; RD.wf[i] = fluxo.fo; ar += fluxo.ar / 15; } else RD.bw[i - 15] = fluxo.h;
   }
-  // o redemoinho perde força fora da espuma
-  if (RD.wf[1] < 0.3) RD.spin.multiplyScalar(Math.exp(-1.5 * dt));
+  RD.arM = ar; if (RD.wf[1] < 0.3) RD.spin.multiplyScalar(Math.exp(-1.5 * dt));
+  // músculos: encolhe na hora da pancada (ou segurando Ctrl), nada quando a água solta
+  const quer = RD.carry || RD.t < 0.25 ? 0.15 : crouchKey() ? 1 : RD.t < RD.holdT * 0.75 ? 0.35 + 0.5 * ar : 0; RD.enc = lerp(RD.enc, quer, 1 - Math.exp(-5 * dt));
+  RD.nada = lerp(RD.nada, !RD.carry && RD.t > RD.holdT * 0.75 && RD.p[RI.hea].y < RD.wh[RI.hea] + 0.1 ? 0.45 + RD.swim * 0.8 : 0, 1 - Math.exp(-4 * dt));
   RD.acc = Math.min(RD.acc + dt, 0.1);
   while (RD.acc >= RD_H) { rdStep(RD_H); RD.acc -= RD_H; }
+  if (RD.fundo > 1.6) {   // pancada no fundo
+    const pel = RD.p[RI.pel], k = clamp(RD.fundo / 6, 0.2, 1); shakeT = Math.max(shakeT, 0.8 * k); splashSound(0.3 * k); poeira(pel.x, terrainH(pel.x, pel.z), pel.z, 5 + 8 * k); RD.fundo = 0;
+  }
   rdPose();
   // prancha
-  const bvx = (RD.b.x - RD.bo.x) / RD_H, bvz = (RD.b.z - RD.bo.z) / RD_H, bsp = Math.hypot(bvx, bvz);
-  if (bsp > 0.6) RD.byaw += angDiff(Math.atan2(bvx, bvz), RD.byaw) * (1 - Math.exp(-1.2 * dt));
-  rig.position.copy(RD.b);
-  orientRig(RD.b.x, RD.b.z, RD.byaw, 0, 1 - Math.exp(-6 * dt));
+  const B = RD.B; RD.b.set((B[2].x + B[3].x) / 2, (B[2].y + B[3].y) / 2, (B[2].z + B[3].z) / 2);
+  const bx = _rbx.subVectors(B[2], B[3]), bz = _rbz.subVectors(B[0], B[1]).normalize(); bx.addScaledVector(bz, -bx.dot(bz)).normalize(); _rby.crossVectors(bz, bx); _rm.makeBasis(bx, _rby, bz); RD.bq.setFromRotationMatrix(_rm);
+  rig.quaternion.copy(RD.bq); rig.position.copy(RD.b).addScaledVector(_rby, -0.03); RD.byaw = Math.atan2(bz.x, bz.z);
 }
+function poeira(x, y, z, n) { for (let k = 0; k < n; k++) spawn(4, x + rs(0.5), y + 0.1, z + rs(0.5), rs(1.2), 0.3 + Math.random() * 0.6, rs(1.2), 0.5 + Math.random() * 0.6, 1.6 + Math.random(), 0.5); }
 // passa as partículas para os ossos do boneco
 function rdPose() {
   const P = RD.p, hipsQ = _rq1, spQ = _rq2, tmpW = _rq3;
@@ -1397,11 +1458,17 @@ function rdPose() {
   basisQ(_re.subVectors(P[RI.shL], P[RI.shR]), _rd.subVectors(P[RI.che], P[RI.pel]), spQ);
   J.spine.quaternion.copy(hipsQ).invert().multiply(spQ);
   aimBone(J.head, spQ, P[RI.che], P[RI.hea], V_UP, tmpW);
-  const q = new THREE.Quaternion();
-  aimBone(J.shL, spQ, P[RI.shL], P[RI.elL], V_DOWN, q); aimBone(J.elL, q, P[RI.elL], P[RI.haL], V_DOWN, tmpW);
-  aimBone(J.shR, spQ, P[RI.shR], P[RI.elR], V_DOWN, q); aimBone(J.elR, q, P[RI.elR], P[RI.haR], V_DOWN, tmpW);
-  aimBone(J.hipL, hipsQ, P[RI.hpL], P[RI.knL], V_DOWN, q); aimBone(J.knL, q, P[RI.knL], P[RI.ftL], V_DOWN, tmpW);
-  aimBone(J.hipR, hipsQ, P[RI.hpR], P[RI.knR], V_DOWN, q); aimBone(J.knR, q, P[RI.knR], P[RI.ftR], V_DOWN, tmpW);
+  // braços e pernas dobram no plano deles, para joelho e cotovelo apontarem para o lado certo
+  const lx = _rwp.subVectors(P[RI.shL], P[RI.shR]).normalize().clone(), hx = _rwp.subVectors(P[RI.hpL], P[RI.hpR]).normalize().clone(), q = _rqp;
+  membro(J.shL, J.elL, spQ, P[RI.shL], P[RI.elL], P[RI.haL], lx, -1, q); membro(J.shR, J.elR, spQ, P[RI.shR], P[RI.elR], P[RI.haR], lx, -1, q);
+  membro(J.hipL, J.knL, hipsQ, P[RI.hpL], P[RI.knL], P[RI.ftL], hx, 1, q); membro(J.hipR, J.knR, hipsQ, P[RI.hpR], P[RI.knR], P[RI.ftR], hx, 1, q);
+  hero.userData.ch.pe = 0.15;
+}
+const _rqp = new THREE.Quaternion(), _rm1 = new V3(), _rm2 = new V3(), _rm3 = new V3();
+function membro(b1, b2, paiQ, a, m, f, eixo, lado, q) {
+  _rm1.subVectors(m, a).normalize(); _rm2.subVectors(f, m).normalize(); _rm3.crossVectors(_rm1, _rm2).multiplyScalar(lado * 3).add(eixo); if (_rm3.lengthSq() < 1e-4) _rm3.copy(eixo);
+  const h = _rm3.clone(); basisQ(h, _rm1.negate(), q); b1.quaternion.copy(paiQ).invert().multiply(q);
+  const w1 = q.clone(); basisQ(h, _rm2.negate(), q); b2.quaternion.copy(w1).invert().multiply(q);
 }
 // fim da vaca: sobe na prancha (ou fica de pé no raso) e o corpo passa suave do ragdoll para a pose normal
 function rdEnd() {
@@ -1443,7 +1510,8 @@ const spVivo = new Uint16Array(SPN), spOP = new THREE.InstancedBufferAttribute(n
 for (const a of [spOP, spOA, spOB]) a.setUsage(THREE.DynamicDrawUsage);
 spGeo.setAttribute('iP', spOP); spGeo.setAttribute('iA', spOA); spGeo.setAttribute('iB', spOB); spGeo.instanceCount = 0;
 let spIdx = 0, spFrame = 0;
-const sprayU = { uScale: { value: 600 }, uResp: { value: (() => { const t = new THREE.TextureLoader().load('tex/respingo.webp'); t.generateMipmaps = true; return t; })() } };
+const uCorAgua = { value: new THREE.Color(0x0f5a68) }, uDentro = { value: 0 };
+const sprayU = { uDentro, uCorAgua, uScale: { value: 600 }, uResp: { value: (() => { const t = new THREE.TextureLoader().load('tex/respingo.webp'); t.generateMipmaps = true; return t; })() } };
 const sprayMat = new THREE.ShaderMaterial({
   uniforms: Object.assign(sprayU, { uSunColor: skyU.uSunColor, uSunDir: skyU.uSunDir, uFogColor: waterU.uFogColor, uZenith: skyU.uZenith, uHorizon: skyU.uHorizon }),
   transparent: true, depthWrite: false, fog: false,
@@ -1452,14 +1520,16 @@ const sprayMat = new THREE.ShaderMaterial({
       vec2 p=position.xy; vec2 r=vec2(p.x*c-p.y*s,p.x*s+p.y*c)*iA.x;
       if(iA.z<5.5 && sp>0.5){ vec2 u=dir/sp; float k=min(sp*0.035,0.6); r+=u*dot(r,u)*k; }
       mv.xy+=r; vD=-mv.z; float cel=floor(iA.z+0.5); vec2 q=vec2(mod(cel,4.0),3.0-floor(cel/4.0)); vU=(q+0.5+p*0.492)/4.0;
-      vI=vec3(iA.y*smoothstep(0.25,1.1,vD),iA.z,dot(normalize(iP-cameraPosition),vec3(0.0))); vW=iP; gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform sampler2D uResp; uniform vec3 uSunColor; uniform vec3 uSunDir; uniform vec3 uFogColor; uniform vec3 uZenith; uniform vec3 uHorizon;
+      vI=vec3(abs(iA.y)*smoothstep(0.25,1.1,vD),iA.z,iA.y<0.0?1.0:0.0); vW=iP; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uDentro; uniform vec3 uCorAgua; uniform sampler2D uResp; uniform vec3 uSunColor; uniform vec3 uSunDir; uniform vec3 uFogColor; uniform vec3 uZenith; uniform vec3 uHorizon;
     varying vec2 vU; varying vec3 vI; varying vec3 vW; varying float vD;
     void main(){
       vec4 t=texture2D(uResp,vU); float a=t.r*vI.x; if(a<0.012) discard;
       vec3 V=normalize(cameraPosition-vW); float back=pow(max(dot(-V,uSunDir),0.0),5.0), nev=step(9.5,vI.y);
       vec3 col=(uZenith*0.62+uHorizon*0.50+vec3(0.18,0.19,0.21))*(0.70+0.42*t.g)+uSunColor*(0.05+0.12*t.g+back*mix(0.24,0.16,nev));
       col=mix(min(col,vec3(1.1)),uFogColor,smoothstep(160.0,900.0,vD));
+      if(vI.z>0.5) col=vec3(0.62,0.52,0.38)*(0.55+0.4*t.g);                                    // poeira de areia
+      if(uDentro>0.5) col=mix(col*vec3(0.62,0.86,0.88),uCorAgua,smoothstep(1.0,13.0,vD));
       gl_FragColor=vec4(col,a);
     }`
 });
@@ -1470,7 +1540,7 @@ function spawn(kind, x, y, z, vx, vy, vz, size, life, alpha) {
   const i = spIdx = (spIdx + 1) % SPN, j = i * 3, r = Math.random;
   spPos[j] = x; spPos[j + 1] = y; spPos[j + 2] = z; spVel[j] = vx; spVel[j + 1] = vy; spVel[j + 2] = vz;
   spKind[i] = kind; spS0[i] = size; spLife[i] = life; spMax[i] = life; spA0[i] = alpha;
-  spA[i * 4] = size; spA[i * 4 + 1] = 0; spA[i * 4 + 2] = kind === 0 ? (r() < 0.85 ? (r() * 6) | 0 : 15) : kind === 1 ? 10 + ((r() * 4) | 0) : 6 + ((r() * 4) | 0);
+  spA[i * 4] = size; spA[i * 4 + 1] = 0; spA[i * 4 + 2] = kind === 0 ? (r() < (size < 0.5 ? 0.6 : 0.9) ? (r() * 6) | 0 : 15) : kind === 1 || kind === 4 ? 10 + ((r() * 4) | 0) : kind === 5 ? 14 : 6 + ((r() * 4) | 0);
   spA[i * 4 + 3] = kind === 0 ? rs(0.6) : r() * TAU; spRv[i] = kind === 1 ? rs(0.25) : rs(1.4);
 }
 const cnt = n => { const f = n * sprayMul(); return Math.floor(f) + (Math.random() < f % 1 ? 1 : 0); };
@@ -1502,6 +1572,7 @@ function swashFx(dt) {
     if (half && swHalf[i] !== w.n) { swHalf[i] = w.n; for (let x = -BH; x < BH; x += 2.4) { const zf = swashFront(w, x, _sw); if (zf < 500) emitFoam(x, zf + 0.15, 0, 0, 1, 0.4, 7 + Math.random() * 5); } }
   }
 }
+const _bf = new V3();
 function updateSpray(dt) {
   spFrame = (spFrame + 1) % 3; let n = 0;
   const oP = spOP.array, oA = spOA.array, oB = spOB.array;
@@ -1519,6 +1590,12 @@ function updateSpray(dt) {
       const dr = Math.exp(-1.6 * dt); spVel[j] *= dr; spVel[j + 1] = spVel[j + 1] * dr + 0.18 * dt; spVel[j + 2] = spVel[j + 2] * dr + (0.15 + ENV.wz * 0.35) * dt;   // a névoa vai com o vento
       spPos[j] += spVel[j] * dt; spPos[j + 1] += spVel[j + 1] * dt; spPos[j + 2] += spVel[j + 2] * dt;
       spA[q] = spS0[i] * (0.7 + 1.2 * t); spA[q + 1] = spA0[i] * smooth(0, 0.14, t) * (1 - smooth(0.35, 1, t));
+    } else if (k === 4) {   // areia levantada no fundo
+      const dr = Math.exp(-2 * dt); spVel[j] *= dr; spVel[j + 1] *= dr; spVel[j + 2] *= dr; spPos[j] += spVel[j] * dt; spPos[j + 1] += spVel[j + 1] * dt; spPos[j + 2] += spVel[j + 2] * dt;
+      spA[q] = spS0[i] * (0.6 + 1.4 * t); spA[q + 1] = -spA0[i] * smooth(0, 0.1, t) * (1 - smooth(0.4, 1, t));
+    } else if (k === 5) {   // bolha subindo
+      fluxo(spPos[j], spPos[j + 1], spPos[j + 2], _bf); spVel[j] += (_bf.x - spVel[j]) * 4 * dt; spVel[j + 1] += (_bf.y + 0.9 - spVel[j + 1]) * 4 * dt; spVel[j + 2] += (_bf.z - spVel[j + 2]) * 4 * dt;
+      spPos[j] += (spVel[j] + Math.sin(clock * 9 + i) * 0.15) * dt; spPos[j + 1] += spVel[j + 1] * dt; spPos[j + 2] += spVel[j + 2] * dt; spA[q] = spS0[i]; spA[q + 1] = spA0[i] * smooth(0, 0.05, t); if (spPos[j + 1] > fluxo.h - 0.02) spLife[i] = 0;
     } else {
       const dr = Math.exp(-0.5 * dt); spVel[j] *= dr; spVel[j + 2] *= dr;
       spPos[j] += spVel[j] * dt; spPos[j + 2] += spVel[j + 2] * dt;
@@ -2187,20 +2264,66 @@ function respawn() {
 }
 
 /* ---------- Pose do personagem ---------- */
-const POSE = { hipsY: 0.95, spX: 0, spY: 0, spZ: 0, hdX: 0, hdY: 0, shLx: 0, shLz: 0.08, elL: -0.15, shRx: 0, shRz: -0.08, elR: -0.15, hpLx: 0, hpLz: 0, knL: 0.05, hpRx: 0, hpRz: 0, knR: 0.05 };
+const POSE = { hipsY: 0.95, spX: 0, spY: 0, spZ: 0, hdX: 0, hdY: 0, shLx: 0, shLz: 0.08, elL: -0.15, shRx: 0, shRz: -0.08, elR: -0.15, hpLx: 0, hpLz: 0, knL: 0.05, hpRx: 0, hpRz: 0, knR: 0.05, qX: 0, qY: 0, qZ: 0, hdZ: 0, shLy: 0, shRy: 0, ik: 0, fLx: 0, fLy: 0.09, fLz: 0.3, fRx: 0, fRy: 0.09, fRz: -0.5, jL: 0.4, jR: 0.1, raX: 0, raZ: 0.05, raR: 0, raY: 0, pe: 1 };
+// qX qY qZ: giro da bacia · ik: pés presos na prancha (fL frente, fR trás, no espaço da prancha) · jL jR: para onde os joelhos apontam
+// raX raZ raR raY: posição e giro do corpo inteiro na prancha · pe: pé chapado (1) ou ponta esticada (0)
 const cur = Object.assign({}, POSE);
 function legLen(hx, kn, hz) { return (0.44 * Math.cos(hx) + 0.47 * Math.cos(hx + kn)) * Math.cos(hz) + 0.04; }
 function applyPose(tgt, k) {
   for (const key in tgt) cur[key] = lerp(cur[key], tgt[key], k);
   // define a rotação inteira de cada junta (o ragdoll deixa giros em y/z que não podem sobrar)
-  J.hips.position.set(0, cur.hipsY, 0); J.hips.rotation.set(0, 0, 0);
+  J.hips.position.set(0, cur.hipsY, 0); J.hips.rotation.set(cur.qX, cur.qY, cur.qZ, 'YXZ');
   J.spine.rotation.set(cur.spX, cur.spY, cur.spZ);
-  J.head.rotation.set(cur.hdX, cur.hdY, 0);
-  J.shL.rotation.set(cur.shLx, 0, cur.shLz); J.elL.rotation.set(cur.elL, 0, 0);
-  J.shR.rotation.set(cur.shRx, 0, cur.shRz); J.elR.rotation.set(cur.elR, 0, 0);
+  J.head.rotation.set(cur.hdX, cur.hdY, cur.hdZ, 'YXZ');
+  J.shL.rotation.set(cur.shLx, cur.shLy, cur.shLz); J.elL.rotation.set(cur.elL, 0, 0);
+  J.shR.rotation.set(cur.shRx, cur.shRy, cur.shRz); J.elR.rotation.set(cur.elR, 0, 0);
   J.hipL.rotation.set(cur.hpLx, 0, cur.hpLz); J.knL.rotation.set(cur.knL, 0, 0);
   J.hipR.rotation.set(cur.hpRx, 0, cur.hpRz); J.knR.rotation.set(cur.knR, 0, 0);
+  hero.userData.ch.pe = clamp(cur.pe, 0, 1);
+  if (cur.ik > 0.01 && hero.parent === rig) { pernaIK('L', cur.fLx, cur.fLy, cur.fLz, cur.jL, cur.ik); pernaIK('R', cur.fRx, cur.fRy, cur.fRz, cur.jR, cur.ik); }
 }
+/* Pé preso na prancha: dado o lugar do tornozelo (no espaço da prancha), acha o giro do quadril e do joelho. O joelho
+   aponta para onde 'aponta' manda (0 = para a borda, 1 = para o bico). */
+const _k1 = new V3(), _k2 = new V3(), _k3 = new V3(), _k4 = new V3(), _kq = new THREE.Quaternion(), _kh = new THREE.Quaternion(), _km = new THREE.Matrix4(), _kn = new THREE.Matrix4(), _kr = new THREE.Quaternion();
+const COXA = 0.44, CANELA = 0.395;
+function pernaIK(k, x, y, z, aponta, peso) {
+  const s = k === 'L' ? 1 : -1, hq = _kh.copy(J.hips.quaternion), hp = J['hip' + k], kn = J['kn' + k];
+  _k1.set(x, y, z).sub(hero.position).applyQuaternion(_kq.copy(hero.quaternion).invert());         // alvo no espaço do corpo
+  _k2.set(0.095 * s, -0.03, 0).applyQuaternion(hq).add(J.hips.position);
+  const d = _k1.sub(_k2), D = clamp(d.length(), 0.22, COXA + CANELA - 0.012), kap = Math.PI - Math.acos(clamp((COXA * COXA + CANELA * CANELA - D * D) / (2 * COXA * CANELA), -1, 1));
+  _k2.set(0, -COXA - CANELA * Math.cos(kap), -CANELA * Math.sin(kap)).normalize();                   // tornozelo visto da coxa
+  const f1 = d.normalize(), f3 = _k3.set(aponta, 0.15, 1 - Math.abs(aponta) * 0.6);                   // joelho: frente do corpo, um pouco para o bico
+  f3.addScaledVector(f1, -f3.dot(f1)).normalize(); const f2 = _k4.crossVectors(f3, f1);
+  _km.makeBasis(f1, f2, f3); const e3 = new V3().crossVectors(_k2, _kex); _kn.makeBasis(_k2, _kex, e3).transpose(); _km.multiply(_kn);
+  _kr.setFromRotationMatrix(_km); _kr.premultiply(hq.invert());
+  hp.quaternion.slerp(_kr, peso); kn.quaternion.slerp(_kq.setFromAxisAngle(_kex, kap), peso);
+}
+const _kex = new V3(1, 0, 0);
+/* Postura de surfe. A prancha manda nos pés; o resto do corpo responde à curva, à altura na onda e ao tubo.
+   vira: -1 (para o lado do peito) a 1 (para o lado das costas) · baixo: quanto agachou · tubo · bico (long) */
+function posturaSurf(t, o) {
+  const v = clamp(o.vira, -1.2, 1.2), av = Math.abs(v), c = clamp(o.baixo, 0, 1.25), f = FORMAS[board.userData.tipo] || FORMAS.short, n = o.bico || 0;
+  const zF = lerp(f.L * 0.13, f.L * 0.36, n), zT = lerp(-f.L * 0.27, f.L * 0.24, n), alt = z => perfilPrancha(f, z / f.L + 0.5)[0] + 0.045 + 0.082;
+  t.ik = 1; t.fLz = zF; t.fRz = zT; t.fLy = alt(zF); t.fRy = alt(zT); t.fLx = 0.02; t.fRx = 0.03; t.jL = 0.55; t.jR = lerp(0.12, 0.45, c * 0.5);
+  t.hipsY = lerp(0.80, 0.40, Math.min(c, 1)) - 0.05 * n * 0;
+  t.raZ = (zF + zT) / 2 + 0.06 + (o.peso || 0) * 0.14; t.raX = -0.02 - v * 0.05;
+  t.qY = 0.42 + v * 0.18; t.qX = 0.16 + 0.36 * c; t.qZ = -0.05;
+  t.spX = 0.18 + 0.38 * c - 0.18 * Math.max(0, v); t.spY = 0.34 + v * 0.62; t.spZ = -0.06 + 0.10 * av;
+  t.hdY = 0.62 + v * 0.12; t.hdX = -0.20 - 0.46 * c; t.hdZ = 0;
+  // braço da frente mostra o caminho, o de trás equilibra; na curva o de dentro desce para a água e o de fora sobe
+  t.shLz = 0.86 + 0.22 * c + 0.40 * Math.max(0, -v) - 0.30 * Math.max(0, v); t.shLx = -0.80 - 0.15 * c + 0.3 * Math.max(0, v); t.elL = -0.42 - 0.30 * c;
+  t.shRz = -1.12 - 0.15 * c - 0.35 * Math.max(0, v) + 0.45 * Math.max(0, -v); t.shRx = 0.30 - 0.85 * Math.max(0, -v); t.elR = -0.70 - 0.35 * c;
+  if (o.tubo > 0.01) { const k = o.tubo; t.shRz = lerp(t.shRz, -0.62, k); t.shRx = lerp(t.shRx, 0.55, k); t.elR = lerp(t.elR, -0.25, k); t.shLx = lerp(t.shLx, -0.95, k); t.shLz = lerp(t.shLz, 0.55, k); t.elL = lerp(t.elL, -0.6, k); t.spX = lerp(t.spX, 0.62, k); t.hdX = lerp(t.hdX, -0.7, k); }   // mão de trás riscando a parede
+  if (n > 0.01) { t.shLz = lerp(t.shLz, 1.25, n); t.shRz = lerp(t.shRz, -1.35, n); t.shLx = lerp(t.shLx, 0.25, n); t.shRx = lerp(t.shRx, 0.35, n); t.elL = lerp(t.elL, -0.2, n); t.elR = lerp(t.elR, -0.25, n); t.spX = lerp(t.spX, -0.16, n); t.hipsY = lerp(t.hipsY, 0.84, n); t.qX = lerp(t.qX, -0.05, n); }
+  t.raR = o.rola || 0; t.pe = 1; return t;
+}
+const Q_RY = new THREE.Quaternion();
+function corpoNaPrancha() {   // põe o corpo em pé na prancha, inclinado como a pose pede
+  hero.quaternion.setFromAxisAngle(_k1.set(0, 0, 1), cur.raR).multiply(Q_STANCE);
+  hero.position.set(cur.raX + Math.sin(cur.raR) * -0.0, 0, cur.raZ);
+}
+// quanto o corpo desinclina em direção à vertical do mundo quando a prancha está deitada na parede
+function rolaCorpo() { _k1.set(0, 1, 0).applyQuaternion(_kq.copy(rig.quaternion).invert()); return -Math.atan2(_k1.x, Math.max(_k1.y, 0.15)); }
 function standHips(t) { t.hipsY = Math.max(legLen(t.hpLx, t.knL, t.hpLz), legLen(t.hpRx, t.knR, t.hpRz)) + 0.03; }
 
 /* ---------- Loop ---------- */
@@ -2329,13 +2452,15 @@ function step(dt) {
     hero.position.set(S.pos.x, S.y, S.pos.z); hero.rotation.set(0, S.facing, 0);
     if (depth > 0.15 && sp > 1 && Math.random() < dt * 20 * Math.min(depth, 1)) emit(S.pos.x, wh, S.pos.z, S.vx * 0.3, 1.2, S.vz * 0.3, 2, 0.6);
 
-    // pose: andar
-    S.phase += dt * (2.2 + sp * 1.25);
-    const a = clamp(sp / 4.5, 0, 1.25), ph = S.phase;
-    tgt.hpLx = -Math.sin(ph) * 0.55 * a; tgt.hpRx = Math.sin(ph) * 0.55 * a;
-    tgt.knL = 0.08 + Math.max(0, Math.sin(ph + 1.3)) * 0.95 * a; tgt.knR = 0.08 + Math.max(0, Math.sin(ph + 1.3 + Math.PI)) * 0.95 * a;
-    tgt.shLx = Math.sin(ph) * 0.5 * a; tgt.shRx = -Math.sin(ph) * 0.5 * a; tgt.elL = -0.25 - 0.3 * a; tgt.elR = -0.25 - 0.3 * a;
-    tgt.spX = 0.06 * a; tgt.spY = Math.sin(ph) * 0.08 * a;
+    // pose: andar e correr. Passo com calcanhar, balanço dos braços ao contrário das pernas, tronco que torce e quica
+    S.phase += dt * (sp > 0.3 ? 2.6 + sp * 1.18 : 0);
+    const a = clamp(sp / 4.3, 0, 1), cor = smooth(4.6, 7, sp), ph = S.phase, amp = a * (0.52 + 0.30 * cor);
+    const perna = f => { const sn = Math.sin(f), vai = Math.max(0, Math.cos(f)); return [-sn * amp - 0.10 * a - 0.16 * cor * a, 0.06 + a * (0.12 + vai * (0.85 + 0.75 * cor) + 0.18 * Math.max(0, sn))]; };   // vai = perna no ar indo para a frente
+    const pL = perna(ph), pR = perna(ph + Math.PI);
+    tgt.hpLx = pL[0]; tgt.knL = pL[1]; tgt.hpRx = pR[0]; tgt.knR = pR[1]; tgt.hpLz = 0.03; tgt.hpRz = -0.03;
+    tgt.shLx = Math.sin(ph) * (0.42 + 0.35 * cor) * a; tgt.shRx = -Math.sin(ph) * (0.42 + 0.35 * cor) * a; tgt.elL = -0.22 - (0.25 + 1.0 * cor) * a; tgt.elR = tgt.elL; tgt.shLz = 0.12; tgt.shRz = -0.12;
+    tgt.qY = -Math.sin(ph) * 0.12 * a; tgt.spY = Math.sin(ph) * 0.24 * a; tgt.hdY = -tgt.spY * 0.6; tgt.spX = 0.04 + 0.05 * a + 0.16 * cor; tgt.qZ = Math.cos(ph) * 0.035 * a; tgt.pe = 1 - 0.45 * a;
+    if (sp < 0.3) { const b = Math.sin(clock * 1.7); tgt.spX = 0.02 + 0.02 * b; tgt.shLz = 0.10 + 0.012 * b; tgt.shRz = -tgt.shLz; tgt.hdY = Math.sin(clock * 0.43) * 0.25; tgt.hpLz = 0.05; tgt.hpRz = -0.05; tgt.qZ = 0.03; }
     if (!S.grounded) { tgt.hpLx = -0.7; tgt.knL = 1.1; tgt.hpRx = -0.2; tgt.knR = 0.5; tgt.shLz = 0.6; tgt.shRz = -0.6; }
     if (S.hasBoard) { tgt.shRx = -0.15; tgt.shRz = -0.32; tgt.elR = -1.1; }
     if (cr > 0.01 && S.grounded) {                           // agachado: dobra quadril e joelho, tronco para a frente
@@ -2406,17 +2531,24 @@ function step(dt) {
     const h = waterH(S.pos.x, S.pos.z); const depth = h - terrainH(S.pos.x, S.pos.z);
     rig.position.set(S.pos.x, h + 0.04 - dd, S.pos.z);
     orientRig(S.pos.x, S.pos.z, S.heading, Math.sin(clock * 1.7) * 0.04, 1 - Math.exp(-8 * dt), dd > 0.3 ? 0.6 : 0, pitch);
-    // pose remando
-    S.phase += dt * (ay > 0 ? 5.5 : 1.2);
-    const pa = ay > 0 ? 1 : 0.25;
-    tgt.hipsY = 0.95; tgt.hdX = -0.55;
-    tgt.shLx = S.phase % TAU * pa + (1 - pa) * -0.5; tgt.shRx = (S.phase + Math.PI) % TAU * pa + (1 - pa) * -0.5;
-    tgt.shLz = 0.15; tgt.shRz = -0.15; tgt.elL = -0.2; tgt.elR = -0.2;
-    tgt.hpLx = 0.1 + Math.sin(clock * 3) * 0.08; tgt.hpRx = 0.1 - Math.sin(clock * 3) * 0.08; tgt.knL = 0.5; tgt.knR = 0.5;
+    /* Remando: braçada de crawl. A mão entra na frente, puxa por baixo da água com o cotovelo alto (lento) e volta por
+       cima (rápido); o tronco rola junto e o peito fica levantado. Parado, as mãos descansam na borda. */
+    S.phase += dt * (ay > 0 ? 5.2 : ay < 0 ? -3.5 : 0.9);
+    const rema = S.remaK = lerp(S.remaK || 0, ay !== 0 && !d ? 1 : 0, 1 - Math.exp(-5 * dt));
+    const br = (fase, q) => { const u = ((fase % TAU) + TAU) % TAU / TAU, puxa = u < 0.62, w = puxa ? u / 0.62 : (u - 0.62) / 0.38; const ang = puxa ? lerp(-2.85, 0.15, w * w * (3 - 2 * w) * 0.6 + w * 0.4) : lerp(0.15, TAU - 2.85, w);
+      return [ang, puxa ? 0.18 + 0.12 * Math.sin(w * Math.PI) : 0.25 + 0.55 * Math.sin(w * Math.PI), puxa ? -0.2 - 0.95 * Math.sin(w * Math.PI) : -0.25 - 1.1 * Math.sin(w * Math.PI)]; };
+    const bL = br(S.phase), bR = br(S.phase + Math.PI), desc = [-0.35, 0.55, -2.1];
+    tgt.hipsY = 0.95; tgt.pe = 0; tgt.hdX = -0.62; tgt.spX = -0.32;
+    tgt.shLx = rema > 0.5 ? bL[0] : desc[0]; tgt.shRx = rema > 0.5 ? bR[0] : desc[0];
+    tgt.shLz = lerp(desc[1], bL[1], rema); tgt.shRz = -lerp(desc[1], bR[1], rema); tgt.elL = lerp(desc[2], bL[2], rema); tgt.elR = lerp(desc[2], bR[2], rema);
+    tgt.spY = Math.sin(S.phase + 0.6) * 0.22 * rema; tgt.hdY = -tgt.spY * 0.8; tgt.spZ = Math.sin(S.phase) * 0.05 * rema;
+    tgt.hpLx = 0.06 + Math.sin(clock * 3) * 0.05; tgt.hpRx = 0.06 - Math.sin(clock * 3) * 0.05; tgt.knL = 0.28 + 0.12 * Math.sin(clock * 1.7); tgt.knR = 0.34 - 0.12 * Math.sin(clock * 1.7); tgt.hpLz = 0.05; tgt.hpRz = -0.05;
     poseK = S.rec ? 1 - Math.exp(-10 * dt) : 1;
     if (d) {   // braços esticados empurrando as bordas e um joelho na rabeta, como no duck dive de verdade
-      tgt.shLx = -1.25; tgt.shRx = -1.25; tgt.shLz = 0.35; tgt.shRz = -0.35; tgt.elL = -0.25; tgt.elR = -0.25; tgt.hdX = -0.2;
-      tgt.hpRx = -0.35; tgt.knR = 1.3; tgt.hpLx = 0.15; tgt.knL = 0.15;
+      const emp = d.rel ? 1 - smooth(d.rel, d.rel + 0.4, d.t) : 1;                 // empurra o bico, depois cola o corpo na prancha
+      const cola = smooth(0.35, 0.8, d.t) * emp;
+      tgt.shLx = lerp(-1.25, -1.9, cola); tgt.shRx = tgt.shLx; tgt.shLz = 0.34; tgt.shRz = -0.34; tgt.elL = lerp(-0.12, -1.3, cola); tgt.elR = tgt.elL; tgt.hdX = lerp(-0.15, 0.25, cola); tgt.spX = lerp(-0.42, -0.02, cola); tgt.spY = 0; tgt.hdY = 0;
+      tgt.hpRx = lerp(-0.55, -0.1, cola); tgt.knR = lerp(1.5, 0.5, cola); tgt.hpLx = lerp(0.45, 0.1, d.t < 0.5 ? 0 : 1); tgt.knL = 0.08;
       poseK = 1 - Math.exp(-16 * dt);
       if (dd > 0.2 && Math.random() < dt * 30) { emitFoam(S.pos.x + rs(0.6), S.pos.z + rs(0.6), 0, 0, 1, 0.5, 1.2); }
       if (d.rel && d.t > d.rel + 0.5) {
@@ -2483,7 +2615,7 @@ function step(dt) {
   else if (S.mode === 'ride') {
     hud.wave.textContent = '';
     const r = S.ride; r.time += dt;
-    const POP = 0.38, popping = r.time < POP;
+    const POP = 0.46, popping = r.time < POP;
     const BR = curBoard();
     const n0 = surfN(S.pos.x, S.pos.z - C * dt, _n1), slope = Math.hypot(n0.gx, n0.gz), sinT = Math.sqrt(Math.max(0, 1 - n0.y * n0.y));
     let wp = wavePos(S.pos.x, S.pos.z - C * dt, n0.h);
@@ -2522,16 +2654,8 @@ function step(dt) {
     rig.position.set(S.pos.x, h + 0.04, S.pos.z);
     S.lean = lerp(S.lean || 0, clamp(S.av * v0 * 0.035, -0.62, 0.62), 1 - Math.exp(-9 * dt));
     orientRig(S.pos.x, S.pos.z, S.heading, S.lean, 1 - Math.exp(-14 * dt), 0, 0, 1.75);
-    // levantar: de deitado para em pé
-    if (popping) {
-      const k = smooth(0, 1, r.time / POP);
-      hero.quaternion.copy(S.popQ0).slerp(Q_STANCE, k);
-      hero.position.set(lerp(S.popP0.x, 0, k), lerp(S.popP0.y, 0.04, k) + Math.sin(k * Math.PI) * 0.25, lerp(S.popP0.z, 0.05, k));
-    } else if (r.time < POP + 0.1) { hero.quaternion.copy(Q_STANCE); hero.position.set(0, 0.04, 0.05); }
     // Long: segurando W o surfista caminha até o bico ("hang ten"); na parede, o peso no bico faz a prancha correr
     S.noseK = lerp(S.noseK || 0, nosing ? 1 : 0, 1 - Math.exp(-2.5 * dt));
-    if (S.proneRide) { hero.quaternion.copy(Q_PRONE); hero.position.set(0, 0.15, -0.5); }
-    else if (!popping && r.time >= POP + 0.1) hero.position.z = 0.05 + 0.62 * (S.noseK || 0);
     if (nosing && S.noseK > 0.8) { r.noseT += dt; if (r.noseT >= 2 && !r.hangTen) { r.hangTen = true; award(r, 'Hang ten', 350, 'no bico'); chDone('bico'); } } else if (!nosing) r.noseT = 0;
     if (!r.giant && !popping && r.beach === 'canhao' && (r.H || 0) >= 15 && r.time > 3) { r.giant = true; chDone('gigante'); }
     // pontos de linha
@@ -2573,28 +2697,13 @@ function step(dt) {
     } else { S.floatT = 0; if (fFace < 0.4) r.floated = false; }
     // spray de rabeta
     if (sp > 6) emit(S.pos.x - fx * 0.9, h + 0.1, S.pos.z - fz * 0.9, -fx * 1.5, 1.4, -fz * 1.5, 1.5, 0.5);
-    // pose em pé (agacha nas curvas, sobe e desce bombeando)
-    const pumpBob = ay > 0 ? Math.sin(S.pumpPh) * 0.16 : 0;
-    const crouch = Math.min(1.25, 0.5 + Math.abs(ax) * 0.25 + pumpBob + (ay < 0 ? -0.15 : 0) + (S.tubeCam || 0) * 0.35);
-    tgt.hpLx = -crouch * 0.85; tgt.knL = crouch * 1.55; tgt.hpRx = -crouch * 0.85; tgt.knR = crouch * 1.55;
-    tgt.hpLz = 0.34; tgt.hpRz = -0.34;
-    tgt.spX = 0.22 + crouch * 0.25; tgt.spY = -ax * 0.35; tgt.spZ = 0;
-    tgt.hdY = 0.95; tgt.hdX = -0.15;
-    tgt.shLz = 1.15 + ax * 0.3; tgt.shRz = -1.0 + ax * 0.3; tgt.shLx = -0.25; tgt.shRx = 0.2; tgt.elL = -0.35; tgt.elR = -0.5;
-    if ((S.noseK || 0) > 0.3) { const k = S.noseK; tgt.shLz = lerp(tgt.shLz, 1.5, k); tgt.shRz = lerp(tgt.shRz, -1.5, k); tgt.hpLx *= 1 - 0.6 * k; tgt.knL *= 1 - 0.6 * k; tgt.hpRx *= 1 - 0.6 * k; tgt.knR *= 1 - 0.6 * k; tgt.spX *= 1 - 0.5 * k; }
-    if (S.tubeCam > 0.3) { tgt.shRz = -0.3; tgt.shRx = 0.6; tgt.elR = -0.2; }   // mão na parede dentro do tubo
-    /* Ctrl: agachamento de tubo de verdade. Quadril quase no deck (~0,35 m), joelho de trás quase encostando na
-       prancha, tronco dobrado sobre as pernas, cabeça levantada olhando a saída, mão de trás arrastando na parede. */
-    if (cr > 0.01 && !S.proneRide) {
-      tgt.hpLx = lerp(tgt.hpLx, -1.75, cr); tgt.hpRx = lerp(tgt.hpRx, -1.5, cr);
-      tgt.knL = lerp(tgt.knL, 2.3, cr); tgt.knR = lerp(tgt.knR, 2.6, cr);
-      tgt.hpLz = lerp(tgt.hpLz, 0.48, cr); tgt.hpRz = lerp(tgt.hpRz, -0.22, cr);
-      tgt.spX = lerp(tgt.spX, 0.72, cr); tgt.hdX = lerp(tgt.hdX, -0.75, cr);
-      tgt.shLz = lerp(tgt.shLz, 0.75, cr); tgt.shLx = lerp(tgt.shLx, -0.9, cr); tgt.elL = lerp(tgt.elL, -0.9, cr);
-      tgt.shRz = lerp(tgt.shRz, -0.35, cr); tgt.shRx = lerp(tgt.shRx, 0.75, cr); tgt.elR = lerp(tgt.elR, -0.25, cr);
+    // pose em pé: comprime na base da curva, estica no topo, deita para dentro da curva
+    if (!S.proneRide) {
+      const forca = clamp(Math.abs(S.av) * v0 / 26, 0, 1), bomba = ay > 0 && CFG.board !== 'long' ? -Math.sin(S.pumpPh) * 0.22 : 0;
+      const alvo = 0.42 + 0.42 * forca + bomba + (ay < 0 ? 0.18 : 0) + 0.45 * low + 0.12 * smooth(9, 15, v0) + (S.toco || 0) * 0.6 + Math.sin(clock * 5.3) * 0.02 * clamp(v0 / 8, 0, 1);
+      S.agacha = lerp(S.agacha == null ? 0.5 : S.agacha, alvo, 1 - Math.exp(-9 * dt)); S.toco = Math.max(0, (S.toco || 0) - 2.2 * dt);
+      posturaSurf(tgt, { vira: clamp(S.av / 2.3, -1.2, 1.2), baixo: S.agacha, tubo: Math.max(S.tubeCam || 0, 0.8 * cr), bico: S.noseK || 0, peso: ay < 0 ? -0.8 : climb > 3 ? -0.5 : thrust > 1 ? 0.35 : 0, rola: rolaCorpo() * 0.42 });
     }
-    standHips(tgt);
-    if (cr > 0.01 && !S.proneRide) tgt.hipsY = Math.max(0.33, tgt.hipsY);
     if (S.proneRide) {
       // deitado: mãos segurando o bico, cabeça levantada, pernas batendo pé de pato, corpo inclina na curva
       const kick = Math.sin(clock * 9) * (ay > 0 ? 0.45 : 0.15);
@@ -2602,8 +2711,19 @@ function step(dt) {
         shLx: -1.55, shRx: -1.55, shLz: 0.3, shRz: -0.3, elL: -0.7, elR: -0.7,
         hpLx: 0.15 + kick, hpRx: 0.15 - kick, hpLz: 0.08, hpRz: -0.08, knL: 0.9 + kick * 0.6, knR: 0.9 - kick * 0.6 });
     }
-    if (popping) { tgt.hipsY = lerp(0.95, tgt.hipsY, r.time / POP); }
-    poseK = popping ? 1 - Math.exp(-14 * dt) : 1 - Math.exp(-10 * dt);
+    poseK = popping ? 1 : 1 - Math.exp(-13 * dt);
+    if (S.proneRide) { hero.quaternion.copy(Q_PRONE); hero.position.set(0, 0.15, -0.5); tgt.pe = 0; }
+    else if (popping) {
+      /* Levantar em três tempos: as mãos empurram a prancha, os pés passam por baixo do corpo, o corpo gira e sobe. */
+      const k = r.time / POP, e1 = smooth(0, 0.45, k), e2 = smooth(0.25, 0.85, k), e3 = smooth(0.55, 1, k), P = Object.assign({}, tgt);
+      for (const q of ['spX', 'spY', 'spZ', 'hdX', 'hdY', 'qX', 'qY', 'qZ', 'elL', 'elR', 'shLx', 'shRx', 'shLz', 'shRz']) P[q] = lerp({ spX: -0.35, hdX: -0.7, elL: -0.5 + 0.45 * e1, elR: -0.5 + 0.45 * e1, shLx: -1.05, shRx: -1.05, shLz: 0.22, shRz: -0.22 }[q] || 0, tgt[q], e3);
+      P.hipsY = lerp(0.95, lerp(0.42, tgt.hipsY, e3), e2); P.ik = smooth(0.2, 0.6, k); P.pe = e2; P.fLz = lerp(-0.75, tgt.fLz, e2); P.fRz = lerp(-0.85, tgt.fRz, e2); P.fLy = tgt.fLy + 0.12 * Math.sin(Math.PI * e2); P.fRy = tgt.fRy + 0.06 * Math.sin(Math.PI * e2);
+      P.hpLx = lerp(0.1, -1.4, e2); P.hpRx = lerp(0.1, -1.4, e2); P.knL = lerp(0.3, 2, e2); P.knR = lerp(0.3, 2, e2);
+      Object.assign(tgt, P); Object.assign(cur, P);
+      Q_RY.setFromAxisAngle(_k1.set(0, 0, 1), tgt.raR * e3).multiply(Q_STANCE); hero.quaternion.copy(S.popQ0).slerp(Q_RY, e2);
+      hero.position.set(lerp(S.popP0.x, tgt.raX, e2), lerp(S.popP0.y + 0.10 * e1, 0, e2) + 0.16 * Math.sin(Math.PI * e2), lerp(S.popP0.z, tgt.raZ, e2));
+    }
+    else { for (const q of ['raR', 'raX', 'raZ']) cur[q] = lerp(cur[q], tgt[q], poseK); corpoNaPrancha(); }
     // aéreo: sair pela crista subindo rápido
     const rampa = !popping && fFace > 0.5 && climb > 1.6;
     if (rampa && (jump || (mv.voou > 1.6 && fFace > 0.72 && climb > 3))) {
@@ -2675,8 +2795,12 @@ function step(dt) {
     tmpM.makeBasis(vR, vUp, vF); tmpQ.setFromRotationMatrix(tmpM);
     tmpQ.multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), clamp(-S.vy * 0.04, -0.4, 0.4)));
     rig.quaternion.slerp(tmpQ, 1 - Math.exp(-14 * dt));
-    tgt.hpLx = -1.2; tgt.knL = 1.9; tgt.hpRx = -1.2; tgt.knR = 1.9; tgt.hpLz = 0.3; tgt.hpRz = -0.3;
-    tgt.spX = 0.5; tgt.shLz = 1.5; tgt.shRz = -1.5; tgt.shLx = -0.5; tgt.shRx = -0.5; tgt.hdY = 0.8; standHips(tgt);
+    if (S.proneRide) { hero.quaternion.copy(Q_PRONE); hero.position.set(0, 0.15, -0.5); Object.assign(tgt, { hipsY: 0.95, spX: -0.3, hdX: -0.8, shLx: -1.6, shRx: -1.6, shLz: 0.3, shRz: -0.3, elL: -0.7, elR: -0.7, hpLx: 0.5, hpRx: 0.5, knL: 1.6, knR: 1.6, pe: 0 }); }
+    else {   // no ar: joelhos no peito, mão da frente agarra a borda, a de trás abre para o giro
+      const gira = clamp((S.spinV || 0) / 6, -1, 1), sobe = clamp(S.vy / 6, -1, 1); posturaSurf(tgt, { vira: gira * 0.8, baixo: 0.95 - 0.35 * Math.max(0, -sobe), tubo: 0, bico: 0, peso: 0, rola: 0 });
+      if (Math.abs(S.spin) > 1 || S.vy < 2.5) { const k = smooth(-6, 1, S.vy); tgt.shLx = lerp(tgt.shLx, -0.95, k); tgt.shLz = lerp(tgt.shLz, 0.12, k); tgt.elL = lerp(tgt.elL, -0.12, k); tgt.spX = lerp(tgt.spX, 0.95, k); tgt.shRz = lerp(tgt.shRz, -1.7, k); }
+      S.agacha = 0.95; for (const q of ['raR', 'raX', 'raZ']) cur[q] = lerp(cur[q], tgt[q], poseK); corpoNaPrancha();
+    }
     const h = waterH(S.pos.x, S.pos.z);
     if (S.y <= h + 0.04 && S.vy < 0) {
       let rem = angDiff(S.spin, 0); const half = Math.round(Math.abs(S.spin) / Math.PI);
@@ -2689,7 +2813,7 @@ function step(dt) {
         const nl = surfN(S.pos.x, S.pos.z, _n1), v = S.v; v.set(S.vx, S.vy, S.vz + C); const bate = -(v.x * nl.x + v.y * nl.y + v.z * nl.z);
         v.x += nl.x * bate; v.y += nl.y * bate; v.z += nl.z * bate; v.multiplyScalar(0.94); S.vx = v.x; S.vz = v.z - C;
         if (bate > 11.5) { S.mode = 'air'; wipeout('caiu seco no plano', 'air'); }
-        S.av = 0; S.suckT = 0; S.hitT = 0; S.lostT = 0;
+        S.av = 0; S.suckT = 0; S.hitT = 0; S.lostT = 0; S.toco = clamp(bate / 9, 0.2, 1);   // as pernas absorvem o pouso
         const bonus = 350 + deg * 2.5; if (S.mode === 'ride') award(S.ride, S.proneRide ? (deg >= 360 ? 'El rollo ' + deg + '°' : deg ? 'ARS ' + deg + '°' : 'Aéreo deitado') : deg >= 180 ? 'Aéreo ' + deg + '°' : 'Aéreo', bonus);
         if (deg >= 360 && S.mode === 'ride') chDone('aereo360');
         emit(S.pos.x, h, S.pos.z, 0, 3, 0, 40, 1.8); splashSound(0.6);
@@ -2715,16 +2839,22 @@ function step(dt) {
       if (Math.abs(p.y - RD.wh[i]) < 0.15 && Math.abs(vy) > 1.2 && Math.random() < dt * 20) emit(p.x, RD.wh[i], p.z, 0, 1.2 + Math.abs(vy) * 0.3, 0, 3, 0.6);
     }
     const under = che.y < RD.wh[RI.che] - 0.25;
-    if (under && Math.random() < dt * 12) emitFoam(che.x + rs(0.3), che.z + rs(0.3), 0, -1, 1, 0.4, 1);
+    RD.sub = lerp(RD.sub || 0, under && !RD.carry ? 1 : 0, 1 - Math.exp(-(under ? 9 : 6) * dt));
+    if (under) {
+      const pt = RD.p[(Math.random() * 15) | 0]; if (Math.random() < dt * (14 + 60 * RD.arM) * sprayMul()) spawn(5, pt.x + rs(0.25), pt.y + rs(0.2), pt.z + rs(0.25), 0, 0.5, 0, 0.008 + Math.random() * Math.random() * 0.035, 3, 0.75);
+      if (RD.t < hT && Math.random() < dt * 5) { const he = RD.p[RI.hea]; for (let q = 0; q < 4; q++) spawn(5, he.x + rs(0.08), he.y + rs(0.05), he.z + rs(0.08), 0, 1, 0, 0.012 + Math.random() * 0.03, 3, 0.85); }   // ar escapando
+      if (RD.arM > 0.12 && Math.random() < dt * 34 * RD.arM * sprayMul()) { const f = RD.fv[0]; spawn(1, pel.x + rs(2.2), pel.y + rs(1.3), pel.z + rs(2.2), f.x * 0.6, f.y * 0.6, f.z * 0.6, 0.5 + Math.random() * 0.9, 0.9, 0.42); }   // nuvens de água branca
+    }
     if (!RD.carry && ((RD.t > hT && !under && RD.wf[RI.che] < 0.7) || (RD.t > hT + 1.2 && !under) || RD.t > hT + 3.5)) rdEnd();
     if (S.mode === 'wipe') {
       setHint(RD.carry ? '<b>O lábio te levou!</b> lá vai você junto com a onda…' : RD.t < hT ? 'Caldo! Segura o fôlego… ' + (hT - RD.t).toFixed(1).replace('.', ',') + ' s' : under ? 'Nade para cima: <b>W</b> ou <b>ESPAÇO</b>' : 'Subindo na prancha…');
       setMode('Vaca', 'wipe'); hud.wave.textContent = '';
     }
+    if (RD.t < dt * 1.5) { vacaLugar = 0; vacaTapado = 0; }
+    if (RD.sub > 0.35 || !camVaca(dt, pel)) camCaldo(dt, pel, che, h);
     focus.set(pel.x, Math.max(h, pel.y) + 0.8, pel.z);
-    camFollow(dt, focus, null, 8);
   }
-  if (S.mode !== 'wipe') applyPose(tgt, poseK);
+  if (S.mode !== 'wipe') applyPose(tgt, poseK); hero.userData.ch.molhado = lerp(hero.userData.ch.molhado, S.mode === 'walk' && waterH(S.pos.x, S.pos.z) - terrainH(S.pos.x, S.pos.z) < 0.4 ? 0 : 1, 1 - Math.exp(-(S.mode === 'walk' ? 0.03 : 3) * dt));
   recoverBlend(dt);
 
   // HUD
@@ -2766,7 +2896,52 @@ function keepCamAboveWater(tube = 0) {
   const wmax = Math.max(waterH(p.x, p.z), waterH(p.x + r, p.z), waterH(p.x - r, p.z), waterH(p.x, p.z + r), waterH(p.x, p.z - r));
   const floor = Math.max(terrainH(p.x, p.z) + 0.5, wmax + lerp(0.55, 0.3, tube));
   if (p.y < floor) p.y = floor;
-  const l = lipAt(p.x, p.z); if (l && p.y > l.lo - 0.3 && p.y < l.hi + 0.3) p.y = tube > 0.3 ? Math.max(floor - 0.1, l.lo - 0.3) : l.hi + 0.35;   // nem dentro do lábio
+  if (tube > 0.3) {   // dentro do tubo: entre a água e o teto, mesmo que a parede ao lado seja alta
+    const l = lipAt(p.x, p.z); if (!l || p.y > l.hi + 0.3) return; const w = waterH(p.x, p.z);
+    p.y = Math.min(p.y, Math.max(w + 0.18, Math.min(l.lo - 0.3, w + 2))); return;
+  }
+  const l = lipAt(p.x, p.z); if (l && p.y > l.lo - 0.3 && p.y < l.hi + 0.3) p.y = l.hi + 0.35;   // nem dentro do lábio
+}
+// no caldo a câmera mergulha junto: fica perto, sempre debaixo da superfície, e balança com a água
+const _cc = new V3(), _cl = new V3();
+function camCaldo(dt, pel, che, h) {
+  const m = _cl.addVectors(pel, che).multiplyScalar(0.5), a = camYaw + Math.sin(clock * 0.7) * 0.5, d = 2.7;
+  _cc.set(m.x - Math.sin(a) * d, m.y - 0.25 + 0.2 * Math.sin(clock * 1.3), m.z - Math.cos(a) * d);
+  const ter = terrainH(_cc.x, _cc.z) + 0.3, sup = waterH(_cc.x, _cc.z) - 0.35; _cc.y = Math.max(ter, Math.min(_cc.y, sup));
+  if (eraDentro) camera.position.lerp(_cc, 1 - Math.exp(-7 * dt)); else camera.position.copy(_cc);
+  const tr = CFG.shake ? 0.05 + 0.22 * RD.arM : 0; camera.position.x += rs(tr) * 0.4; camera.position.y += rs(tr) * 0.4; camera.position.y = Math.min(camera.position.y, waterH(camera.position.x, camera.position.z) - 0.2);
+  camera.lookAt(m); camera.rotateZ(Math.sin(clock * 0.9) * 0.10 + 0.25 * RD.arM * Math.sin(clock * 2.1));
+  if (Math.abs(camera.fov - 74) > 0.05) { camera.fov = lerp(camera.fov, 74, 1 - Math.exp(-5 * dt)); camera.updateProjectionMatrix(); }
+}
+// voando com o lábio ou boiando na espuma: a câmera fica do lado da praia, vendo a onda de frente
+let tuboTapado = 0; const _cv = new V3(); let vacaLugar = 0, vacaTapado = 0;
+function vacaTapa(f, p) {   // tem água ou lábio entre a câmera e o corpo?
+  for (let k = 4; k <= 12; k++) {
+    const t = k / 12, x = lerp(f.x, p.x, t), y = lerp(f.y, p.y, t), z = lerp(f.z, p.z, t);
+    if (y < waveAt(x, z, _lw).h + 0.05) return true;
+    const l = lipAt(x, z); if (l && y > l.lo - 0.1 && y < l.hi + 0.1) return true;
+  }
+  return false;
+}
+// lugares possíveis: na frente da onda, ao longo do tubo (dos dois lados) e colado no corpo
+function vacaPonto(n, f, A, lado, o) {
+  const L = [[lado * (3 + 0.3 * A), 1.2 + 0.12 * A, -5.5 - 0.8 * A], [lado * 1.5, 0.5, -4 - 0.4 * A], [lado * (4 + 0.25 * A), 0.3, -1.6], [-lado * (4 + 0.25 * A), 0.3, -1.6], [lado * 2.6, 0.2, -0.9], [-lado * 2.6, 0.2, -0.9]][n];
+  o.set(f.x + L[0], f.y + L[1], f.z + L[2]); const l = lipAt(o.x, o.z), h = Math.max(waterH(o.x, o.z) + 0.5, terrainH(o.x, o.z) + 0.6);
+  o.y = Math.max(o.y, h + (n < 1 ? 0.6 : 0)); if (l && o.y > l.lo - 0.35 && o.y < l.hi + 0.4) o.y = n > 1 && l.lo - 0.4 > h - 0.2 ? l.lo - 0.4 : l.hi + 0.45; return o;
+}
+function camVaca(dt, pel) {   // devolve false quando não há de onde ver: aí a câmera mergulha
+  const wp = wavePos(pel.x, pel.z, pel.y), A = clamp(wp.A, 1, 14) * smooth(3.2, 1.6, wp.ph), lado = Math.sin(camYaw) > 0 ? -1 : 1;
+  const f = _cl.set(pel.x, Math.max(pel.y, waterH(pel.x, pel.z) - 0.1) + 0.3, pel.z); vacaPonto(vacaLugar, f, A, lado, _cc);
+  const tapado = vacaTapa(f, _cc); let salta = false; vacaTapado = tapado ? vacaTapado + dt : 0;
+  if (tapado && vacaTapado > 0.05) {
+    let n = 0; while (n < 6 && vacaTapa(f, vacaPonto(n, f, A, lado, _cv))) n++;
+    if (n < 6) { vacaLugar = n; _cc.copy(_cv); vacaTapado = 0; salta = vacaTapa(f, camera.position); } else if (vacaTapado > 0.12) return false;
+  }
+  if (salta) camera.position.copy(_cc); else camera.position.lerp(_cc, 1 - Math.exp(-(eraDentro ? 20 : 6) * dt));
+  if (CFG.shake) { const q = Math.min(shakeT, 1) * 0.16; camera.position.x += rs(q); camera.position.y += rs(q); }
+  keepCamAboveWater(vacaLugar > 1 ? 1 : 0); camera.lookAt(f); camYaw = Math.atan2(f.x - camera.position.x, f.z - camera.position.z);
+  if (Math.abs(camera.fov - 62) > 0.05) { camera.fov = lerp(camera.fov, 62, 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
+  return true;
 }
 function camFollow(dt, focus, autoYaw, dist) {
   if (autoYaw !== null && clock - lastLook > 1.6) camYaw += angDiff(autoYaw, camYaw) * (1 - Math.exp(-2.2 * dt));
@@ -2790,10 +2965,18 @@ function camFollow(dt, focus, autoYaw, dist) {
   const tdx = Math.sign(S.vx) || 1;
   if (tube > 0.01 && S.mode === 'ride') {
     const back = S.proneRide ? 2.2 : 2.6;
-    const tc = new V3(focus.x - tdx * back, focus.y - (S.proneRide ? 0.05 : 0.3), focus.z + 0.15);
+    const tc = new V3();
+    for (let q = back; q > 1; q -= 0.4) {   // onde o tubo já fechou atrás, a câmera chega mais perto
+      tc.set(focus.x - tdx * q, focus.y - (S.proneRide ? 0.05 : 0.3), focus.z + 0.15);
+      for (let k = 0; k < 14 && waterH(tc.x, tc.z + 0.25) > focus.y - 0.3; k++) tc.z -= 0.2;   // sai de dentro da parede
+      const lq = lipAt(tc.x, tc.z); if (!lq || lq.lo - waterH(tc.x, tc.z) > 1.1) break;
+    }
     const wtc = waterH(tc.x, tc.z); if (tc.y < wtc + 0.35) tc.y = wtc + 0.35;
+    const lt = lipAt(tc.x, tc.z); if (lt && lt.lo > wtc + 0.5) tc.y = Math.min(tc.y, lt.lo - 0.3);
     want.lerp(tc, smooth(0, 1, tube));
-    snap = lerp(snap, 12, tube);
+    snap = lerp(snap, 12, tube); camera.position.z -= C * dt * tube;   // anda junto com a onda
+    // o lábio fechou entre a câmera e o surfista: entra no tubo de uma vez, sem esperar a transição
+    if (vacaTapa(focus, camera.position)) { if ((tuboTapado += dt) > 0.1 && !vacaTapa(focus, tc)) { want.copy(tc); camera.position.copy(tc); S.tubeCam = Math.max(tube, 0.9); tuboTapado = 0; } } else tuboTapado = 0;
   }
   const floor = Math.max(terrainH(want.x, want.z) + 0.5, waterH(want.x, want.z) + 0.45);
   if (want.y < floor) want.y = floor;
@@ -2820,7 +3003,7 @@ let composer = null, bloomPass = null, gradePass = null;
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uSun: { value: new THREE.Vector2(0.5, 0.5) },
-    uSunVis: { value: 0 }, uFlare: { value: 1 }, uRays: { value: 1 }, uGrain: { value: 1 }, uDrops: { value: 0 }, uTint: { value: new THREE.Color(1, 0.8, 0.55) }, uChroma: { value: 0.012 }
+    uSunVis: { value: 0 }, uFlare: { value: 1 }, uRays: { value: 1 }, uGrain: { value: 1 }, uDrops: { value: 0 }, uTint: { value: new THREE.Color(1, 0.8, 0.55) }, uChroma: { value: 0.004 }
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
@@ -2884,9 +3067,22 @@ if (HAS_POST) {
 }
 let dropsT = 0, shakeT = 0;
 const _sv = new V3();
+/* Debaixo d'água: tudo que está longe some no azul, com luz descendo da superfície. */
+const mergulho = new THREE.Mesh(new THREE.SphereGeometry(24, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, uniforms: { uCorAgua, uTime: waterU.uTime, uAgua: { value: texAgua }, uSunDir: skyU.uSunDir, uSunColor: skyU.uSunColor },
+  vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uCorAgua; uniform float uTime; uniform sampler2D uAgua; uniform vec3 uSunDir; uniform vec3 uSunColor; varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=uCorAgua*mix(1.0,1.7,smoothstep(0.0,1.0,d.y));
+    vec2 q=(d.xz-uSunDir.xz*0.4*d.y)/(1.35-d.y); float r=texture2D(uAgua,vec2(atan(q.y,q.x)*0.8,uTime*0.012)).b+texture2D(uAgua,vec2(atan(q.y,q.x)*1.7,0.3-uTime*0.02)).b-1.0; c+=(uSunColor*0.25+uCorAgua*0.6)*max(r,0.0)*smoothstep(-0.25,0.9,d.y); gl_FragColor=vec4(c,1.0); }` }));
+mergulho.frustumCulled = false; mergulho.visible = false; scene.add(mergulho);
+let eraDentro = false; const fogFora = { c: new THREE.Color(), n: 140, f: 900 };
+function ajustaMergulho() {
+  const d = waterU.uUnder.value > 0.5; uDentro.value = d ? 1 : 0; mergulho.visible = d;
+  if (d) { mergulho.position.copy(camera.position); uCorAgua.value.copy(waterU.uDeep.value).lerp(waterU.uShallow.value, 0.32); if (!eraDentro) { fogFora.c.copy(scene.fog.color); fogFora.n = scene.fog.near; fogFora.f = scene.fog.far; } scene.fog.color.copy(uCorAgua.value); scene.fog.near = 0.5; scene.fog.far = 15; }
+  else if (eraDentro) { scene.fog.color.copy(fogFora.c); scene.fog.near = fogFora.n; scene.fog.far = fogFora.f; dropsT = Math.max(dropsT, 1.8); }
+  eraDentro = d;
+}
 function renderFrame(dt) {
   { const p = 0.45, cx = clamp(camera.position.x, -BH, BH); waterU.uCam.value.set(Math.round(cx / p) * p, 0); }
-  waterU.uUnder.value = camera.position.y < waterH(camera.position.x, camera.position.z) ? 1 : 0;
+  waterU.uUnder.value = camera.position.y < waterH(camera.position.x, camera.position.z) ? 1 : 0; ajustaMergulho();
   sprayU.uScale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360);
   const q = QUAL[CFG.quality];
   const usePost = composer && q.post && (CFG.bloom || CFG.flare || CFG.rays || CFG.grain || CFG.drops);
