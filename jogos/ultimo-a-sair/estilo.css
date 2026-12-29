@@ -4,7 +4,6 @@
 @font-face { font-family: "Bowlby One"; src: url(fontes/bowlby-one.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: Shrikhand; src: url(fontes/shrikhand-400.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Special Elite"; src: url(fontes/special-elite.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: Kalam; src: url(fontes/kalam-700.woff2) format("woff2"); font-display: swap; }
 :root { --papel: #efece2; --papel2: #d9d4c4; --tinta: #1b1d1f; --cinza: #6d6a60; --tijolo: #b23c28; --mostarda: #e2a92b; --verde: #3f7a55; --e: max(14px, env(safe-area-inset-left)); --d: max(14px, env(safe-area-inset-right)); --c: max(12px, env(safe-area-inset-top)); --b: max(12px, env(safe-area-inset-bottom)); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #16181a; color: var(--papel); font: 600 17px/1.36 "Barlow Semi Condensed", "Arial Narrow", sans-serif; }

@@ -3,8 +3,8 @@ import sys, os, json, shutil; NC=os.path.abspath(os.path.dirname(os.path.abspath
 import base_som as bs; from base_som import *; AQ=os.path.dirname(os.path.abspath(__file__)); bs.SAI=AQ+'/../som'; pi=np.pi
 src=open(NC+'/musica.py').read(); k=src.index('T1 ='); exec(src[:k].replace('cache=True','')); src2=open(NC+'/sons.py').read(); a=src2.index('def batida'); b=src2.index('# ---- grava'); exec(src2[a:b])
 # do Noite em Claro (gravações CC0 e sons próprios): só copia
-for n in 'agua gole1 gole2 gole3 mastiga pano pano2 clique fraco buzina sino coracao luzVolta respira ufa bate1 bate2 bate3 pe1 pe2 pe3 pe4 pe5 pe6 pp1 pp2 pp3 pp4 pp5 pp6 bip'.split(): shutil.copy(f'{NC}/../som/{n}.mp3',bs.SAI)
-shutil.copy(NC+'/../som/creditos.json',bs.SAI)
+for n in 'agua gole1 gole2 gole3 mastiga pano pano2 clique fraco buzina sino coracao luzVolta respira bate1 bate2 bate3 pe1 pe2 pe3 pe4 pe5 pe6 pp1 pp2 pp3 pp4 pp5 pp6 bip'.split(): shutil.copy(f'{NC}/../som/{n}.mp3',bs.SAI)
+C=json.load(open(NC+'/../som/creditos.json')); json.dump([q for q in C if q['u'].split('/')[-2] in '87565 140841 108451 112557 144510 169907 175855 179984 198962 202298 261068 51149'.split()],open(bs.SAI+'/creditos.json','w'),ensure_ascii=False)
 salao=lambda x,q=.3: sala(x,.9,q,3200)
 def jt(*L):
     n=max(len(x) for x in L); return sum(np.pad(x,(0,n-len(x))) for x in L)
@@ -25,6 +25,7 @@ for i in range(4): grava(f'pata{i+1}',salao(soma(.4,(0,batida(rng.uniform(58,74)
 grava('escala',salao(soma(1.4,*[(j*.21+rng.uniform(0,.05),jt(batida(rng.uniform(80,120),.2,1400)*.7,estalos(.18,90,700,3000,.006)*.8),rng.uniform(.6,1)) for j in range(6)]),.3),.85)
 grava('vento_golpe',borda(filtro(ruido(.38),300,3800)*np.sin(np.linspace(0,pi,int(.38*SR)))**2.5,.01,.05),.7,'48k'); grava('golpe',soma(.7,(0,batida(62,.4,1300),1),(.01,filtro(ruido(.16),500,5000)*np.exp(-tempo(.16)/.03),.6),(.05,estalos(.3,120,500,2500,.006),.4)),.95)
 grava('ai',filtro(garganta(.42,lambda t:210-70*t/.42,[(760,110,1),(1250,140,.8),(2700,250,.3)],.45,.5,lambda t:np.minimum(1,t/.02)*np.clip((.42-t)/.25,0,1)),90,5000),.75,'48k')
+d=1.1; grava('ufa',borda(filtro(ruido(d),350,3400)*np.sin(np.linspace(0,pi,int(d*SR)))**1.6*(1-.35*np.linspace(0,1,int(d*SR))),.03,.2),.4,'48k')
 # móveis, grade, base
 for i in range(3): grava(f'larga{i+1}',salao(soma(.6,(0,madeira(rng.uniform(105,150),.4),1),(0,batida(70,.3,900),.8),(.055+.02*i,madeira(rng.uniform(170,240),.3),.45)),.22),.9)
 t=tempo(.6); grava('arrasta',borda(filtro(ruido(.6)*(.5+.5*np.abs(np.interp(t,np.linspace(0,.6,24),rng.random(24)))),180,2400)*env2(.6,.08,.2)+madeira(140,.6)*.25,.01,.05),.6,'48k')
