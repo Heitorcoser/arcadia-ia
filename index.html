@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="termos.js" defer></script>
-<script src="idade.js?v=1.72.0"></script>
+<script src="idade.js?v=1.73.0"></script>
 <!-- app instalável (PWA): no iPhone, Safari → Compartilhar → Adicionar à Tela de Início -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0f">
@@ -238,7 +238,7 @@
     .hero{min-height:440px}
   }
 </style>
-<link rel="stylesheet" href="menu.css?v=1.72.0">
+<link rel="stylesheet" href="menu.css?v=1.73.0">
 </head>
 <body>
 <!-- desenhos do menu (os mesmos ícones servem para menu.js e mensagens.js) -->
@@ -423,7 +423,7 @@
 /* Versão e cache: o app (Android/Windows) e o navegador guardam arquivos antigos por um tempo.
    Aqui o site pergunta ao servidor (sem cache) qual é a versão atual, recarrega se esta página
    estiver velha e carrega jogos.js/conta.js com ?v=versão, para nunca usar um arquivo antigo. */
-const VERSAO_HTML = "1.72.0";
+const VERSAO_HTML = "1.73.0";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
@@ -1012,9 +1012,9 @@ window.ARCADIA_INICIAR = () => {
   $i('instalar-android').onclick = async ev => { if (!pedido) return; ev.preventDefault(); ev.stopPropagation(); pedido.prompt(); try { await pedido.userChoice; } catch (e) {} pedido = null; $i('instalar-android').style.display = 'none'; };
 })();
 </script>
-<script src="filtro.js?v=1.72.0" defer></script>
-<script src="moderacao.js?v=1.72.0" defer></script>
-<script src="chat.js?v=1.72.0" defer></script>
-<script src="perfil.js?v=1.72.0" defer></script>
+<script src="filtro.js?v=1.73.0" defer></script>
+<script src="moderacao.js?v=1.73.0" defer></script>
+<script src="chat.js?v=1.73.0" defer></script>
+<script src="perfil.js?v=1.73.0" defer></script>
 </body>
 </html>
