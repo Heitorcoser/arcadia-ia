@@ -327,7 +327,7 @@ function spreadAt(w, x) {
   const dx = x - w.x0;
   if (w.mode === 1) return Math.abs(dx) * 0.004 + 0.9 + 0.5 * Math.sin(x * 0.021 + w.seed) + 0.32 * Math.sin(x * 0.047 + w.seed * 2.3) + 0.16 * Math.sin(x * 0.113 + w.seed * 3.1);
   const s = w.mode === 2 ? dx * w.dir : Math.abs(dx), v = s >= 0 ? w.vp : 34;
-  return (Math.sqrt(dx * dx + w.rr * w.rr) - w.rr) / v + 0.3 * Math.sin(x * 0.05 + w.seed) * (1 - Math.exp(-dx * dx / 900));
+  return (Math.sqrt(dx * dx + w.rr * w.rr) - w.rr) / v + 0.5 * Math.sin(x * 0.05 + w.seed) * (1 - Math.exp(-dx * dx / 900));   // seções: ora corre, ora espera
 }
 function brokenAge(w, x) {
   // na beira tudo quebra, mas não numa linha reta perfeita: o fundo varia e a quebra anda de lado
@@ -409,9 +409,9 @@ function waveAt(x, z, out = _wo) {
   out.h = h; out.foam = foam; return out;
 }
 const waterH = (x, z) => waveAt(x, z).h;
-function grad(x, z) {
+function grad(x, z, gMax = 1.1) {
   const e = 0.3; const h = waterH(x, z); let gx = (waterH(x + e, z) - h) / e, gz = (waterH(x, z + e) - h) / e;
-  const g = Math.hypot(gx, gz); if (g > 1.1) { gx *= 1.1 / g; gz *= 1.1 / g; }   // parede vertical não vira foguete
+  const g = Math.hypot(gx, gz); if (g > gMax) { gx *= gMax / g; gz *= gMax / g; }   // parede vertical não vira foguete
   return { h, gx, gz };
 }
 
@@ -474,7 +474,7 @@ struct Col { float a; float ph; float hc; float A; float L; float zc; float fo; 
 Col coluna(vec4 w, vec4 b, vec4 c, vec4 dd, vec4 ee, vec4 gg, float x){
   Col o; float dx=x-b.x, sp;
   if(b.z>0.5 && b.z<1.5) sp=abs(dx)*0.004+0.9+0.5*sin(x*0.021+gg.z)+0.32*sin(x*0.047+gg.z*2.3)+0.16*sin(x*0.113+gg.z*3.1);
-  else { float s=b.z>1.5?dx*c.y:abs(dx); sp=(sqrt(dx*dx+gg.y*gg.y)-gg.y)/(s>=0.0?c.x:34.0)+0.3*sin(x*0.05+gg.z)*(1.0-exp(-dx*dx/900.0)); }
+  else { float s=b.z>1.5?dx*c.y:abs(dx); sp=(sqrt(dx*dx+gg.y*gg.y)-gg.y)/(s>=0.0?c.x:34.0)+0.5*sin(x*0.05+gg.z)*(1.0-exp(-dx*dx/900.0)); }
   float a=max(b.y-sp, b.w+0.45*sin(x*0.045+w.z*1.7)+0.25*sin(x*0.017+gg.z)); o.a=a;
   float hl=b.z>1.5 ? c.z*smoothstep(-14.0,0.0,dx*c.y) : c.z, ld=w.w;
   float zc=w.x+gg.w*(2.2*sin(x*0.011+gg.z)+1.0*sin(x*0.027+gg.z*1.7)+0.35*sin(x*0.071+w.z)); o.zc=zc;
@@ -1076,11 +1076,11 @@ function makeChar(shortsCol = 0xff6f4f, shorts2Col = 0xffd166) {
    quanto aguenta erro na curva. Onda grande exige mais velocidade na remada para entrar (a parede anda mais rápido que
    você), então no Canhão a Gun faz diferença, como no mar de verdade. */
 const BOARDS = {
-  short: { name: 'Pranchinha', desc: 'curva fechada e manobras rápidas, para ondas normais', len: 1.0, wid: 1.0, paddle: 1.0, catchV: 2.6, turn: 1.0, vmax: 18, tol: 1.0, moveK: 1.0 },
-  long:  { name: 'Long', desc: 'rema rápido e pega até marola; curva aberta; dá para andar no bico', len: 1.5, wid: 1.12, paddle: 1.3, catchV: 1.9, turn: 0.68, vmax: 15, tol: 1.25, moveK: 0.8 },
-  gun:   { name: 'Gun', desc: 'prancha de onda grande: rema forte, é estável e corre muito', len: 1.32, wid: 0.95, paddle: 1.38, catchV: 2.3, turn: 0.78, vmax: 23, tol: 1.4, moveK: 0.9 },
+  short: { name: 'Pranchinha', desc: 'curva fechada e manobras rápidas, para ondas normais', len: 1.0, wid: 1.0, paddle: 1.0, catchV: 2.6, turn: 1.0, vmax: 18, tol: 1.0, moveK: 1.0, c0: 0.15, c1: 0.015, grip: 5.0, hold: 38 },
+  long:  { name: 'Long', desc: 'rema rápido e pega até marola; curva aberta; dá para andar no bico', len: 1.5, wid: 1.12, paddle: 1.3, catchV: 1.9, turn: 0.68, vmax: 15, tol: 1.25, moveK: 0.8, c0: 0.10, c1: 0.021, grip: 4.2, hold: 30 },
+  gun:   { name: 'Gun', desc: 'prancha de onda grande: rema forte, é estável e corre muito', len: 1.32, wid: 0.95, paddle: 1.38, catchV: 2.3, turn: 0.78, vmax: 23, tol: 1.4, moveK: 0.9, c0: 0.14, c1: 0.010, grip: 5.2, hold: 42 },
   // bodyboard: você surfa deitado. Curta, larga e grossa; pega onda fácil, cabe em qualquer tubo (está colado na água)
-  body:  { name: 'Bodyboard', desc: 'surf deitado: pega onda fácil, cabe em tubo pequeno, faz rollo e 360', len: 0.56, wid: 1.32, thick: 1.9, paddle: 1.15, catchV: 2.0, turn: 1.3, vmax: 16, tol: 1.45, moveK: 1.0, prone: true }
+  body:  { name: 'Bodyboard', desc: 'surf deitado: pega onda fácil, cabe em tubo pequeno, faz rollo e 360', len: 0.56, wid: 1.32, thick: 1.9, paddle: 1.15, catchV: 2.0, turn: 1.3, vmax: 16, tol: 1.45, moveK: 1.0, prone: true, c0: 0.18, c1: 0.017, grip: 4.4, hold: 34 }
 };
 // pinturas: liberadas pelos desafios (need = quantos desafios cumpridos)
 const PAINTS = [
@@ -1717,17 +1717,95 @@ function boardRender() {
   s4.appendChild(p4);
 }
 
+/* ---------- Física da surfada ----------
+   Quem surfa escorrega numa rampa de água que anda. Aqui a conta é feita junto com a onda (tudo anda a C para a
+   praia, então a onda fica parada e a água é que corre por baixo da prancha, parede acima):
+   - peso: puxa parede abaixo. Descer troca altura por velocidade e subir devolve, como num half-pipe;
+   - água: sobe a parede e empurra a prancha para cima, mais forte embaixo do que perto da crista. É por isso que
+     existe uma linha onde a prancha se equilibra e corre de lado sozinha (o trim);
+   - quilhas e borda: não deixam escorregar de lado, até certo limite (passou dele, a rabeta solta);
+   - a superfície: a prancha não atravessa a água; se a parede acaba debaixo dela, ela voa. */
+const GSURF = 13.5, _n1 = { h: 0, x: 0, y: 1, z: 0, gx: 0, gz: 0 }, _n2 = { h: 0, x: 0, y: 1, z: 0, gx: 0, gz: 0 };
+function surfN(x, z, o) {
+  const e = 0.28, h = waterH(x, z); let gx = (waterH(x + e, z) - waterH(x - e, z)) / (2 * e), gz = (waterH(x, z + e) - waterH(x, z - e)) / (2 * e);
+  const g = Math.hypot(gx, gz); if (g > 3.6) { gx *= 3.6 / g; gz *= 3.6 / g; }
+  const s = 1 / Math.sqrt(1 + gx * gx + gz * gz); o.h = h; o.gx = gx; o.gz = gz; o.x = -gx * s; o.y = s; o.z = -gz * s; return o;
+}
+/* Onde o surfista está na onda, medido no desenho dela: u = quanto à frente da crista (em comprimentos da onda),
+   f = altura na parede (0 pé, 1 crista), teto = lábio por cima da cabeça (metros livres; 99 = céu aberto). */
+const _wp = { w: null, i: -1, a: -9, ph: -9, hc: 0, A: 0.5, L: 1, d: 99, front: 99, u: -9, f: 0, teto: 99, ld: 1 };
+function wavePos(x, z, y) {
+  const o = _wp; o.w = null; o.i = -1; o.a = -9; o.ph = -9; o.hc = 0; o.A = 0.5; o.L = 1; o.d = 99; o.front = 99; o.u = -9; o.f = 0; o.teto = 99; o.ld = 1;
+  let best = 1e9;
+  for (let i = 0; i < 3; i++) { const c = colW(i, x); if (c.A < 0.12) continue; const fr = c.zc - z; if (fr > -0.9 * c.L - 1 && fr < best && fr < 60) { best = fr; o.i = i; } }
+  if (o.i < 0) return o;
+  const c = colW(o.i, x), w = W[o.i], base = LEVEL * (1 - smooth(40, 120, z));
+  o.w = w; o.a = c.a; o.ph = c.ph; o.hc = c.hc; o.A = Math.max(c.A, 0.3); o.L = c.L; o.front = c.zc - z; o.d = -o.front; o.u = o.front / c.L; o.ld = w.land;
+  o.f = clamp((y - base) / o.A, -0.2, 1.3);
+  if (c.hc > 0.5 && c.ph > 0.05 && c.ph < 1.78 && o.u > OP.u0 && o.u < OP.u1) { const t = tabU(oCe, c.ph, o.u) / 150; if (t < 1.35) o.teto = t * c.A + base - y; }
+  return o;
+}
+// lábio por cima de um ponto do mar: altura de baixo e de cima da lâmina (null se ali é céu aberto)
+const _lp = { lo: 0, hi: 0 };
+function lipAt(x, z) {
+  for (let i = 0; i < 3; i++) {
+    const c = colW(i, x); if (c.hc < 0.3 || c.A < 0.5 || c.ph < 0.05 || c.ph > 1.78) continue;
+    const u = (c.zc - z) / c.L; if (u < -0.4 || u > 1.7) continue;
+    const t = tabU(oCe, c.ph, u) / 150; if (t > 1.3) continue;
+    const base = LEVEL * (1 - smooth(40, 120, z)); _lp.lo = t * c.A + base; _lp.hi = Math.max(_lp.lo + 0.15, (tabU(oEn, c.ph, u) / 200 - 0.1) * c.A + base); return _lp;
+  }
+  return null;
+}
+// água correndo parede acima, vista de quem anda junto com a onda
+function waterFlow(n, wp, foam, out) {   // foam: água branca já anda com a onda, quase não corre
+  const q = clamp(wp.f, 0, 1), up = 0.48 * Math.sqrt(9.8 * wp.A), v = lerp(C * Math.max(1, Math.sqrt(wp.A / 4.5)), Math.max(up, 2.2), wp.u > -0.05 ? q : 0) * (1 - 0.85 * clamp((foam - 0.55) * 1.6, 0, 1) * (wp.ph > 1.15 ? 1 : 0));
+  const k = n.z; out.set(-n.x * k, -n.y * k, 1 - n.z * k); return out.normalize().multiplyScalar(v);   // para trás (z+), encostado na superfície
+}
+const _f = new V3(), _r = new V3(), _u = new V3(), _w = new V3(), _a = new V3(), _nv = new V3();
+function boardDir(yaw, n, out) { const x = Math.sin(yaw), z = Math.cos(yaw); return out.set(x, n.gx * x + n.gz * z, z).normalize(); }
+/* Um quadro de física. S.v = velocidade junto com a onda (3D, encostada na água). Devolve o que aconteceu. */
+function surfMove(dt, turn, o) {
+  const v = S.v, steps = Math.max(1, Math.ceil(dt * 120)), h = dt / steps; let voou = 0, slip = 0;
+  S.pos.z -= C * dt;                                              // a onda andou: vai junto
+  let n = surfN(S.pos.x, S.pos.z, _n1);
+  for (let k = 0; k < steps; k++) {
+    boardDir(S.heading, n, _f); _nv.set(n.x, n.y, n.z);
+    if (turn) { _f.applyAxisAngle(_nv, turn * h); S.heading = Math.atan2(_f.x, _f.z); }
+    _r.crossVectors(_nv, _f);
+    const wp = wavePos(S.pos.x, S.pos.z, n.h); waterFlow(n, wp, waveAt(S.pos.x, S.pos.z).foam, _u);
+    _w.copy(v).sub(_u); const wf = _w.dot(_f), wr = _w.dot(_r);
+    // peso encostado na parede
+    _a.set(0, -GSURF, 0).addScaledVector(_nv, GSURF * n.y);
+    // arrasto ao longo da prancha: pouco quando plana
+    const aw = Math.abs(wf); let drag = o.c0 * wf + o.c1 * wf * aw + (o.brake || 0) * Math.sign(wf) * Math.min(1, aw);
+    _a.addScaledVector(_f, -drag + (o.thrust || 0));
+    // quilhas: seguram de lado até o limite
+    let lat = -o.grip * wr; const lm = o.hold; if (lat > lm) { slip += (lat - lm); lat = lm; } else if (lat < -lm) { slip += (-lat - lm); lat = -lm; }
+    _a.addScaledVector(_r, lat);
+    v.addScaledVector(_a, h); v.addScaledVector(_nv, -v.dot(_nv));
+    S.pos.x = clamp(S.pos.x + v.x * h, -BH, BH); S.pos.z = clamp(S.pos.z + v.z * h, -95, Z0 - 20);
+    n = surfN(S.pos.x, S.pos.z, k & 1 ? _n1 : _n2);
+    _nv.set(n.x, n.y, n.z); const sp = v.length(), vn = v.dot(_nv);
+    if (vn > 0 && sp > 1) { const falta = vn / h - GSURF * n.y; if (falta > 0) voou = Math.max(voou, vn); }
+    v.addScaledVector(_nv, -vn); const s2 = v.length(); if (s2 > 1e-3) v.multiplyScalar(Math.min(sp / s2, 1.6));
+  }
+  const vm = o.vmax; { const s = v.length(); if (s > vm) v.multiplyScalar(vm / s); }
+  S.vx = v.x; S.vz = v.z - C; S.climb = v.y;
+  o.voou = voou; o.slip = slip / steps; o.n = n; return o;
+}
+function surfEnter() { const n = surfN(S.pos.x, S.pos.z, _n1); S.v = S.v || new V3(); S.v.set(S.vx, 0, S.vz + C); S.v.y = n.gx * S.v.x + n.gz * S.v.z; const m = S.v.length(), t = Math.hypot(S.vx, S.vz) + 1; if (m > Math.max(t, 6)) S.v.multiplyScalar(Math.max(t, 6) / m); }
+
 /* ---------- Regras de surf ---------- */
 function nearestWave(x, z) {
   let tw = null, bestF = 1e9;
-  for (const w of W) { const f = w.zc - z; if (f > -3 && f < bestF) { bestF = f; tw = w; } }
+  for (const w of W) { const f = crestZ(w, x) - z; if (f > -3 && f < bestF) { bestF = f; tw = w; } }
   return tw;
 }
 const Q_PRONE = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 const Q_STANCE = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
 function newRide() {
   const tw = nearestWave(S.pos.x, S.pos.z);
-  return { pts: 0, time: 0, tricks: 0, top: 0, moves: {}, combo: 1, lastMove: -9, maxTube: 0, noseT: 0, H: tw ? waveAt(S.pos.x, tw.zc, _lw).h : 0, beach: waveCfg().beach };
+  return { pts: 0, time: 0, tricks: 0, top: 0, moves: {}, combo: 1, lastMove: -9, maxTube: 0, noseT: 0, H: tw ? colW(W.indexOf(tw), S.pos.x).A : 0, beach: waveCfg().beach };
 }
 function startRide() {
   // como foi a entrada na onda
@@ -1735,15 +1813,15 @@ function startRide() {
   const tw = nearestWave(S.pos.x, S.pos.z);
   let late = false;
   if (tw) {
-    const a = brokenAge(tw, S.pos.x), hl = hollowAt(tw, S.pos.x), front = tw.zc - S.pos.z, Hc = waveAt(S.pos.x, tw.zc, _lw).h;
-    if (hl > 0.3 && a > tw.land * 0.15 && a < tw.land + 0.3 && front < Hc * 0.7) {
+    const n0 = surfN(S.pos.x, S.pos.z, _n1), wp = wavePos(S.pos.x, S.pos.z, n0.h), decl = Math.hypot(n0.gx, n0.gz);
+    if (wp.hc > 0.5 && wp.A > 1.3 && wp.ph > 0.14 && wp.ph < 1 && wp.u < 0.35 && wp.f > 0.62) {
       S.ride = newRide();
       rig.add(hero); wipeout('desceu junto com o lábio (por cima da bancada)', 'falls'); return;
     }
-    if (gl > 0.75) {
-      const dhx = -g.gx / gl, dhz = -g.gz / gl;
+    if (decl > 1.15) {
+      const dhx = -n0.gx / decl, dhz = -n0.gz / decl;
       const straight = Math.abs(Math.sin(S.heading) * dhx + Math.cos(S.heading) * dhz);
-      if (straight > 0.92 && S.speed < (CFG.board === 'long' ? 2.4 : 3.4)) {
+      if (straight > 0.9 && decl > (CFG.board === 'gun' || CFG.board === 'body' ? 2.7 : 2.0) && wp.A > 1.2) {
         S.ride = newRide();
         rig.add(hero); wipeout('o bico enterrou no drop', 'nose'); return;
       }
@@ -1754,8 +1832,8 @@ function startRide() {
   rig.add(hero);
   S.popQ0 = hero.quaternion.clone(); S.popP0 = hero.position.clone();
   S.proneRide = !!curBoard().prone;
-  const sp = Math.max(6.5, Math.hypot(S.vx, S.vz) + 2.5);
-  S.vx = Math.sin(S.heading) * sp; S.vz = Math.cos(S.heading) * sp;
+  { const sp = Math.max(C + 0.8, Math.hypot(S.vx, S.vz) + 1.2); S.vx = Math.sin(S.heading) * sp; S.vz = Math.cos(S.heading) * sp; }
+  surfEnter(); S.av = 0; S.foamT = 0; S.suckT = 0; S.hitT = 0; S.slipT = 0; S.autoCr = 0;
   S.ride = newRide();
   if (S.proneRide) { S.ride.time = 0.5; hero.quaternion.copy(Q_PRONE); hero.position.set(0, 0.15, -0.5); }   // deitado: sem levantar
   S.carveT = 0; S.lostT = 0; S.tubeT = 0; S.turn = null; S.pumpPh = 0; S.floatT = 0;
@@ -1790,7 +1868,7 @@ function wipeout(msg, kind = 'lip') {
   const vx = S.vx || 0, vz = S.vz || 0, vy = fromAir ? S.vy : 0;
   S.mode = 'wipe'; S.duck = null; S.rec = null;
   // tempo de caldo: onda maior te segura mais (caldo de 1 m dura ~1,6 s; de 6 m, ~3 s)
-  const twW = nearestWave(S.pos.x, S.pos.z), Hw = twW ? Math.max(waveAt(S.pos.x, twW.zc, _lw).h, 0.5) : 1;
+  const twW = nearestWave(S.pos.x, S.pos.z), Hw = twW ? Math.max(colW(W.indexOf(twW), S.pos.x).A, 0.5) : 1;
   let holdT = 2, carry = null;
   if (kind === 'falls' && twW) { carry = { n: twW.n, t: 0, max: twW.land * 1.3 + 0.6 }; holdT = clamp(1.6 + 0.24 * Hw, 1.8, 4.8); }
   else if (kind === 'falls') kind = 'lip';
@@ -1932,7 +2010,7 @@ function stepSkim(dt, ax, ay, jump, act, tgt) {
       const g = grad(S.pos.x, S.pos.z), climb = S.vx * g.gx + S.vz * g.gz;
       const elev = waterH(S.pos.x, S.pos.z) - Math.max(LEVEL * (1 - smooth(40, 120, S.pos.z)), terrainH(S.pos.x, S.pos.z));
       if (elev > 0.3 && climb > 0.25) {
-        S.mode = 'ride'; S.carveT = 0; S.lostT = 0; S.tubeT = 0; S.turn = null; S.pumpPh = 0; S.floatT = 0; S.proneRide = false;
+        S.mode = 'ride'; S.carveT = 0; S.lostT = 0; S.tubeT = 0; S.turn = null; S.pumpPh = 0; S.floatT = 0; S.proneRide = false; S.v = S.v || new V3(); surfEnter(); S.av = 0; S.foamT = 0; S.suckT = 0; S.hitT = 0; S.slipT = 0; S.autoCr = 0;
         S.popQ0 = hero.quaternion.clone(); S.popP0 = hero.position.clone();
         if (!S.ride) S.ride = newRide();
         S.ride.time = Math.max(S.ride.time, 0.6); S.ride.skim = false;
@@ -2018,9 +2096,9 @@ function standHips(t) { t.hipsY = Math.max(legLen(t.hpLx, t.knL, t.hpLz), legLen
 /* ---------- Loop ---------- */
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion();
 const vUp = new V3(), vF = new V3(), vR = new V3();
-function orientRig(x, z, yaw, bank, k, levelBlend = 0, pitch = 0) {
-  const g = grad(x, z);
-  vUp.set(-g.gx, 1, -g.gz).normalize();
+function orientRig(x, z, yaw, bank, k, levelBlend = 0, pitch = 0, gMax = 1.1) {
+  const g = surfN(x, z, _n1), m = Math.hypot(g.gx, g.gz), q = m > gMax ? gMax / m : 1;
+  vUp.set(-g.gx * q, 1, -g.gz * q).normalize();
   if (levelBlend) vUp.lerp(new V3(0, 1, 0), levelBlend).normalize();
   vF.set(Math.sin(yaw), 0, Math.cos(yaw)); vF.addScaledVector(vUp, -vF.dot(vUp)).normalize();
   vR.crossVectors(vUp, vF);
@@ -2204,9 +2282,11 @@ function step(dt) {
     const BD = curBoard();
     if (!d) { if (ay > 0) S.speed += 3.2 * BD.paddle * MODS.speed * ay * dt; else if (ay < 0) S.speed += 2.5 * ay * dt; }
     S.speed -= S.speed * (d ? 0.3 : 0.75) * dt; S.speed = clamp(S.speed, -1, 5.4 * BD.paddle * MODS.speed);
-    const g = grad(S.pos.x, S.pos.z); const fo = waveAt(S.pos.x, S.pos.z).foam;
+    const g = grad(S.pos.x, S.pos.z, 1.7); const fo = waveAt(S.pos.x, S.pos.z).foam;
+    if (g.gz > 0.15 && Math.cos(S.heading) < 0 && S.speed > 3.9 * BD.paddle) S.speed = lerp(S.speed, 3.9 * BD.paddle, 1 - Math.exp(-3 * dt));   // a água sobe a parede contra você: a remada rende menos
     const shield = 1 - 0.85 * prot;
-    S.wx += -g.gx * 7 * dt * shield; S.wz += (-g.gz * 7 - fo * 8) * dt * shield;
+    const wpR = wavePos(S.pos.x, S.pos.z, g.h), ks = lerp(7.5, 6, smooth(0.25, 0.8, Math.hypot(g.gx, g.gz))) * lerp(1, 0.15 + smooth(0.28, 0.6, wpR.f), smooth(0.8, 2, wpR.A) * (wpR.ph < 1 ? 1 : 0));   // no pé a água te puxa parede acima; do meio para cima você desce
+    S.wx += -g.gx * ks * dt * shield; S.wz += (-g.gz * ks - fo * 8) * dt * shield;
     const dmp = Math.exp(-1.3 * dt); S.wx *= dmp; S.wz *= dmp;
     if (d && prot > 0.5) d.absorbed = Math.max(d.absorbed, fo + Math.max(0, g.gz));    // o que passou por cima
     const fx = Math.sin(S.heading), fz = Math.cos(S.heading);
@@ -2237,13 +2317,13 @@ function step(dt) {
     if (ay > 0 && !d && Math.random() < dt * 14) emit(rig.position.x + fx * 0.3, h + 0.1, rig.position.z + fz * 0.3, -fx, 1.4, -fz, 2, 0.5);
 
     const toShore = -(S.vz) > 2.0;
-    const onFace = g.gz > 0.12;
+    const onFace = g.gz > 0.22;
     // onda grande anda mais rápido que você: precisa de mais velocidade na remada para entrar (prancha maior ajuda)
     const tw0 = nearestWave(S.pos.x, S.pos.z);
-    const Hn = tw0 ? waveAt(S.pos.x, tw0.zc, _lw).h : 0;
-    const needV = BD.catchV + Math.max(0, Hn - 8) * 0.12;
+    const Hn = tw0 ? colW(W.indexOf(tw0), S.pos.x).A : 0;
+    const needV = C * 0.66 * Math.sqrt(BD.catchV / 2.6) + Math.max(0, Hn - 8) * 0.05;   // a onda só leva quem já anda quase na velocidade dela
     const fastEnough = Math.hypot(S.vx, S.vz) > needV;
-    const canCatch = !d && onFace && toShore && fastEnough;
+    const wpP = wavePos(S.pos.x, S.pos.z, h), canCatch = !d && onFace && toShore && fastEnough && !(wpP.hc > 0.5 && wpP.ph > 0.3) && wpP.f > 0.38 * smooth(0.8, 2, wpP.A);
     S.canCatch = canCatch;
     const tooSlowBig = !d && onFace && toShore && !fastEnough && Hn > 8;
     // lábio caindo em cima de quem está remando (no ponto de impacto): sem duck dive, é vaca
@@ -2254,20 +2334,17 @@ function step(dt) {
       if (hollowAt(w, S.pos.x) >= 0.5 && aw > -0.8 && aw < w.land && fr > 0 && fr < 12) lipIncoming = true;
     }
     if (tw0 && !canCatch && prot < 0.5) {
-      const aw = brokenAge(tw0, S.pos.x), hlw = hollowAt(tw0, S.pos.x), Hw = waveAt(S.pos.x, tw0.zc, _lw).h, fr = tw0.zc - S.pos.z;
-      const lf = 1.25 * Hw * (0.75 + 0.25 * Math.min(hlw, 1.5));
-      // na crista quando o lábio está saindo: a água sobe a parede e te leva junto por cima da bancada
-      if (hlw >= 0.5 && Hw > 1.8 && aw > 0 && aw < tw0.land * 0.6 && fr > -1.0 && fr < 0.9) {
-        wipeout('o lábio te sugou por cima da bancada · fure a onda (ESPAÇO) antes', 'falls');
-      }
-      // quem está entre a crista e o ponto onde o lábio cai, na hora em que ele cai, é sugado e leva o caldo
-      else if (hlw >= 0.5 && Hw > 1.8 && aw >= tw0.land * 0.85 && aw < tw0.land + 0.35 && fr > -0.5 && fr < lf + 1.0) {
-        wipeout('o lábio caiu na sua cabeça · aperte ESPAÇO para furar a onda', 'lip');
+      const wp = wavePos(S.pos.x, S.pos.z, h);
+      if (wp.hc > 0.5 && wp.A > 1.5) {
+        // na crista quando o lábio está saindo: a água sobe a parede e te leva junto por cima da bancada
+        if (wp.ph > 0.05 && wp.ph < 0.6 && wp.u > -0.12 && wp.u < 0.2 && wp.f > 0.8) wipeout('o lábio te sugou por cima da bancada · fure a onda (ESPAÇO) antes', 'falls');
+        // embaixo do lábio: quando não cabe mais ninguém entre a água e ele, é na cabeça
+        else if (wp.teto < 0.55 && wp.ph > 0.3) wipeout('o lábio caiu na sua cabeça · aperte ESPAÇO para furar a onda', 'lip');
       }
     }
     if (S.mode !== 'paddle') { /* tomou a vaca agora */ }
     else if (d) (hud.wave.textContent = '', setHint(d.rel ? 'Subindo do outro lado…' : 'Furando a onda… segure <b>ESPAÇO</b> embaixo · fôlego ' + Math.max(0, d.max - d.t).toFixed(1).replace('.', ',') + ' s'));
-    else if (canCatch) { setHint(g.gz > 0.75 ? 'Drop atrasado! <b>ESPAÇO</b> e vire de lado para não enterrar o bico' : '<b>ESPAÇO</b> ficar de pé!'); if (jump) { startRide(); } }
+    else if (canCatch) { setHint(g.gz > 1.3 ? 'Drop atrasado! <b>ESPAÇO</b> e vire de lado para não enterrar o bico' : '<b>ESPAÇO</b> ficar de pé!'); if (jump) { startRide(); } }
     else if (jump && S.duckCool <= 0 && depth > 1.0 && !toShore && !tooSlowBig) {   // duck dive só remando para o fundo
       S.duck = { t: 0, D: 0.8 + 0.5 * clamp(S.speed / 4, 0, 1), max: 1.8, rel: 0, absorbed: 0 };
       emit(S.pos.x + fx, h + 0.1, S.pos.z + fz, 0, 2.2, 0, 14, 0.7); splashSound(0.35);
@@ -2296,55 +2373,44 @@ function step(dt) {
     hud.wave.textContent = '';
     const r = S.ride; r.time += dt;
     const POP = 0.38, popping = r.time < POP;
-    const g = grad(S.pos.x, S.pos.z), gl = Math.hypot(g.gx, g.gz);
-    const wfm = waveAt(S.pos.x, S.pos.z).foam;
-    // onde estou na onda
-    const tw = nearestWave(S.pos.x, S.pos.z);
-    let a = -9, hl = 0, Hc = 1, front = 99, ld = 1;
-    if (tw) { a = brokenAge(tw, S.pos.x); hl = hollowAt(tw, S.pos.x); Hc = Math.max(waveAt(S.pos.x, tw.zc, _lw).h, 0.5); front = tw.zc - S.pos.z; ld = tw.land; }
-    const hNow = g.h;
-    const fFace = clamp(hNow / Hc, 0, 1.2);              // 0 = base, 1 = crista
-    let sp = Math.hypot(S.vx, S.vz);
-    // virar: quanto mais rápido, mais aberta a curva
     const BR = curBoard();
-    const turnRate = popping ? 0 : (2.7 - clamp(sp / 22, 0, 0.9)) * BR.turn;
-    const dHead = -ax * turnRate * dt;
-    S.heading += dHead;
-    const tr = Math.abs(dHead) / dt;
-    // gravidade: descer a parede é o que dá velocidade
-    S.vx += -g.gx * 20 * dt; S.vz += -g.gz * 20 * dt;
-    sp = Math.hypot(S.vx, S.vz);
-    const vhx = S.vx / (sp || 1), vhz = S.vz / (sp || 1);
-    const down = -(vhx * g.gx + vhz * g.gz);             // > 0 descendo a parede
-    // bombear: comprimir e estender só rende na descida; pular à toa no plano freia
-    if (ay > 0 && !popping && CFG.board !== 'long') {   // na Long, W anda até o bico (ela quase não bombeia)
-      S.pumpPh += dt * 8.5;
-      const beat = Math.max(0, Math.sin(S.pumpPh));
-      if (down > 0.04 && gl > 0.08) sp += 5.0 * Math.min(down * 2.5, 1) * beat * dt;
-      else sp -= 0.6 * dt;
+    const n0 = surfN(S.pos.x, S.pos.z - C * dt, _n1), slope = Math.hypot(n0.gx, n0.gz), sinT = Math.sqrt(Math.max(0, 1 - n0.y * n0.y));
+    let wp = wavePos(S.pos.x, S.pos.z - C * dt, n0.h);
+    const low = S.proneRide ? 1.15 : Math.max(cr, 0.75 * (S.autoCr || 0));
+    // virar: quem manda é a borda. A prancha deita aos poucos e a curva abre com a velocidade
+    boardDir(S.heading, n0, _f); const dir = Math.sign(_f.x) || 1, v0 = S.v.length();
+    const rate = (3.6 - clamp(Math.hypot(S.vx, S.vz) / 8, 0, 1.6)) * BR.turn;
+    let want = -ax * rate;
+    // descer já de lado, para onde a onda abre (na onda que abre para os dois lados, para o lado em que você está virado)
+    if (popping && Math.abs(ax) < 0.12 && wp.w) {
+      const lado = wp.w.mode === 2 ? wp.w.dir : Math.abs(Math.sin(S.heading)) > 0.12 ? Math.sign(Math.sin(S.heading)) : Math.sign(S.pos.x - wp.w.x0) || 1;
+      want = clamp(angDiff(lado * Math.PI * 0.62, S.heading) * 5, -3.2, 3.2);
     }
-    // trim: linha alta e de lado na parede ganha velocidade sem esforço
-    const across = Math.abs(Math.sin(S.heading));
-    if (fFace > 0.45 && fFace < 0.95 && across > 0.55 && gl > 0.15 && Math.abs(ax) < 0.3) sp += 1.1 * dt;
-    // trilho: a quilha segura mais quando está rápido
-    const vAng = Math.atan2(S.vx, S.vz);
-    const diff = angDiff(S.heading, vAng);
-    const gripK = 2.0 + clamp(sp / 5, 0, 1.6) * 2.6;
-    const nAng = vAng + diff * (1 - Math.exp(-gripK * dt));
-    // curva fechada mata a velocidade, curva aberta conserva; cavada de base bem feita devolve
-    sp *= 1 - (Math.abs(diff) * 0.22 + tr * tr * 0.018) * dt;
-    if (fFace < 0.35 && tr > 1.1 && sp > 6.5 && gl > 0.1) sp += 0.9 * tr * dt;
-    // atrito; S estola (segura no tubo); embaixo e sem parede a prancha morre
-    sp -= (0.17 * sp + 0.009 * sp * sp + (ay < 0 ? 5.5 : 0) + (fFace < 0.12 && gl < 0.06 ? 1.6 : 0)) * dt;
-    sp = clamp(sp, 0, BR.vmax * MODS.speed);
-    S.vx = Math.sin(nAng) * sp; S.vz = Math.cos(nAng) * sp;
-    if (Math.abs(ax) < 0.1) S.heading += angDiff(nAng, S.heading) * (1 - Math.exp(-2 * dt));
-    S.pos.x = clamp(S.pos.x + S.vx * dt, -BH, BH); S.pos.z = clamp(S.pos.z + S.vz * dt, -95, Z0 - 20);
-    const h = waterH(S.pos.x, S.pos.z); const depth = h - terrainH(S.pos.x, S.pos.z);
-    const climb = (S.vx * g.gx + S.vz * g.gz);
+    if (Math.abs(ax) < 0.12 && !popping && slope > 0.12 && wp.i >= 0 && wp.u > -0.4 && Math.abs(_f.x) > 0.25) {
+      // sem ninguém virando, o surfista segura a linha: aponta um pouco para baixo para ter velocidade, mais ainda se o
+      // lábio está perto da cabeça ou se está alto demais
+      const beta = Math.asin(clamp(-_f.y / Math.max(sinT, 0.05), -1, 1)), vp = Math.min(wp.w.vp, 16);
+      let alvo = clamp(0.10 + (vp * 1.1 - Math.abs(S.v.x)) * 0.055, -0.12, 0.55);
+      if (wp.f > 0.62) alvo += (wp.f - 0.62) * 1.8; if (wp.f < 0.22) alvo -= (0.22 - wp.f) * 3;
+      if (wp.teto < 2.4) alvo += (2.4 - wp.teto) * 0.22;
+      want = dir * clamp((clamp(alvo, -0.6, 1) - beta) * 4, -1.6, 1.6);
+    }
+    S.av = lerp(S.av || 0, want, 1 - Math.exp(-(Math.abs(ax) > 0.12 ? 11 : 7) * dt));
+    // bombear: afundar as pernas embaixo e esticar em cima empurra a prancha parede afora
+    let thrust = r.time < 0.9 && slope > 0.15 ? 7 * (1 - r.time / 0.9) : 0;   // o empurrão de quem acabou de levantar
+    if (ay > 0 && !popping && CFG.board !== 'long') { S.pumpPh += dt * 8.5; if (slope > 0.1) thrust = 6.2 * Math.max(0, Math.sin(S.pumpPh)); }
+    const nosing = CFG.board === 'long' && !popping && ay > 0 && v0 > 3.5 && wp.f > 0.15;
+    if (nosing && (S.noseK || 0) > 0.5) thrust += 2.0;
+    const mv = surfMove(dt, S.av, { c0: BR.c0, c1: BR.c1, grip: BR.grip, hold: BR.hold, vmax: (BR.vmax + 4) * MODS.speed, thrust: thrust * MODS.speed, brake: ay < 0 ? 5 : 0 });
+    const g = mv.n, h = g.h, gl = Math.hypot(g.gx, g.gz), depth = h - terrainH(S.pos.x, S.pos.z), climb = S.climb;
+    const dHead = S.av * dt, tr = Math.abs(S.av), sp = Math.hypot(S.vx, S.vz);
+    const wfm = waveAt(S.pos.x, S.pos.z).foam;
+    wp = wavePos(S.pos.x, S.pos.z, h);
+    const tw = wp.w, a = wp.a, hl = tw ? hollowAt(tw, S.pos.x) : 0, Hc = Math.max(wp.A, 0.5), front = wp.front, ld = wp.ld, fFace = wp.f;
+    const nAng = Math.atan2(S.vx, S.vz);
     rig.position.set(S.pos.x, h + 0.04, S.pos.z);
-    const bank = -ax * 0.5 * clamp(sp / 9, 0.2, 1);
-    orientRig(S.pos.x, S.pos.z, S.heading, bank, 1 - Math.exp(-10 * dt));
+    S.lean = lerp(S.lean || 0, clamp(S.av * v0 * 0.035, -0.62, 0.62), 1 - Math.exp(-9 * dt));
+    orientRig(S.pos.x, S.pos.z, S.heading, S.lean, 1 - Math.exp(-14 * dt), 0, 0, 1.75);
     // levantar: de deitado para em pé
     if (popping) {
       const k = smooth(0, 1, r.time / POP);
@@ -2352,11 +2418,9 @@ function step(dt) {
       hero.position.set(lerp(S.popP0.x, 0, k), lerp(S.popP0.y, 0.04, k) + Math.sin(k * Math.PI) * 0.25, lerp(S.popP0.z, 0.05, k));
     } else if (r.time < POP + 0.1) { hero.quaternion.copy(Q_STANCE); hero.position.set(0, 0.04, 0.05); }
     // Long: segurando W o surfista caminha até o bico ("hang ten"); na parede, o peso no bico faz a prancha correr
-    const nosing = CFG.board === 'long' && !popping && ay > 0 && sp > 4 && fFace > 0.2;
     S.noseK = lerp(S.noseK || 0, nosing ? 1 : 0, 1 - Math.exp(-2.5 * dt));
     if (S.proneRide) { hero.quaternion.copy(Q_PRONE); hero.position.set(0, 0.15, -0.5); }
     else if (!popping && r.time >= POP + 0.1) hero.position.z = 0.05 + 0.62 * (S.noseK || 0);
-    if (nosing && S.noseK > 0.5) { sp = Math.min(sp + 1.6 * dt, BR.vmax); S.vx = Math.sin(nAng) * sp; S.vz = Math.cos(nAng) * sp; }
     if (nosing && S.noseK > 0.8) { r.noseT += dt; if (r.noseT >= 2 && !r.hangTen) { r.hangTen = true; award(r, 'Hang ten', 350, 'no bico'); chDone('bico'); } } else if (!nosing) r.noseT = 0;
     if (!r.giant && !popping && r.beach === 'canhao' && (r.H || 0) >= 15 && r.time > 3) { r.giant = true; chDone('gigante'); }
     // pontos de linha
@@ -2367,7 +2431,7 @@ function step(dt) {
     if (Math.abs(ax) > 0.45 && !popping) {
       if (!S.turn) S.turn = { acc: 0, f0: fFace, dx0: Math.sign(Math.sin(S.heading)), foam0: wfm, sp0: sp };
       S.turn.acc += Math.abs(dHead);
-      if (sp > 6 && Math.random() < dt * 30) emit(S.pos.x - fx * 0.7, h + 0.1, S.pos.z - fz * 0.7, -Math.cos(S.heading) * ax * 4, 1.5 + tr * 1.2, Math.sin(S.heading) * ax * 4, 3, 0.6);
+      if (v0 > 4 && Math.random() < dt * 30) emit(S.pos.x - fx * 0.7, h + 0.1, S.pos.z - fz * 0.7, -Math.cos(S.heading) * ax * 4, 1.5 + tr * 1.2, Math.sin(S.heading) * ax * 4, 3, 0.6);
     } else if (S.turn) {
       const t = S.turn; S.turn = null;
       if (t.acc > 0.9 && sp > 4.5) {
@@ -2430,25 +2494,23 @@ function step(dt) {
     if (popping) { tgt.hipsY = lerp(0.95, tgt.hipsY, r.time / POP); }
     poseK = popping ? 1 - Math.exp(-14 * dt) : 1 - Math.exp(-10 * dt);
     // aéreo: sair pela crista subindo rápido
-    if (jump && !popping && sp > 8.5 && climb > 1.2) {
-      S.mode = 'air'; S.y = h + 0.04; S.vy = 4.5 + sp * 0.32 + climb * 0.4; S.spin = 0;
+    const rampa = !popping && fFace > 0.5 && climb > 1.6;
+    if (rampa && (jump || (mv.voou > 1.6 && fFace > 0.72 && climb > 3))) {
+      S.mode = 'air'; S.y = h + 0.05; S.vy = climb * 0.95 + (jump ? 2.8 : 0.6); S.spin = 0; S.spinV = S.av * 0.6;
+      S.vz = Math.min(S.vz, -C - 0.6);                       // sai para a frente da onda, senão cai atrás dela
       emit(S.pos.x, h, S.pos.z, 0, 4, 0, 30, 1.6); splashSound(0.3);
     }
     // tubo e fechadeira
-    /* Regras do tubo (antes: vaca no instante em que o lábio tocava a água na sua coluna, até atrás da crista).
-       Agora, como no mar: o lábio cai a ~1,25·H na frente da crista. Quem está debaixo desse ponto leva o lábio
-       na cabeça; quem está mais fundo, entre a parede e o lábio, continua no bolsão de ar até o tubo desabar
-       (colapso ≈ 0,35 s + 0,05 s por metro de onda depois do lábio tocar). Correndo mais que a abertura você sai. */
-    const landFront = 1.25 * Hc * (0.75 + 0.25 * Math.min(hl, 1.5));
-    const collapseT = ld + 0.35 + 0.05 * Hc;
-    // agachado você fica ~0,6 m mais baixo (deitado no bodyboard, mais ainda): cabe em tubo menor, entra mais fundo e
-    // o lábio precisa cair mais perto para te acertar
-    const low = S.proneRide ? 1.15 : cr;
-    const covered = hl >= 0.5 && Hc > 1.5 - 0.6 * low && a > ld * 0.25 && a < collapseT && front > 0.1 && front < landFront - 0.3 + 0.3 * low;
-    const lipHit = hl >= 0.5 && Hc > 1.2 && a >= ld * 0.92 && a < ld + 0.3 && Math.abs(front - landFront) < 0.9 - 0.35 * Math.min(low, 1);
-    const closedOut = hl >= 0.5 && Hc > 1.2 && a >= collapseT && a < collapseT + 0.6 && front > 0.1 && front < landFront + 0.6;
-    const crashed = lipHit || closedOut;
-    const inPocket = hl >= 0.5 && a < collapseT + 0.1;                     // espuma de crista/lábio, não água branca
+    /* O tubo é medido no desenho da onda: 'teto' é quanto sobra entre a água embaixo da prancha e o lábio em cima da
+       cabeça. Cabe? Está no tubo. Não cabe? O lábio pegou você (caindo) ou o tubo fechou (depois de cair). */
+    const altura = S.proneRide ? 0.42 : lerp(1.12, 0.62, Math.min(low, 1));
+    const teto = wp.teto, dentro = teto < 90 && wp.u > 0;
+    const covered = dentro && teto >= altura && Hc > 1.0;
+    S.autoCr = lerp(S.autoCr || 0, dentro ? clamp((2.1 - teto) / 1.0, 0, 1) : 0, 1 - Math.exp(-7 * dt));   // abaixa sozinho quando o teto desce
+    S.hitT = dentro && teto < altura ? (S.hitT || 0) + dt : 0;
+    const naRaiz = fFace > 0.6 && wp.ph < 0.85;               // colado na raiz do lábio: ele leva junto
+    const crashed = S.hitT > 0.07 && !naRaiz && Hc > 1.35, closedOut = crashed && wp.ph > 1.2;
+    const inPocket = wp.hc > 0.5 ? wp.ph < 1.75 : wp.ph < 1.2;             // espuma de crista/lábio, não água branca
     const closing = !covered && tw && tw.close > 0.5 && a > -1.2 && a < ld * 0.25 && front < Hc * 1.4;
     S.tubeCam = lerp(S.tubeCam || 0, covered ? 1 : 0, 1 - Math.exp(-3 * dt));
     if (covered) {
@@ -2463,35 +2525,38 @@ function step(dt) {
     }
     // fim da onda
     // subiu demais na hora em que o lábio sai: a água da crista sobe e te leva junto ("over the falls")
-    const sucked = !covered && !popping && hl >= 0.5 && Hc > 1.4 && a > ld * 0.02 && a < ld * 0.6 && fFace > 0.78 && front > -0.6 && front < Hc * 0.55;
-    if (sucked && !crashed) { S.tubeT = 0; wipeout('subiu na crista na hora errada: o lábio te sugou e te jogou junto', 'falls'); }
+    const naCrista = !popping && wp.hc > 0.5 && Hc > 1.3 && wp.ph > 0.02 && wp.ph < 0.8 && ((wp.u > -0.3 && wp.u < 0.16 && fFace > 0.84 && climb > -1.5) || (S.hitT > 0.07 && naRaiz));
+    S.suckT = naCrista ? (S.suckT || 0) + dt : 0;
+    if (S.mode === 'air') { S.tubeT = 0; }
+    else if (S.suckT > 0.16) { S.tubeT = 0; wipeout('subiu na crista na hora errada: o lábio te sugou e te jogou junto', 'falls'); }
     else if (crashed) { const inTube = S.tubeT > 0.3; S.tubeT = 0; wipeout(closedOut ? (inTube ? 'o tubo fechou com você dentro · acelere (W) para sair antes' : 'a onda fechou em cima') : 'o lábio caiu bem na sua cabeça', closedOut ? 'close' : 'lip'); }
     else if (act && !popping) { endRide('kick'); S.speed = Math.min(sp * 0.4, 4); S.wx = S.wz = 0; enterPaddle(false); }
     else if (depth < 0.55 && sp > 1.2 && !S.proneRide) { toSkim(); pop('Skim', 'em pé, deslizando na areia'); }
     else if (depth < 0.55) { endRide('shore'); S.facing = S.heading; S.y = terrainH(S.pos.x, S.pos.z); enterWalk(); }
-    else if (wfm > 0.85 && sp < 4.2 - 1.2 * cr && !popping && !covered && !inPocket) wipeout('a espuma te engoliu', 'foam');
-    else if (!popping && !covered && Math.abs(diff) > 1.45 * BR.tol * (1 + 0.2 * cr) && sp < 4.5 && Math.abs(ax) > 0.5) wipeout('a rabeta soltou na curva', 'rail');
-    else if ((g.gz < -0.02 && sp < 4.5) || (h < 0.35 && sp < 2.5)) { S.lostT += dt; if (S.lostT > 0.7) { endRide('lost'); S.speed = sp * 0.5; S.wx = S.wz = 0; enterPaddle(false); } }
+    else if ((S.foamT = !popping && !covered && !inPocket && wfm > 0.7 && Math.abs(Math.sin(S.heading)) > 0.55 && Hc > 0.8 ? (S.foamT || 0) + dt * clamp(Hc / 2, 0.6, 1.6) * (1 - 0.45 * low) / BR.tol : Math.max(0, (S.foamT || 0) - dt)) > 1.7) wipeout('a espuma pegou a prancha de lado', 'foam');
+    else if ((S.slipT = !popping && mv.slip > 9 * BR.tol && Math.abs(ax) > 0.6 ? (S.slipT || 0) + dt : Math.max(0, (S.slipT || 0) - 2 * dt)) > 0.5 / (1 + 0.3 * cr)) wipeout('a rabeta soltou na curva', 'rail');
+    else if (!tw || wp.u < -0.75 || (fFace < 0.12 && S.vz > -C * 0.45 && gl < 0.08) || (h < 0.35 && sp < 2.5)) { S.lostT += dt; if (S.lostT > 0.7) { endRide('lost'); S.speed = sp * 0.5; S.wx = S.wz = 0; enterPaddle(false); } }
     else S.lostT = 0;
     if (S.mode === 'ride') {
       if (popping) setHint('Levantando…');
       else if (covered) setHint('<b>DENTRO DO TUBO!</b> <b>Ctrl</b> abaixa · <b>S</b> estola para ficar fundo · <b>W</b> acelera para sair');
       else if (closing) setHint('Vai fechar tudo! Aperte <b>E</b> para sair da onda');
-      else if (sp > 8.5 && climb > 1.2) setHint('<b>ESPAÇO</b> agora para voar!');
+      else if (rampa) setHint('<b>ESPAÇO</b> agora para voar!');
       else if (fFace < 0.3 && sp > 6) setHint('Embaixo da onda: vire forte (<b>A/D</b>) para a cavada de base');
       else if (fFace > 0.7) setHint('No topo: vire de volta para a batida, ou siga de lado no trim');
       else setHint((CFG.board === 'long' ? '<b>W</b> anda até o bico' : '<b>W</b> bombeia na descida') + ' · <b>A/D</b> manobras · <b>S</b> estola · <b>E</b> sai da onda');
       setMode(covered ? 'No tubo' : 'Surfando', 'ride');
     }
     focus.set(rig.position.x, rig.position.y + (S.proneRide ? 0.75 : 1.3 - 0.6 * cr), rig.position.z);
-    const camYawT = Math.atan2(S.vx * 0.6 + fx * 0.4, S.vz * 0.6 + fz * 0.4);
+    // câmera um pouco para o lado da praia, para a parede da onda ficar sempre na tela
+    let camYawT = Math.atan2(S.vx * 0.6 + fx * 0.4, S.vz * 0.6 + fz * 0.4); { const l = Math.abs(Math.sin(camYawT)); if (l > 0.5 && fFace > -0.1) camYawT = Math.sign(camYawT) * (Math.abs(camYawT) - 0.5 * smooth(0.5, 0.9, l)); }
     camFollow(dt, focus, camYawT, 8.5);
   }
 
   else if (S.mode === 'air') {
     S.pos.x = clamp(S.pos.x + S.vx * dt, -BH, BH); S.pos.z = clamp(S.pos.z + S.vz * dt, -95, Z0 - 20);
-    S.vy -= 19 * (MODS.lowGrav ? 0.3 : 1) * dt; S.y += S.vy * dt;
-    S.spin += -ax * 7.5 * dt;
+    S.vy -= GSURF * (MODS.lowGrav ? 0.3 : 1) * dt; S.y += S.vy * dt;
+    S.spinV = lerp(S.spinV || 0, -ax * 7.2, 1 - Math.exp(-(Math.abs(ax) > 0.1 ? 5 : 1.6) * dt)); S.spin += S.spinV * dt;   // o giro tem inércia
     if (S.ride) S.ride.pts += dt * 30;
     rig.position.set(S.pos.x, S.y, S.pos.z);
     const yaw = S.heading + S.spin;
@@ -2509,9 +2574,13 @@ function step(dt) {
       if (clean || reverse) {
         S.mode = 'ride'; S.heading = S.heading + S.spin + (reverse ? 0 : 0);
         if (reverse) S.heading += Math.PI;
-        const sp = Math.hypot(S.vx, S.vz) * 0.92; S.vx = Math.sin(S.heading) * sp; S.vz = Math.cos(S.heading) * sp;
-        const bonus = 350 + deg * 2.5; award(S.ride, S.proneRide ? (deg >= 360 ? 'El rollo ' + deg + '°' : deg ? 'ARS ' + deg + '°' : 'Aéreo deitado') : deg >= 180 ? 'Aéreo ' + deg + '°' : 'Aéreo', bonus);
-        if (deg >= 360) chDone('aereo360');
+        // a parede recebe a prancha: só o que bate de frente na água se perde
+        const nl = surfN(S.pos.x, S.pos.z, _n1), v = S.v; v.set(S.vx, S.vy, S.vz + C); const bate = -(v.x * nl.x + v.y * nl.y + v.z * nl.z);
+        v.x += nl.x * bate; v.y += nl.y * bate; v.z += nl.z * bate; v.multiplyScalar(0.94); S.vx = v.x; S.vz = v.z - C;
+        if (bate > 11.5) { S.mode = 'air'; wipeout('caiu seco no plano', 'air'); }
+        S.av = 0; S.suckT = 0; S.hitT = 0; S.lostT = 0;
+        const bonus = 350 + deg * 2.5; if (S.mode === 'ride') award(S.ride, S.proneRide ? (deg >= 360 ? 'El rollo ' + deg + '°' : deg ? 'ARS ' + deg + '°' : 'Aéreo deitado') : deg >= 180 ? 'Aéreo ' + deg + '°' : 'Aéreo', bonus);
+        if (deg >= 360 && S.mode === 'ride') chDone('aereo360');
         emit(S.pos.x, h, S.pos.z, 0, 3, 0, 40, 1.8); splashSound(0.6);
       } else { S.heading += S.spin; wipeout('caiu de lado no aéreo', 'air'); }
     }
@@ -2572,12 +2641,7 @@ function camBlocked(f, p) {
   for (let k = 2; k <= 10; k++) {
     const t = k / 10, x = f.x + (p.x - f.x) * t, y = f.y + (p.y - f.y) * t, z = f.z + (p.z - f.z) * t;
     if (y < waveAt(x, z, _lw).h + 0.2) return true;
-    for (const w of W) {
-      if (hollowAt(w, x) < 0.3) continue;
-      const a = brokenAge(w, x); if (a < -0.2 || a > w.land + 0.6) continue;
-      const H = w.height, fr = w.zc - z;
-      if (fr > -1.2 && fr < 1.5 * H && y > 0.55 * H && y < 1.3 * H + 0.5) return true;
-    }
+    const l = lipAt(x, z); if (l && y > l.lo - 0.2 && y < l.hi + 0.2) return true;
   }
   return false;
 }
@@ -2591,6 +2655,7 @@ function keepCamAboveWater(tube = 0) {
   const wmax = Math.max(waterH(p.x, p.z), waterH(p.x + r, p.z), waterH(p.x - r, p.z), waterH(p.x, p.z + r), waterH(p.x, p.z - r));
   const floor = Math.max(terrainH(p.x, p.z) + 0.5, wmax + lerp(0.55, 0.3, tube));
   if (p.y < floor) p.y = floor;
+  const l = lipAt(p.x, p.z); if (l && p.y > l.lo - 0.3 && p.y < l.hi + 0.3) p.y = tube > 0.3 ? Math.max(floor - 0.1, l.lo - 0.3) : l.hi + 0.35;   // nem dentro do lábio
 }
 function camFollow(dt, focus, autoYaw, dist) {
   if (autoYaw !== null && clock - lastLook > 1.6) camYaw += angDiff(autoYaw, camYaw) * (1 - Math.exp(-2.2 * dt));
@@ -3343,7 +3408,7 @@ function goPeak() {
   let best = null;
   for (const w of W) { if (w.reform || w.type === 'beira' || w.type === 'surgente') continue; if (-w.e > 4 && (!best || w.e > best.e)) best = w; }
   if (!best) best = W.reduce((b, w) => (!b || w.e < b.e) ? w : b, null);   // todas já quebraram: espera a mais nova
-  const x = clamp(best.x0 + (best.mode === 2 ? best.dir * 8 : 0), -BH + 20, BH - 20);
+  const x = clamp(best.x0 + (best.mode === 2 ? best.dir * 16 : 0), -BH + 20, BH - 20);
   const z = clamp(best.zBreak + 10, 40, Z0 - 25);
   S.hasBoard = true; S.pos.set(x, 0, z); S.vx = S.vz = 0; S.speed = 0; S.wx = S.wz = 0; S.duck = null;
   S.heading = Math.PI; S.facing = Math.PI;                            // de frente para a areia
