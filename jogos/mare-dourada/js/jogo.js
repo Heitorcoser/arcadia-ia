@@ -119,7 +119,7 @@ function updateEnv() {
   // ondinhas do mar (picado): poucas com tempo bom e calmo, muitas com mar agitado e vento do mar
   ENV.sea = 0.35 + 1.5 * ENV.storm + 0.5 * Math.max(0, -ENV.wind) * k;
   const on = CFG.weather !== false;
-  ENV.cloud = on ? cloudAt(T) : 0; ENV.rain = on ? smooth(0.72, 0.95, ENV.cloud) : 0;
+  ENV.cloud = on ? Math.min(cloudAt(T), lerp(0.42, 1, smooth(150, 260, clock))) : 0; /* os primeiros minutos são de tempo bom */ ENV.rain = on ? smooth(0.72, 0.95, ENV.cloud) : 0;
 }
 let wxCloud = -1;
 const GREY_Z = new THREE.Color(0x7d8894), GREY_H = new THREE.Color(0xaab3bc);
@@ -1840,7 +1840,11 @@ function startAudio() {
     const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
     const wbuf = ctx.createBuffer(1, len, ctx.sampleRate), wd = wbuf.getChannelData(0); for (let i = 0; i < len; i++) wd[i] = Math.random() * 2 - 1;
-    const master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    const master = ctx.createGain(); master.gain.value = 0.9;
+    const agua = ctx.createBiquadFilter(); agua.type = 'lowpass'; agua.frequency.value = 20000; agua.Q.value = 0.4;   // cabeça debaixo d'água: tudo abafado
+    master.connect(agua); const freio = ctx.createDynamicsCompressor(); freio.threshold.value = -14; freio.ratio.value = 5; agua.connect(freio); freio.connect(ctx.destination);
+    // ronco grave de estar embaixo da onda
+    const roncoF = ctx.createBiquadFilter(); roncoF.type = 'lowpass'; roncoF.frequency.value = 130; const roncoG = ctx.createGain(); roncoG.gain.value = 0;
     const src = (b) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s; };
     const surfF = ctx.createBiquadFilter(); surfF.type = 'lowpass'; surfF.frequency.value = 700; const surfG = ctx.createGain(); surfG.gain.value = 0.1;
     src(buf).connect(surfF); surfF.connect(surfG); surfG.connect(master);
@@ -1848,7 +1852,8 @@ function startAudio() {
     src(wbuf).connect(hissF); hissF.connect(hissG); hissG.connect(master);
     const windF = ctx.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 380; windF.Q.value = 0.6; const windG = ctx.createGain(); windG.gain.value = 0.03;
     src(wbuf).connect(windF); windF.connect(windG); windG.connect(master);
-    audio = { ctx, master, surfG, surfF, hissG, windG, windF };
+    src(buf).connect(roncoF); roncoF.connect(roncoG); roncoG.connect(ctx.destination);
+    audio = { ctx, master, agua, roncoG, buf, wbuf, bateu: new Set(), surfG, surfF, hissG, windG, windF };
   } catch (e) { audio = null; }
 }
 function splashSound(big = 1) {
@@ -1857,6 +1862,22 @@ function splashSound(big = 1) {
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
   const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; const g = ctx.createGain(); g.gain.value = 0.5 * big;
   s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+/* O lábio batendo na água: um baque grave que cai de tom, o estouro da espuma e o chiado que sobra. Cada onda sai
+   diferente (tamanho, distância e um pouco de acaso no tom). */
+function baqueOnda(H, dist, lado) {
+  const { ctx, master, buf, wbuf } = audio, t = ctx.currentTime + 0.02 + Math.min(dist / 340, 0.4), g0 = clamp(H / 5, 0.12, 1.5) * clamp(16 / (dist + 12), 0.05, 1), gr = clamp(H / 6, 0.4, 2.2), v = 0.93 + Math.random() * 0.14;
+  if (g0 < 0.03) return;
+  const saida = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (saida.pan) saida.pan.value = clamp(lado, -0.7, 0.7); saida.connect(master);
+  const cam = (b, tipo, f0, f1, vol, ata, dura) => {
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = v; const f = ctx.createBiquadFilter(); f.type = tipo; f.Q.value = 0.5; f.frequency.setValueAtTime(f0 * v, t); f.frequency.exponentialRampToValueAtTime(f1 * v, t + dura);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + ata); g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+    s.connect(f); f.connect(g); g.connect(saida); s.start(t, Math.random() * 1.2); s.stop(t + dura + 0.05);
+  };
+  const longe = clamp(dist / 80, 0, 1);
+  cam(buf, 'lowpass', 190 / Math.sqrt(gr), 55 / Math.sqrt(gr), 6.5 * g0, 0.03 + 0.03 * gr, 0.9 + 0.5 * gr);
+  cam(wbuf, 'lowpass', lerp(2600, 900, longe), 420, 0.85 * g0, 0.09 + 0.05 * gr, 1.1 + 0.6 * gr);
+  if (longe < 0.7) cam(wbuf, 'highpass', 2600, 4200, 0.14 * g0, 0.25, 1.8 + 0.5 * gr);
 }
 let lastCrash = 0;
 function updateAudio(dt) {
@@ -1872,6 +1893,13 @@ function updateAudio(dt) {
   lastCrash = crash;
   if (!audio) return;
   const t = audio.ctx.currentTime;
+  const fundo = camera.position.y < waterH(camera.position.x, camera.position.z) - 0.12;
+  audio.agua.frequency.setTargetAtTime(fundo ? 380 : 20000, t, fundo ? 0.04 : 0.09); audio.roncoG.gain.setTargetAtTime(muted || !fundo ? 0 : 0.35 + 0.35 * Math.min(crash, 1.4), t, 0.12);
+  if (!muted && !REPLAY.on) for (const w of W) {
+    const a = brokenAge(w, S.pos.x) - w.land; if (a < 0 || a > 0.35 || w.zc < SHORE - 3 || audio.bateu.has(w.n)) continue;
+    audio.bateu.add(w.n); if (audio.bateu.size > 40) audio.bateu.clear();
+    baqueOnda(waveAt(S.pos.x, w.zc, _lw).h, Math.abs(S.pos.z - w.zc), Math.sin(Math.atan2(S.pos.x - w.x0, 8)) * 0.3);
+  }
   const speed = S.mode === 'ride' ? Math.hypot(S.vx, S.vz) : 0;
   audio.surfG.gain.setTargetAtTime(muted ? 0 : 0.05 + Math.min(crash, 1.4) * 0.22, t, 0.3);
   audio.surfF.frequency.setTargetAtTime(500 + Math.min(crash, 1.2) * 900, t, 0.3);
@@ -3304,7 +3332,7 @@ const RASTRO = { n: 44, q: [], acc: 0 };
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k; ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } g.setIndex(ix);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uEsp: { value: texEspuma }, uUnder: waterU.uUnder, uZenith: skyU.uZenith, uHorizon: skyU.uHorizon, uSunColor: skyU.uSunColor },
     vertexShader: 'attribute float al; varying float vA; varying vec2 vU; void main(){ vA=al; vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z-=0.0006*gl_Position.w; }',
-    fragmentShader: 'uniform sampler2D uEsp; uniform float uUnder; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunColor; varying float vA; varying vec2 vU; void main(){ if(uUnder>0.5) discard; float b=1.0-abs(vU.x), r=texture2D(uEsp,vec2(vU.x*0.16,vU.y*0.22)).r*0.6+texture2D(uEsp,vec2(vU.x*0.37+0.3,vU.y*0.5)).r*0.4; b=1.0-abs(vU.x); float w1=texture2D(uEsp,vec2(vU.y*0.11,0.3)).b*0.55, fio=smoothstep(0.42,0.0,abs(abs(vU.x)-0.55-0.12*w1)); float c=vA*(0.30+0.62*fio); float a=smoothstep(1.0-c,1.45-c*0.75,r+0.10)*smoothstep(0.0,0.45,b); gl_FragColor=vec4((uZenith*0.62+uHorizon*0.5+vec3(0.18,0.19,0.21))*0.98+uSunColor*0.08,min(a*1.1,0.72)); }' });
+    fragmentShader: 'uniform sampler2D uEsp; uniform float uUnder; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunColor; varying float vA; varying vec2 vU; void main(){ if(uUnder>0.5) discard; float b=1.0-abs(vU.x), r=texture2D(uEsp,vec2(vU.x*0.16,vU.y*0.22)).r*0.6+texture2D(uEsp,vec2(vU.x*0.37+0.3,vU.y*0.5)).r*0.4; b=1.0-abs(vU.x); float w1=texture2D(uEsp,vec2(vU.y*0.11,0.3)).b*0.55, torto=(texture2D(uEsp,vec2(0.7,vU.y*0.07)).g-0.4)*0.7*(1.0-vA), fio=smoothstep(0.5,0.0,abs(abs(vU.x+torto)-0.5-0.2*w1)); float c=vA*(0.46+0.42*fio*vA); float a=smoothstep(1.0-c,1.45-c*0.75,r+0.10)*smoothstep(0.0,0.45,b); gl_FragColor=vec4((uZenith*0.62+uHorizon*0.5+vec3(0.18,0.19,0.21))*0.98+uSunColor*0.08,min(a*1.1,0.72)); }' });
   RASTRO.m = new THREE.Mesh(g, m); RASTRO.m.frustumCulled = false; RASTRO.m.visible = false; RASTRO.m.renderOrder = 3; scene.add(RASTRO.m);
 }
 function rastroUpdate(dt) {
@@ -3325,6 +3353,13 @@ function ajustaMergulho() {
   else if (eraDentro) { scene.fog.color.copy(fogFora.c); scene.fog.near = fogFora.n; scene.fog.far = fogFora.f; dropsT = Math.max(dropsT, 1.8); }
   eraDentro = d;
 }
+// o sol só brilha na lente se nada estiver na frente: a parede da onda, o lábio ou o morro
+let solLivre = 1;
+function solTapado() {
+  const d = skyU.uSunDir.value, c = camera.position;
+  for (let i = 0, t = 0.8; i < 13; i++, t *= 1.45) { const x = c.x + d.x * t, y = c.y + d.y * t, z = c.z + d.z * t; if (y > 40) break; if (waterH(x, z) > y || terrainH(x, z) > y) return true; const l = lipAt(x, z); if (l && y > l.lo && y < l.hi) return true; }
+  return false;
+}
 function renderFrame(dt) {
   { const p = 0.45, cx = clamp(camera.position.x, -BH, BH); waterU.uCam.value.set(Math.round(cx / p) * p, 0); }
   waterU.uUnder.value = camera.position.y < waterH(camera.position.x, camera.position.z) ? 1 : 0; ajustaMergulho();
@@ -3341,6 +3376,7 @@ function renderFrame(dt) {
   const edge = Math.max(Math.abs(_sv.x), Math.abs(_sv.y));
   u.uSun.value.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5);
   u.uSunVis.value = (inFront ? (1 - smooth(1.0, 1.6, edge)) * smooth(-0.02, 0.06, skyU.uSunDir.value.y) : 0) * (1 - 0.85 * ENV.cloud);
+  solLivre = lerp(solLivre, u.uSunVis.value > 0 && solTapado() ? 0 : 1, 1 - Math.exp(-12 * Math.max(dt || 0, 0))); u.uSunVis.value *= solLivre;
   u.uTint.value.copy(skyU.uSunColor.value);
   u.uFlare.value = CFG.flare && !ODD.cursed ? (presetKey === 'dusk' ? 1 : 0.6) : 0;
   u.uRays.value = CFG.rays && CFG.quality !== 'medio' ? 1 : 0;
@@ -3790,7 +3826,9 @@ async function loadPeerJS() {
   for (const src of PEERJS_SRC) { if (window.Peer) break; try { await loadScript(src); } catch (e) { } }
   return typeof window.Peer === 'function';
 }
-const cleanNick = t => String(t || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12);
+const limpa = t => { try { return window.ArcadiaFiltro ? window.ArcadiaFiltro.censurar(t) : t; } catch (e) { return t; } };   // o mesmo filtro #### do site
+const cleanNick = t => limpaNick(String(t || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12));
+const limpaNick = t => limpa(t) === t ? t : 'Surfista';
 function makePeerRoom(peer, isHost, code, onEnd) {
   const me = peer.id, map = new Map(), hs = [], cs = [], guests = new Map();
   let myPres = {}, connected = false, dead = false, hostConn = null, pend = { j: [], l: [], u: [] }, sched = false;
@@ -4145,7 +4183,7 @@ async function mpBrowse() {
 /* ---------- Chat de texto ----------
    Enter abre, Enter manda, Esc fecha. A mensagem vai na presença (todo mundo na sala pode mandar, inclusive na sala
    do claude.ai), no máximo 120 letras e uma a cada 1,2 s. Quem recebe mostra como texto puro, nunca como HTML. */
-const cleanMsg = t => String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+const cleanMsg = t => limpa(String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120));
 function chatOpen() {
   if (!NET.room) return;
   $('chatBox').hidden = false; const i = $('chatIn'); i.value = ''; i.focus();
