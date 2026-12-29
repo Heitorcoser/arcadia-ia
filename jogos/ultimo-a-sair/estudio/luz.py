@@ -69,7 +69,7 @@ for a,r in enumerate(REG):
     par2=S.reshape(NZ,F,NX,F).mean((1,3))>.3; ok=(sol&~par2).astype(np.float32); B=L*ok[...,None]
     for _ in range(26):
         num=sum(np.roll(B*ok[...,None],s,ax) for s,ax in((1,0),(-1,0),(1,1),(-1,1))); den=sum(np.roll(ok,s,ax) for s,ax in((1,0),(-1,0),(1,1),(-1,1)))[...,None]; B=np.where(ok[...,None]>0,.35*B+.65*num/np.maximum(den,1),0)
-    L=(L+B*.42)*ok[...,None]
+    L=(L+B*.62)*ok[...,None]
     for _ in range(3): # estica para dentro da parede, para a borda não escurecer
         m=ok>0; num=nd.uniform_filter(L*m[...,None],(3,3,1)); den=nd.uniform_filter(m.astype(np.float32),3)[...,None]; L=np.where(m[...,None],L,num/np.maximum(den,1e-3)); ok=np.maximum(ok,(den[...,0]>.05).astype(np.float32))
     print(D['nome'],'máx',L.max((0,1)),'média no piso',L[sol].mean(0)); saida[a*NZ:(a+1)*NZ]=L

@@ -127,7 +127,7 @@ for b in B:
         x0,y0,x1,y1=b.bounds; m=random.uniform(.42,.58)
         for q in ([box(x0,y0,x0+(x1-x0)*m,y1),box(x0+(x1-x0)*m,y0,x1,y1)] if x1-x0>y1-y0 else [box(x0,y0,x1,y0+(y1-y0)*m),box(x0,y0+(y1-y0)*m,x1,y1)]): D.poe(q,amin=22,frente=3)
     else: D.poe(b,amin=22,frente=3)
-D.mesas=[Point(x+random.uniform(-1,1),y+random.uniform(-1,1)) for x in range(90,212,7) for y in range(30,84,7) if lua.buffer(-5).contains(Point(x,y)) and not furo.buffer(5).contains(Point(x,y)) and not ROL[1][0].buffer(4).contains(Point(x,y)) and random.random()<.8]
+D.mesas=[Point(x+random.uniform(-1,1),y+random.uniform(-1,1)) for x in np.arange(88,213,4.6) for y in np.arange(28,86,4.4) if lua.buffer(-5).contains(Point(x,y)) and not furo.buffer(5).contains(Point(x,y)) and not ROL[1][0].buffer(4).contains(Point(x,y)) and random.random()<.8]
 D.fecha(); AND=[T,A,D]
 # ---------- conferência
 for a in AND:

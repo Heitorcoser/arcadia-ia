@@ -196,7 +196,7 @@ for i,A in enumerate(AND):
     for q in A['jardim']: c=pol(q).centroid; D.setdefault('jardim',[]).append([[r2(x),r2(y)] for x,y in q])
     for s in wc: x,z=s.xy(s.LP/2+.55,-.32); D['peca'].append([ids.index('bebedouro'),r2(x),r2(z),r2(math.atan2(-s.n[0],-s.n[1])%(2*math.pi)),-1,0])
     for x,z in A['mesa']:
-        if cor('mesa_praca',x,z,random.uniform(-.2,.2),.9):
+        if cor('mesa_praca',x,z,random.uniform(-.2,.2),.8):
             for a in random.sample([0,1,2,3],random.randint(2,4)): yw=a*math.pi/2+random.uniform(-.3,.3); xx,zz=x-math.sin(yw)*.68,z-math.cos(yw)*.68; D['peca'].append([ids.index('cadeira_praca'),r2(xx),r2(zz),r2(yw%(2*math.pi)),-1,random.randint(0,3)]); o.append(Point(xx,zz).buffer(.3))
     bordas=linhas(piso.buffer(-.75).boundary)
     for l in bordas: # encostados nas bordas, a cada tantos metros

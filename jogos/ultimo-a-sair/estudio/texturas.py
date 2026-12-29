@@ -44,7 +44,7 @@ a=blur(ruido(.2,50,s=61),.8); a/=a.std(); m=st(.7,2.2,ruido(2,1,s=62)); c=np.one
 # ---- forro de placa com furinhos, manchas de infiltração
 k,p,q,e=grade(4,3,15); r=np.random.default_rng(4); f=np.zeros((N,N),np.float32)
 for _ in range(2600): x,y=r.integers(0,N,2); f[y,x]=1
-f=np.clip(blur(f,.8)*5,0,1); c=cheio('#dedbd2')*(.95+p[...,None]*.06); c*=1-f[...,None]*.3; w=ruido(2.2,2,s=81); an=np.exp(-((w-1.35)/.12)**2); den=st(1.3,1.6,w); c=mist(c,cheio('#9a7848'),np.clip(an*.55+den*.24,0,1)); c=mist(cheio('#a9a59b'),c,k)
+f=np.clip(blur(f,.8)*5,0,1); c=cheio('#dedbd2')*(.95+p[...,None]*.06); c*=1-f[...,None]*.3; c=mist(cheio('#a9a59b'),c,k)
 camada('forro',c,.5-f*.1+st(0,5,e)*.12,.05,1.6,2.5)
 # ---- placa de forro caída vira laje e dutos: teto preto
 t=ruido(1.8,2,s=91); c=cheio('#24262a')*(1+t[...,None]*.12); d=np.abs(((X+30)%256)-128); c=mist(c,cheio('#3b3e44'),st(46,40,d)*.7); camada('teto preto',c,.5+np.sqrt(np.clip(1-(d/44)**2,0,1))*.35,.22,1.2,3.)
