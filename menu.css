@@ -166,7 +166,7 @@ body[data-tela="inicio"] .hero{min-height:340px;margin-top:22px}
 
   /* Jogos: abas e filtros numa linha só, presa no topo */
   body:not([data-tela="inicio"]) main{padding-top:10px}
-  .mn-abas{display:flex;gap:22px;margin:0 0 4px;border-bottom:1px solid var(--line)} .mn-abas a{padding:12px 0 11px;color:var(--muted);text-decoration:none;font:600 17px "Space Grotesk";border-bottom:2px solid transparent;margin-bottom:-1px} .mn-abas a.on{color:var(--text);border-color:var(--accent2)}
+  .mn-abas{display:flex;gap:clamp(13px,4.6vw,22px);margin:0 0 4px;border-bottom:1px solid var(--line)} .mn-abas a{padding:12px 0 11px;color:var(--muted);text-decoration:none;font:600 17px "Space Grotesk";border-bottom:2px solid transparent;margin-bottom:-1px} .mn-abas a.on{color:var(--text);border-color:var(--accent2)}
   .mn-curta{display:block;color:var(--muted);font-size:14px;margin:2px 0 14px} body[data-tela="inicio"] .mn-curta,body[data-tela="busca"] .mn-curta,.players-intro{display:none!important}
   body:is([data-tela="jogos"],[data-tela="players"],[data-tela="marketplace"]) .section-head{position:sticky;top:calc(57px + env(safe-area-inset-top));z-index:9;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 6px;padding:10px 16px;background:var(--bg)}
   body:is([data-tela="jogos"],[data-tela="players"],[data-tela="marketplace"]) .section-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -201,7 +201,8 @@ body[data-tela="inicio"] .hero{min-height:340px;margin-top:22px}
   .player-bar{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));gap:8px;height:calc(48px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)} .player-bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;min-width:0} .player-bar .btn{flex:none}
 }
 /* aparelhos muito estreitos */
-@media (max-width:359px){.logo b{display:none} .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))} body[data-tela="inicio"] .grid .card{flex-basis:146px} .mn-lado a,.mn-lado button{font-size:10.5px} .mn-abas{gap:16px} .mn-abas a{font-size:16px}}
+@media (max-width:359px){.logo b{display:none} .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))} body[data-tela="inicio"] .grid .card{flex-basis:146px} .mn-lado a,.mn-lado button{font-size:10.5px}}
+@media (max-width:389px){.mn-abas{gap:12px} .mn-abas a{font-size:clamp(14px,4.3vw,16px)}}
 /* teclado aberto: a barra de baixo sai da frente */
 @media (max-width:559px) and (max-height:430px){.mn-lado{display:none} :root{--mn-baixo:0px}}
 /* deitado: a barra vai para a lateral e sobra altura para o conteúdo */

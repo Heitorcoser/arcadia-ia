@@ -26,6 +26,12 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 - **`mensagens.js`**: junta o que aconteceu na conta. Os textos dos avisos do servidor ficam em `AVISOS`.
 - **Pessoas por idade**: pelo nome, cada um só acha gente da própria faixa (até 12, 13 a 17, 18 ou mais). Outra faixa, só pelo código de amigo. Quem separa é o servidor; com um servidor antigo o site não sugere ninguém e só aceita o código.
 
+## Grupos de jogos
+
+- **`grupos.js`**: a tela Grupos do menu (lista, busca, criar), a página do grupo, o editor e as janelas. Usa as cores, fundos e letras do perfil (`ArcadiaPerfil.pecas`). Link de um grupo: `#grupo=ID`.
+- **Quem faz o quê**: o dono muda tudo; a equipe (até 10) liga os próprios jogos; membro só participa. Cada jogo fica em um grupo por vez. Os limites ficam em `GRUPO`, no `Code.gs`.
+- **Foto e banner** só aparecem para os outros depois da verificação automática. Com um servidor antigo, a tela diz que os grupos chegam em breve.
+
 ## Novidades
 
 Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no começo do arquivo). Jogos novos e a atualização atual de cada jogo já entram sozinhos, a partir de `jogos.js`. Para conferir antes de publicar: `node novidades.js`.

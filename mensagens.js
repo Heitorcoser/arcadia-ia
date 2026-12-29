@@ -15,6 +15,7 @@
   const curto = t => { t = String(t || ''); return t.length > 60 ? t.slice(0, 59) + '…' : t; };
   const aparelho = d => [d && d.navegador, d && d.sistema && 'no ' + d.sistema].filter(Boolean).join(' ') || 'aparelho desconhecido';
 
+  const aoGrupo = (d, t = 'Abrir o grupo') => ['grupo:' + String(d.id || '').replace(/\W/g, ''), t];
   // avisos guardados pelo servidor novo: tipo → [grupo, ícone, título, texto, ação]
   const AVISOS = {
     'jogo-liberado': d => ['jogos', 'certo', `${curto(d.nome)} está no ar`, 'Passou na verificação e já aparece para todo mundo.', ['players', 'Ver jogos de players']],
@@ -23,6 +24,14 @@
     'jogo-voltou': d => ['jogos', 'certo', `${curto(d.nome)} voltou ao ar`, 'O dono da Arcádia olhou e liberou.', ['players', 'Ver jogos de players']],
     'jogo-removido': d => ['jogos', 'alerta', `${curto(d.nome)} foi apagado`, 'O dono da Arcádia tirou este jogo de vez, por quebrar as regras.', ['termos', 'Ler as regras']],
     'jogo-curtidas': d => ['jogos', 'jogos', `${curto(d.nome)} chegou a ${Number(d.n) === 1 ? '1 curtida' : Number(d.n).toLocaleString('pt-BR') + ' curtidas'}`, Number(d.n) === 1 ? 'Alguém gostou do seu jogo.' : 'Tem gente gostando do que você fez.', ['players', 'Ver jogos de players']],
+    'grupo-pedido': d => ['jogos', 'amigos', `${curto(d.quem)} quer entrar no grupo ${curto(d.nome)}`, 'Você decide quem entra.', aoGrupo(d, 'Ver pedidos')],
+    'grupo-aceito': d => ['jogos', 'certo', `Você entrou no grupo ${curto(d.nome)}`, 'O dono aceitou seu pedido.', aoGrupo(d)],
+    'grupo-equipe': d => ['jogos', 'certo', `Você é da equipe do ${curto(d.nome)}`, 'Agora você pode ligar seus jogos a esse grupo.', aoGrupo(d)],
+    'grupo-imagem': d => ['jogos', 'certo', `${d.qual === 'foto' ? 'A foto nova' : 'O banner novo'} do ${curto(d.nome)} já aparece`, 'A imagem passou na verificação.', aoGrupo(d)],
+    'grupo-barrada': d => ['jogos', 'alerta', `${d.qual === 'foto' ? 'A foto' : 'O banner'} do ${curto(d.nome)} foi ${d.qual === 'foto' ? 'barrada' : 'barrado'}`, `A verificação automática achou ${d.motivo || 'algo impróprio'}. Escolha outra imagem.`, aoGrupo(d)],
+    'grupo-oculto': d => ['jogos', 'alerta', `O grupo ${curto(d.nome)} saiu do ar`, d.motivo === 'denuncias' ? 'Ele recebeu denúncias e está escondido até o dono da Arcádia olhar. Seus jogos continuam no ar.' : 'O dono da Arcádia escondeu este grupo. Seus jogos continuam no ar.', aoGrupo(d)],
+    'grupo-voltou': d => ['jogos', 'certo', `O grupo ${curto(d.nome)} voltou ao ar`, 'O dono da Arcádia olhou e liberou.', aoGrupo(d)],
+    'grupo-apagado': d => ['jogos', 'alerta', `O grupo ${curto(d.nome)} foi apagado`, 'O dono da Arcádia tirou este grupo, por quebrar as regras. Seus jogos continuam no ar.', ['termos', 'Ler as regras']],
     'jogo-suporte': d => ['jogos', 'mensagens', `Perguntaram sobre ${curto(d.nome)}`, 'Um jogador com Pro Max escreveu para você. A pergunta está no seu e-mail.', null],
     'perfil-liberado': () => ['conta', 'certo', 'Seu perfil novo já aparece', 'O banner ou a moldura passou na verificação.', ['perfil', 'Ver meu perfil']],
     'perfil-bloqueado': d => ['conta', 'alerta', 'Uma imagem do seu perfil foi bloqueada', `A verificação automática achou ${d.motivo || 'algo impróprio'}. Escolha outra.`, ['perfil', 'Abrir meu perfil']],
@@ -179,6 +188,7 @@
     else if (onde === 'conta') c.abrir('minha');
     else if (onde === 'chat' || onde === 'confiaveis') window.ArcadiaChat && ArcadiaChat.abrir(onde === 'chat' ? 'sala' : 'amigos');
     else if (onde === 'perfil') window.ArcadiaPerfil && ArcadiaPerfil.meu();
+    else if (/^grupo:g/.test(onde)) window.ArcadiaGrupos && ArcadiaGrupos.abrir(onde.slice(6));
     else if (M) M.ir(onde);
   }
   document.addEventListener('click', e => {

@@ -234,6 +234,7 @@ export async function analisar(j, rodou) {
     let n; try { n = await classificarImagem(b); lidas++; } catch (e) { continue; } // arquivo que não é imagem de verdade
     motivo = decidir(n); if (motivo) break;
   }
+  if (!motivo && j.exigirImagem && !lidas) motivo = 'ilegivel'; // foto e banner de grupo: sem conseguir ler, não aprova
   // sons: o que é falado vira texto e passa pelo filtro de termos fortes
   if (!motivo && !perfil) {
     for (const u of linksSom.slice(0, MAX_SONS)) { const b = await baixarImagem(u, /^(audio|video)\//); if (b) sons.push(b); }
