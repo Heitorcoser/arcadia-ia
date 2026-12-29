@@ -228,7 +228,7 @@
   const passa = e => filtro === 'tudo' || (filtro === 'site' ? e.tipo === 'site' : e.tipo === filtro);
   function itemHTML(e) {
     const uma = e.jogos.length === 1, j = uma && jogo(e.jogos[0]), longo = e.texto.length > 420;
-    const nomeFora = j && e.titulo !== j.nome;
+    const nomeFora = j && !e.titulo.includes(j.nome);
     return `<article class="nv-item ${e.tipo}${uma ? ' uma' : ''}" data-nv="${esc(e.id)}">
       ${uma && e.tipo !== 'site' ? `<button type="button" class="nv-capa" data-detalhes="${esc(j.id)}" aria-label="Ver detalhes de ${esc(j.nome)}">${foto(j.id)}</button>` : ''}
       <div><span class="nv-sub">${novasAoAbrir.has(e.id) ? '<i>Nova</i> · ' : ''}${rotulo(e)}${nomeFora ? ' · ' + esc(j.nome) : ''}${e.tipo === 'novo' && j && j.classificacao ? ' · ' + esc(j.classificacao) : ''}${j && j.plano ? ' · só com plano' : ''}</span>
