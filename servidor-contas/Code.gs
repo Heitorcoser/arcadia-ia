@@ -1160,7 +1160,7 @@ ACOES.aceitarTermos = function (r) {
 /* ---------------------------- data de nascimento ----------------------------
    Pedida uma vez: no cadastro e, para contas antigas, numa tela que o site abre ao entrar.
    Depois de salva, a pessoa não muda mais (só o dono, editando a aba "Idades" na planilha).
-   A data não vai para o perfil público: o site só recebe se ela existe e a faixa de idade.
+   A data não vai para o perfil público: o site só recebe se ela existe, a faixa de idade e a maior classificação que a conta pode abrir.
    Menor de 12 anos: o responsável precisa confirmar que está junto (LGPD, art. 14). */
 TABELAS.Idades = ['email', 'nascimento', 'responsavelOk', 'definidoEm'];
 function lerNascimento(txt) {
@@ -1175,6 +1175,8 @@ function lerNascimento(txt) {
 }
 function idadeEm(nasc, hoje) { var a = +hoje.slice(0, 4) - +nasc.slice(0, 4); if (hoje.slice(5) < nasc.slice(5)) a--; return a; }
 function faixaIdade(nasc) { if (!nasc) return ''; var i = idadeEm(String(nasc), diaBR()); return i < 12 ? 'crianca' : i < 18 ? 'adolescente' : 'adulto'; }
+// maior classificação que a conta pode abrir (0 = só jogos Livres). O site recebe isto, nunca a data nem a idade exata.
+function idadeMaxima(nasc) { if (!nasc) return 0; var i = idadeEm(String(nasc), diaBR()); return [18, 16, 14, 12, 10].filter(function (n) { return i >= n; })[0] || 0; }
 // a data vai com ' na frente para a planilha não transformar em data; se transformar mesmo assim, volta para texto
 function textoNascimento(v) {
   if (v instanceof Date) { try { return Utilities.formatDate(v, 'America/Sao_Paulo', 'yyyy-MM-dd'); } catch (e) { return ''; } }
@@ -1192,7 +1194,7 @@ function gravarNascimento(email, nasc, responsavelOk, podeTrocar) {
   var publico1 = publico;
   publico = function (c) {
     var u = publico1(c), l = linhaIdade(c.email), n = l ? textoNascimento(l.nascimento) : '';
-    u.temNascimento = !!n; u.faixaIdade = faixaIdade(n);
+    u.temNascimento = !!n; u.faixaIdade = faixaIdade(n); u.idadeMax = idadeMaxima(n);
     return u;
   };
   var cadastrar0 = ACOES.cadastrar;

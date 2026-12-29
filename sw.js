@@ -9,14 +9,17 @@
    ========================================================================= */
 'use strict';
 const VERSAO = 'arcadia-v1';
-const BASE = ['./', './index.html', './jogos.js', './conta.js', './planos.js', './visual.js', './novidades.js', './novidades.txt', './foto.js', './salas-publicas.js', './termos.js', './termos.html', './privacidade.html', './legal.css', './offline.html', './manifest.webmanifest', './img/app/icone-192.png', './img/app/apple-touch-icon.png'];
+const BASE = ['./', './index.html', './jogos.js', './conta.js', './planos.js', './visual.js', './novidades.js', './novidades.txt', './idade.js', './foto.js', './salas-publicas.js', './termos.js', './termos.html', './privacidade.html', './legal.css', './offline.html', './manifest.webmanifest', './img/app/icone-192.png', './img/app/apple-touch-icon.png'];
 const CDNS = /^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)\//;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => Promise.all(BASE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
+// jogos com idade mínima: apaga a cópia offline guardada antes da trava de idade (idade.js). A próxima visita guarda a nova.
+const COM_IDADE = /\/jogos\/(noite-em-claro|four-nights-in-forest|escuridao|ball-fight|a-escolha|hospital-vida-plena|tudo-pode|losters|odio-el-chocolate|zona-quente|baia-neon|a-casa-que-lembra)\/(index\.html)?$/;
+const tirarSemTrava = () => caches.open(VERSAO).then(c => c.keys().then(ks => Promise.all(ks.filter(k => COM_IDADE.test(new URL(k.url).pathname)).map(k => c.delete(k)))));
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'arcadia-dados-v1').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(tirarSemTrava().catch(() => {}).then(() => caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'arcadia-dados-v1').map(k => caches.delete(k))))).then(() => self.clients.claim()));
 });
 // guarda sem o "?v=..." para a cópia offline servir qualquer versão pedida
 const chave = req => { const u = new URL(req.url); u.searchParams.delete('v'); u.searchParams.delete('app'); u.searchParams.delete('x'); return u.href; };

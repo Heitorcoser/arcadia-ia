@@ -419,6 +419,10 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 ## Adicionar um jogo novo
 1. Crie a pasta `jogos/<id-do-jogo>/index.html`.
 2. Acrescente um objeto ao array `window.JOGOS` em `jogos.js`.
+3. Se a `classificacao` não for `"Livre"`, ponha a trava de idade no `<head>` do jogo, logo depois do charset: `<script src="../../idade.js" data-idade="16" data-nome="Nome do jogo" onerror="location.replace('../../offline.html')"></script>`. Confira com `node verificador/idade.mjs`.
+
+### Idade mínima
+Jogo `"Livre"` abre para todos. Jogo com idade só abre numa conta com data de nascimento e a idade certa, pelo botão ou por link direto (`idade.js`). O servidor manda só a maior classificação que a conta pode abrir (`idadeMax`), nunca a data. A idade é a que a pessoa declarou, e o site é público: a trava barra o caminho normal, não quem sabe mexer nos arquivos. Jogos da comunidade ainda não têm classificação e não passam por ela.
 
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
