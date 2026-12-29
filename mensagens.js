@@ -38,6 +38,12 @@
     'senha-trocada': d => ['conta', 'chave', 'Sua senha foi trocada', `Foi pelo ${aparelho(d)}. Todas as outras sessões foram fechadas. Se não foi você, peça uma senha nova agora.`, ['conta', 'Abrir minha conta']],
     'duas-etapas': d => ['conta', 'ajuda', d.ligou ? 'Verificação em duas etapas ligada' : 'Verificação em duas etapas desligada', d.ligou ? 'Agora todo acesso pede também um código do seu e-mail.' : 'Agora só a senha é pedida para entrar. Se não foi você, troque sua senha.', ['conta', 'Abrir minha conta']],
     'conta-bloqueada': () => ['conta', 'alerta', 'Erraram sua senha 6 vezes', 'Bloqueamos novos acessos por 15 minutos. Sua senha continua a mesma.', ['conta', 'Ver acessos']],
+    'chat-convite': d => ['amigos', 'amigos', `${curto(d.nome) || 'Alguém'} usou seu convite`, 'Diga se é mesmo a pessoa que você conhece. A conversa só abre depois disso.', ['confiaveis', 'Ver o pedido']],
+    'chat-confiavel': d => ['amigos', 'certo', `Você e ${curto(d.nome) || 'essa pessoa'} são amigos confiáveis`, 'Agora vocês podem conversar no privado.', ['confiaveis', 'Abrir o chat']],
+    'chat-responsavel': d => ['conta', d.texto ? 'certo' : 'ajuda', d.texto ? 'Seu responsável liberou o chat' : 'Seu responsável respondeu sobre o chat', d.texto ? 'Você já pode escrever livre.' : 'Por enquanto você continua com as frases prontas.', ['confiaveis', 'Abrir o chat']],
+    'chat-pausado': d => ['conta', 'alerta', d.ate ? 'Seu chat está pausado' : 'Seu chat foi desligado', `${d.motivo === 'denúncias em análise' ? 'Recebemos denúncias e vamos olhar' : 'Uma mensagem sua quebrou as regras'}${d.ate ? '. A pausa vai até ' + new Date(Number(d.ate)).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) : ''}. Dá para pedir revisão no chat.`, ['chat', 'Abrir o chat']],
+    'chat-voltou': () => ['conta', 'certo', 'Seu chat voltou', 'O dono da Arcádia olhou e liberou.', ['chat', 'Abrir o chat']],
+    'chat-denuncia': d => ['conta', 'escudo', 'Olhamos sua denúncia do chat', d.punida ? 'A mensagem quebrava as regras e tomamos uma atitude. Obrigado por avisar.' : 'Não achamos quebra de regra. Se a pessoa incomodar, você pode bloquear.', null],
     'recado-dono': d => ['conta', 'coroa', curto(d.assunto) || 'Recado da Arcádia', String(d.texto || ''), null],
   };
 
@@ -171,6 +177,7 @@
     else if (onde === 'termos') location.href = 'termos.html';
     else if (onde === 'planos') c.planos('loja');
     else if (onde === 'conta') c.abrir('minha');
+    else if (onde === 'chat' || onde === 'confiaveis') window.ArcadiaChat && ArcadiaChat.abrir(onde === 'chat' ? 'sala' : 'amigos');
     else if (onde === 'perfil') window.ArcadiaPerfil && ArcadiaPerfil.meu();
     else if (M) M.ir(onde);
   }

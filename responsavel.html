@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Chat da criança ou do adolescente · Arcádia IA</title>
+<link rel="stylesheet" href="legal.css">
+<style>
+  .rp{max-width:560px} .rp section{border-top:1px solid var(--line);padding:18px 0} .rp h2{border:0;margin:0 0 6px;padding:0}
+  .rp label{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer} .rp input{width:20px;height:20px;margin-top:3px;accent-color:#8b5cf6;flex:none}
+  .rp label small{display:block;color:var(--muted);font-size:14px;line-height:1.5}
+  .rp button{min-height:46px;padding:0 20px;border-radius:11px;border:0;background:var(--accent);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer} .rp button:disabled{opacity:.55}
+  .rp .am{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0} .rp .am button{background:none;border:1px solid #33334a;color:inherit;min-height:40px;font-weight:600}
+  #res{min-height:26px;color:#86efac} #res.ruim{color:#fca5a5}
+</style>
+</head>
+<body>
+<main class="lg rp">
+  <nav class="lg-topo"><a class="lg-logo" href="index.html"><i></i> Arcádia IA</a></nav>
+  <h1 id="tit">Carregando…</h1>
+  <div id="corpo"></div>
+  <p id="res" role="status"></p>
+</main>
+<script src="conta.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const chave = (location.hash.match(/^#([0-9a-f]{64})$/) || [])[1], res = (t, ruim) => { $('#res').textContent = t; $('#res').className = ruim ? 'ruim' : ''; };
+  if (!chave) { $('#tit').textContent = 'Este link está incompleto'; $('#corpo').innerHTML = '<p>Abra pelo botão do e-mail que a Arcádia mandou para você.</p>'; return; }
+  function mostrar(j) {
+    const nome = esc(j.nome), pequeno = j.faixa === 'ate12';
+    $('#tit').textContent = 'O chat de ' + j.nome;
+    if (j.faixa === '18mais' || !j.faixa) { $('#corpo').innerHTML = `<p>${nome} já não precisa da sua liberação para usar o chat.</p>`; return; }
+    $('#corpo').innerHTML = `<p>${nome} usa a Arcádia IA, um site de jogos, e disse que você é responsável por essa conta. Sem o seu ok, a conta só manda frases prontas, como "Boa!" e "Vamos jogar?".</p>
+      <section><h2>O que você libera</h2>
+        <label><input type="checkbox" id="texto" ${j.texto ? 'checked' : ''}><span><b>Escrever livre</b><small>${pequeno ? 'Só no privado, com amigos confiáveis: pessoas que usaram o convite que a criança mandou. Nas salas dos jogos continuam só as frases prontas.' : 'Nas salas dos jogos e no privado com amigos confiáveis: pessoas que usaram o convite que ' + nome + ' mandou.'}</small></span></label>
+        ${pequeno ? '' : `<label><input type="checkbox" id="voz" ${j.voz ? 'checked' : ''}><span><b>Conversar por voz</b><small>Só com contas de 13 a 17 anos. A voz ainda não existe na Arcádia; sua escolha vale quando ela chegar.</small></span></label>`}
+      </section>
+      <section><h2>Antes de decidir</h2><ul>
+        <li>${nome} só conversa com contas que disseram ter ${pequeno ? 'até 12 anos' : 'de 13 a 17 anos'}. A idade é a que cada pessoa digitou, e a Arcádia não confere documento.</li>
+        <li>O filtro esconde palavrões, links e telefones, mas não pega tudo.</li>
+        <li>Dá para bloquear e denunciar. A equipe lê o trecho denunciado, também no privado.</li>
+        <li>Você vê aqui com quem existe conversa privada, mas não o que foi escrito.</li></ul></section>
+      ${j.amigos.length ? `<section><h2>Amigos confiáveis</h2>${j.amigos.map(a => `<div class="am"><span>${esc(a.nome)}<br><small style="color:var(--muted)">desde ${new Date(a.desde).toLocaleDateString('pt-BR')}</small></span><button data-tirar="${esc(a.id)}" data-nome="${esc(a.nome)}">Tirar</button></div>`).join('')}</section>` : ''}
+      <section><label><input type="checkbox" id="sou"><span><b>Sou o pai, a mãe ou o responsável legal e tenho 18 anos ou mais.</b></span></label><button id="salvar">Salvar minha escolha</button></section>
+      <p class="lg-aviso">Guarde o e-mail com este link para mudar de ideia quando quiser. Mais detalhes na <a href="privacidade.html">Política de privacidade</a>.</p>`;
+    $('#salvar').onclick = async ev => {
+      if (!$('#sou').checked) return res('Marque que você é o responsável legal e tem 18 anos ou mais.', true);
+      ev.target.disabled = true;
+      try { const v = $('#voz'), r = await ArcadiaConta.api('responsavelSalvar', { chave, souResponsavel: true, texto: $('#texto').checked, voz: !!(v && v.checked) }); mostrar(r); res(r.texto ? 'Salvo. ' + r.nome + ' já pode escrever livre.' : 'Salvo. ' + r.nome + ' continua só com frases prontas.'); }
+      catch (e) { res(e.message, true); ev.target.disabled = false; }
+    };
+    document.querySelectorAll('[data-tirar]').forEach(b => b.onclick = async () => {
+      if (!confirm('Tirar ' + b.dataset.nome + '? A conversa privada fecha para os dois.')) return; b.disabled = true;
+      try { mostrar(await ArcadiaConta.api('responsavelTirarAmigo', { chave, id: b.dataset.tirar })); res('Pronto, ' + b.dataset.nome + ' saiu dos amigos confiáveis.'); } catch (e) { res(e.message, true); b.disabled = false; }
+    });
+  }
+  ArcadiaConta.api('responsavelVer', { chave }).then(mostrar).catch(e => { $('#tit').textContent = 'Não deu para abrir'; $('#corpo').innerHTML = '<p>' + esc(e.message) + '</p>'; });
+})();
+</script>
+</body>
+</html>

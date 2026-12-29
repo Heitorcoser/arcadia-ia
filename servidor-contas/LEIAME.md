@@ -134,6 +134,17 @@ Palavrões e termos proibidos viram `####`, como no Roblox:
 
 O filtro fica em dois lugares iguais: `filtro.js` (site) e o bloco `// >>> filtro de palavras` do `Code.gs`. Ao mudar a lista, mude nos dois.
 
+## Chat por idade e amizade confiável
+
+- **Faixas:** até 12, 13 a 17 e 18+, pela data de nascimento. Cada uma só conversa com a própria, nas salas e no privado. A data é a que a pessoa digitou: diminui o risco, não garante a idade.
+- **Menor de 18:** só frases prontas (`CHAT.FRASES`, acrescente sempre no fim) até o responsável liberar pelo link do e-mail (`responsavel.html`). Até 12 anos, mesmo liberado, texto livre só com amigo confiável.
+- **Salas:** uma por jogo e a geral. As últimas 40 mensagens de cada faixa ficam só na memória rápida, até 6 h.
+- **Amizade confiável:** link ou QR de um uso, 24 h, e quem convidou confirma a pessoa. Adulto e menor nunca. O privado guarda 60 mensagens por 30 dias na aba `Blobs` (`chat:…`).
+- **Denúncia:** guarda o trecho, copiado do servidor. 3 contas diferentes pausam o chat por 24 h; "adulto se passando por criança" pausa na hora, até 72 h. O dono decide em 🛡️ Moderação → Chat. O trecho some 6 meses depois da decisão.
+- **Limite do Google:** 30 pedidos ao mesmo tempo para o servidor inteiro. O site busca mensagens a cada 4 s com o chat aberto e 9 s jogando, e mais devagar quando ninguém fala. Se o chat crescer, é aqui que aperta primeiro.
+- **Jogos do Studio:** enquanto o servidor não tem estas ações, o chat antigo (PeerJS) continua. Depois de colar este arquivo, ele sai sozinho.
+- Abas novas: `Responsaveis`, `Convites`, `Confianca`, `Bloqueios`, `DenunciasChat` e `CastigosChat`.
+
 ## Mensagens (avisos na conta)
 
 O site mostra em **Mensagens** o que antes só chegava por e-mail (os e-mails continuam saindo).

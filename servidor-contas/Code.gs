@@ -2196,6 +2196,368 @@ function nomeVisivel(n) { n = String(n == null ? '' : n); return avaliarNome(n) 
   };
 })();
 
+/* ---------------------------- chat por idade, amizade confiável e responsável ----------------------------
+   Regras (combinadas com o dono em 29/12/2026):
+   - faixas: até 12, 13 a 17 e 18+. Cada uma só conversa com a própria, em sala de jogo e no privado;
+   - menor de 18 começa só com frases prontas. Texto livre abre quando o responsável libera pelo link do e-mail
+     (Lei 15.211/2025, art. 21). Até 12 anos, mesmo liberado, texto livre só com amigo confiável;
+   - conversa privada só entre amigos confiáveis: link ou QR de um uso, vale 24 h, e quem convidou confirma a pessoa.
+     Adulto e menor nunca viram amigos confiáveis;
+   - bloquear, denunciar e ####. A denúncia guarda o trecho da conversa, copiado daqui (não do aparelho).
+   Sala de jogo: as últimas mensagens ficam só na memória rápida (até 6 h). Privado: últimas 60 mensagens, por 30 dias.
+   A idade é a que a pessoa digitou: ninguém confere documento. Não prometa mais do que isso no site. */
+TABELAS.Responsaveis = ['id', 'responsavel', 'hash', 'faixa', 'texto', 'voz', 'pedidoEm', 'decididoEm'];
+TABELAS.Convites = ['hash', 'de', 'criadoEm', 'expira', 'usadoPor'];
+TABELAS.Confianca = ['a', 'b', 'estado', 'criadoEm', 'ultimaEm'];          // a convidou, b aceitou; estado: confirmar | aceita | desfeita
+TABELAS.Bloqueios = ['de', 'para', 'criadoEm'];
+TABELAS.DenunciasChat = ['id', 'quando', 'de', 'alvo', 'onde', 'motivo', 'trecho', 'estado', 'decididoEm'];
+TABELAS.CastigosChat = ['id', 'ate', 'motivo', 'recurso', 'atualizadoEm'];
+var CHAT = {
+  MAX_TEXTO: 160, GUARDA_SALA: 40, GUARDA_PRIVADO: 60, DIAS_PRIVADO: 30, SALA_S: 21600, IDENT_S: 120,
+  ENTRE_MS: 1500, POR_MINUTO: 15, CONVITES_DIA: 10, CONVITE_H: 24, DENUNCIAS_DIA: 10, CONTAS_PARA_PAUSAR: 3, PAUSA_H: 24, PAUSA_GRAVE_H: 72,
+  SEMPRE: 4102444800000, // "para sempre": ano 2100
+  // só acrescente no fim: a mensagem guarda o número da frase
+  FRASES: ['Oi!', 'Tchau!', 'Vamos jogar?', 'Bora!', 'Boa!', 'Parabéns!', 'Valeu!', 'Desculpa!', 'Me ajuda?', 'Eu te ajudo', 'Me segue', 'Espera aí', 'Já volto', 'Sim', 'Não', 'De novo?', 'Que legal!', 'Haha!', 'Quase!', 'Cuidado!', 'Olha isso!', 'Não entendi', 'Qual fase você está?', 'Gostei do seu personagem', 'Bom jogo!', 'Tenho que sair'],
+  MOTIVOS: { bullying: 'bullying ou ameaça', sexual: 'conteúdo sexual', odio: 'ódio ou preconceito', contato: 'pediu contato, foto ou encontro', menor: 'adulto se passando por criança', spam: 'spam ou golpe', outro: 'outro motivo' },
+};
+
+/* ---- quem é a pessoa no chat (faixa, permissões, bloqueios), guardado 2 min para a busca de mensagens não ler a planilha ---- */
+function faixaChat(email) { var l = linhaIdade(email), n = l ? textoNascimento(l.nascimento) : ''; if (!n) return ''; var i = idadeEm(n, diaBR()); return i < 13 ? 'ate12' : i < 18 ? '13a17' : '18mais'; }
+function mudouChat(id) { cache().put('cz:' + id, String(Date.now()), 600); } // o que estava guardado sobre essa pessoa não vale mais
+function linhaResponsavel(id) { return achar('Responsaveis', 'id', cid(id)); }
+function castigoDe(id) { var x = achar('CastigosChat', 'id', cid(id)); return x && Number(x.ate) > Date.now() ? x : null; }
+function parConfianca(a, b) {
+  var l = linhas('Confianca'), A = cid(a), B = cid(b);
+  for (var i = 0; i < l.length; i++) if ((l[i].a === A && l[i].b === B) || (l[i].a === B && l[i].b === A)) return l[i];
+  return null;
+}
+function bloqueados(a, b) { var A = cid(a), B = cid(b); return linhas('Bloqueios').some(function (x) { return (x.de === A && x.para === B) || (x.de === B && x.para === A); }); }
+function quemNoChat(token) {
+  if (!token) throw erro('Entre na sua conta para conversar.', { sessao: false });
+  var c = cache(), k = 'ci:' + sha256(String(token)), g = null;
+  try { g = JSON.parse(c.get(k) || 'null'); } catch (e) { g = null; }
+  if (g && !(Number(c.get('cz:' + g.id)) >= g.em)) return g;
+  var em = Date.now(), conta = contaDoToken(token).conta, id = String(conta.id), E = cid(id), faixa = faixaChat(conta.email), r = linhaResponsavel(id), cas = castigoDe(id);
+  var liberado = !!(r && r.decididoEm && String(r.faixa) === faixa), texto = faixa === '18mais' || (liberado && sim(r.texto));
+  g = { id: id, em: em, nome: nomeVisivel(conta.nome), foto: /^data:/.test(String(conta.foto || '')) ? '' : String(conta.foto || ''), faixa: faixa,
+    publico: texto && faixa !== 'ate12', privado: !!faixa && texto, voz: faixa === '18mais' || (faixa === '13a17' && liberado && sim(r.voz)),
+    castigo: cas ? Number(cas.ate) : 0, esconde: {}, conf: {} };
+  linhas('Bloqueios').forEach(function (x) { if (x.de === E) g.esconde[String(x.para).slice(1)] = 1; else if (x.para === E) g.esconde[String(x.de).slice(1)] = 1; });
+  if (faixa) {
+    var emails = null;
+    linhas('Confianca').forEach(function (x) {
+      if (x.estado !== 'aceita' || (x.a !== E && x.b !== E)) return;
+      if (!emails) { emails = {}; linhas('Contas').forEach(function (y) { emails[cid(y.id)] = y.email; }); }
+      var o = x.a === E ? x.b : x.a; if (emails[o] && faixaChat(emails[o]) === faixa) g.conf[String(o).slice(1)] = 1; // aniversário muda a faixa: a conversa para
+    });
+  }
+  c.put(k, JSON.stringify(g), CHAT.IDENT_S);
+  return g;
+}
+function exigirChat(eu) {
+  if (!eu.faixa) throw erro('Coloque sua data de nascimento em "Minha conta" para usar o chat.', { falta: 'nascimento' });
+  if (eu.castigo) throw erro(eu.castigo >= CHAT.SEMPRE ? 'Seu chat foi desligado por quebrar as regras.' : 'Seu chat está pausado até ' + Utilities.formatDate(new Date(eu.castigo), 'America/Sao_Paulo', "dd/MM 'às' HH:mm") + '.', { castigo: eu.castigo });
+}
+
+/* ---- texto: #### nos palavrões, e nada de contato (link, e-mail, telefone, @) ---- */
+function tamparTudo(t) { return String(t).replace(/\S/g, '#'); }
+function limparMensagem(txt, faixa, privado) {
+  var t = String(txt == null ? '' : txt).replace(/[<>]/g, '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT.MAX_TEXTO);
+  var menor = faixa !== '18mais';
+  if (menor || !privado) {
+    t = t.replace(/(https?:\/\/|www\.)\S+/gi, tamparTudo).replace(/\S+@\S+\.\S+/g, tamparTudo)
+      .replace(/\b[\w-]+\s?(\.|\(?ponto\)?)\s?(com|net|org|gg|br|io|me|app|tv|xyz|link|site|online)\b\S*/gi, tamparTudo)
+      .replace(/@[\w.]{3,}/g, tamparTudo).replace(/(?:\+?\d[\s().-]*){8,}/g, tamparTudo);
+    if (menor) t = t.replace(/\b(whats\w*|w?hatsapp|zap|zapzap|insta(gram)?|discord|telegram|snap(chat)?|tik ?tok|facebook)\b/gi, tamparTudo);
+  }
+  // letra por letra ("p o r r a"): junta e confere
+  t = t.replace(/(?:^|\s)(?:\S[\s.\-_]+){2,}\S(?=\s|$)/g, function (m) { return ArcadiaFiltro.temProibido(m.replace(/[\s.\-_]+/g, '')) ? tamparTudo(m) : m; });
+  return ArcadiaFiltro.censurar(t);
+}
+
+/* ---- salas de jogo ---- */
+function jogosOficiais() {
+  var g = cache().get('jogosOf'); if (g) return JSON.parse(g);
+  var r = UrlFetchApp.fetch(CONFIG.SITE + 'jogos.js?t=' + Date.now(), { muteHttpExceptions: true }), m = {}, re = /^\s*\{?\s*["']?id["']?\s*:\s*["']([a-z0-9-]{1,60})["']/gm, x;
+  if (r.getResponseCode() !== 200) return m;
+  var t = r.getContentText(); while ((x = re.exec(t))) m[x[1]] = 1;
+  cache().put('jogosOf', JSON.stringify(m), 3600);
+  return m;
+}
+// só salas que existem: um nome inventado viraria um lugar escondido para conversar
+function conferirSala(s) {
+  s = String(s || 'geral'); if (s === 'geral') return s;
+  var c = cache(), k = 'so:' + s, ok = false; if (!/^[oc]:[\w-]{1,60}$/.test(s)) throw erro('Sala inválida.');
+  if (c.get(k)) return s;
+  if (s.charAt(0) === 'o') ok = !!jogosOficiais()[s.slice(2)];
+  else { var j = achar('Conteudos', 'id', s.slice(2)); ok = !!(j && sim(j.ativo) && j.tipo === 'jogo' && !ESCONDIDOS[estadoDe(mapaModeracao(), j.id)]); }
+  if (!ok) throw erro('Este jogo não tem sala de chat.');
+  c.put(k, '1', 600); return s;
+}
+function chaveSala(eu, sala) { return 'ch:' + eu.faixa + ':' + sala; }
+function lerLista(txt) { try { var l = JSON.parse(txt || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function chavePar(a, b) { a = String(a); b = String(b); return a < b ? a + ':' + b : b + ':' + a; }
+function lerPrivado(par) {
+  var c = cache(), t = c.get('cp:' + par);
+  if (t == null) { t = lerBlob('chat:' + par) || '[]'; c.put('cp:' + par, t, CHAT.SALA_S); }
+  var desde = Date.now() - CHAT.DIAS_PRIVADO * 86400000;
+  return lerLista(t).filter(function (m) { return m.n > desde; });
+}
+// frase pronta todo mundo vê; texto livre só aparece para quem também pode escrever livre naquele lugar
+function paraMim(eu, l, desde, livre) {
+  var escondidas = 0, m = l.filter(function (x) { if (!(x.n > desde) || eu.esconde[x.id]) return false; if (x.x != null && !livre && x.id !== eu.id) { escondidas++; return false; } return true; });
+  return { m: m.map(function (x) { var o = { n: x.n, id: x.id, nome: x.nome, foto: x.foto || '', eu: x.id === eu.id }; if (x.f != null) { o.f = x.f; o.x = CHAT.FRASES[x.f]; } else o.x = x.x; return o; }), escondidas: escondidas };
+}
+function estadoChat(eu) { return { faixa: eu.faixa, publico: eu.publico, privado: eu.privado, voz: eu.voz, castigo: eu.castigo, id: eu.id }; }
+function naoLidas(eu) { var o = lerLista('[' + (cache().get('cu:' + eu.id) || '{}') + ']')[0] || {}, r = {}; for (var k in o) if (eu.conf[k]) r[k] = o[k]; return r; }
+
+ACOES.chatLer = function (r) {
+  var eu = quemNoChat(r.token), desde = Number(r.desde) || 0, res = { eu: estadoChat(eu), privado: naoLidas(eu), agora: Date.now() }, p;
+  if (!eu.faixa) return res;
+  if (r.com) {
+    var com = String(r.com); if (!eu.conf[com]) throw erro('Vocês não podem conversar aqui.', { semConversa: true });
+    p = paraMim(eu, lerPrivado(chavePar(eu.id, com)), desde, eu.privado);
+  } else p = paraMim(eu, lerLista(cache().get(chaveSala(eu, conferirSala(r.sala)))), desde, eu.publico);
+  res.m = p.m; res.escondidas = p.escondidas;
+  return res;
+};
+function ritmoChat(eu, assinatura) {
+  var c = cache(), k = 'cr:' + eu.id, agora = Date.now(), l = lerLista(c.get(k)).filter(function (x) { return agora - x[0] < 60000; });
+  if (l.length && agora - l[l.length - 1][0] < CHAT.ENTRE_MS) throw erro('Calma! Espere um pouquinho para mandar outra.');
+  if (l.length >= CHAT.POR_MINUTO) throw erro('Muitas mensagens seguidas. Espere um minuto.');
+  if (l.filter(function (x) { return x[1] === assinatura; }).length >= 2) throw erro('Você já mandou isso. Escreva outra coisa.');
+  l.push([agora, assinatura]); c.put(k, JSON.stringify(l), 60);
+}
+ACOES.chatEnviar = function (r) {
+  var eu = quemNoChat(r.token); exigirChat(eu);
+  var com = r.com ? String(r.com) : '', msg = { id: eu.id, nome: eu.nome, foto: eu.foto }, livre = com ? eu.privado : eu.publico;
+  if (com && !eu.conf[com]) throw erro('Vocês não podem conversar aqui.', { semConversa: true });
+  var sala = com ? '' : conferirSala(r.sala);
+  if (r.frase != null && r.frase !== '') { var f = Number(r.frase); if (!(f >= 0 && f < CHAT.FRASES.length && f === Math.floor(f))) throw erro('Frase inválida.'); msg.f = f; }
+  else {
+    if (!livre) throw erro(eu.faixa === 'ate12' && !com ? 'Aqui você conversa com as frases prontas.' : 'Escrever livre precisa do ok do seu responsável.', { falta: 'responsavel' });
+    var cru = String(r.texto || ''), n = normalizarTexto(cru) + ' \n ' + normalizarTexto(cru, true);
+    if (TEXTO_ABUSO.test(n) || SITES_PROIBIDOS.test(n)) {
+      ritmoChat(eu, 'proibido');
+      comFila(8000, function () { novaDenuncia({ de: 'automatica', alvo: cid(eu.id), onde: com ? 'privado' : sala, motivo: TEXTO_ABUSO.test(n) ? 'menor' : 'sexual', trecho: [{ n: Date.now(), id: eu.id, nome: eu.nome, x: cru.slice(0, CHAT.MAX_TEXTO), aqui: 1 }] }); });
+      throw erro('Essa mensagem quebra as regras da ' + CONFIG.NOME + ' e não foi enviada.');
+    }
+    msg.x = limparMensagem(cru, eu.faixa, !!com); if (!msg.x) throw erro('Escreva alguma coisa.');
+  }
+  ritmoChat(eu, msg.f != null ? 'f' + msg.f : msg.x);
+  comFila(8000, function () {
+    var c = cache(), l;
+    if (com) {
+      novoPedido(); var par = parConfianca(eu.id, com); if (!par || par.estado !== 'aceita') throw erro('Vocês não podem conversar aqui.', { semConversa: true }); // confere de novo, agora na planilha
+      var k = chavePar(eu.id, com); l = lerPrivado(k);
+      msg.n = Math.max(Date.now(), l.length ? l[l.length - 1].n + 1 : 0); l.push(msg); l = l.slice(-CHAT.GUARDA_PRIVADO);
+      var t = JSON.stringify(l); gravarBlob('chat:' + k, t); c.put('cp:' + k, t, CHAT.SALA_S);
+      atualizar('Confianca', par, { ultimaEm: msg.n });
+      var u = lerLista('[' + (c.get('cu:' + com) || '{}') + ']')[0] || {}; u[eu.id] = msg.n; c.put('cu:' + com, JSON.stringify(u), CHAT.SALA_S);
+    } else {
+      var ks = chaveSala(eu, sala); l = lerLista(c.get(ks));
+      msg.n = Math.max(Date.now(), l.length ? l[l.length - 1].n + 1 : 0); l.push(msg);
+      c.put(ks, JSON.stringify(l.slice(-CHAT.GUARDA_SALA)), CHAT.SALA_S);
+    }
+  });
+  return paraMim(eu, [msg], 0, true);
+};
+
+/* ---- amizade confiável ---- */
+function cartaoChat(c, pres) { var k = cartaoConta(c, pres); return { id: k.id, nome: k.nome, foto: k.foto, online: k.online, jogo: k.jogo, vistoEm: k.vistoEm }; }
+ACOES.chatInicio = function (r) {
+  var eu = quemNoChat(r.token), E = cid(eu.id), pres = mapaPresenca(), contas = {}, amigos = [], confirmar = [], esperando = [], bloq = [];
+  linhas('Contas').forEach(function (c) { contas[cid(c.id)] = c; });
+  linhas('Confianca').forEach(function (x) {
+    if (x.estado === 'desfeita' || (x.a !== E && x.b !== E)) return;
+    var c = contas[x.a === E ? x.b : x.a]; if (!c) return;
+    var k = cartaoChat(c, pres); k.ultimaEm = Number(x.ultimaEm) || 0;
+    if (x.estado === 'aceita') { k.pode = !!eu.conf[k.id]; amigos.push(k); } else (x.a === E ? confirmar : esperando).push(k);
+  });
+  linhas('Bloqueios').forEach(function (x) { if (x.de === E && contas[x.para]) bloq.push({ id: String(x.para).slice(1), nome: nomeVisivel(contas[x.para].nome) }); });
+  amigos.sort(function (a, b) { return (b.ultimaEm - a.ultimaEm) || (b.online - a.online); });
+  var resp = linhaResponsavel(eu.id), cas = castigoDe(eu.id);
+  var den = linhas('DenunciasChat').filter(function (d) { return d.de === E; }).slice(-5).reverse().map(function (d) { return { quando: Number(d.quando), alvo: contas[d.alvo] ? nomeVisivel(contas[d.alvo].nome) : 'Conta', motivo: CHAT.MOTIVOS[d.motivo] || '', resultado: { aberta: 'Esperando a gente olhar', punida: 'Olhamos e tomamos uma atitude', arquivada: 'Olhamos e não achamos quebra de regra' }[d.estado] || '' }; });
+  return { eu: estadoChat(eu), frases: CHAT.FRASES, motivos: CHAT.MOTIVOS, amigos: amigos, confirmar: confirmar, esperando: esperando, bloqueados: bloq, denuncias: den, privado: naoLidas(eu),
+    responsavel: resp ? { pedido: Number(resp.pedidoEm) || 0, respondeu: !!resp.decididoEm && String(resp.faixa) === eu.faixa, email: String(resp.responsavel).replace(/^(.{2}).*(@.*)$/, '$1•••$2') } : null,
+    castigo: cas ? { ate: Number(cas.ate), motivo: cas.motivo, recurso: !!cas.recurso } : null };
+};
+ACOES.conviteCriar = function (r) {
+  var eu = quemNoChat(r.token); exigirChat(eu);
+  var E = cid(eu.id), hoje = Date.now() - 86400000;
+  if (linhas('Convites').filter(function (x) { return x.de === E && Number(x.criadoEm) > hoje; }).length >= CHAT.CONVITES_DIA) throw erro('Você já criou muitos convites hoje. Tente amanhã.');
+  var cod = aleatorio().slice(0, 32), exp = Date.now() + CHAT.CONVITE_H * 3600000;
+  inserir('Convites', { hash: 'h' + sha256(cod), de: E, criadoEm: Date.now(), expira: exp, usadoPor: '' });
+  return { codigo: cod, expira: exp, link: CONFIG.SITE + '#confiar=' + cod };
+};
+function lerConvite(r, eu) {
+  var x = achar('Convites', 'hash', 'h' + sha256(String(r.codigo || '')));
+  if (!x || x.usadoPor || Number(x.expira) < Date.now()) throw erro('Este convite já foi usado ou venceu. Peça outro.');
+  var c = achar('Contas', 'id', String(x.de).slice(1)); if (!c) throw erro('Este convite já foi usado ou venceu. Peça outro.');
+  if (String(c.id) === eu.id) throw erro('Este convite é seu. Mande para a pessoa que você conhece.');
+  // não diz o porquê: não entrega a idade nem o bloqueio de ninguém
+  if (faixaChat(c.email) !== eu.faixa || bloqueados(c.id, eu.id) || castigoDe(c.id)) throw erro('Este convite não pode ser usado pela sua conta.');
+  return { x: x, c: c };
+}
+ACOES.conviteVer = function (r) { var eu = quemNoChat(r.token); exigirChat(eu); var v = lerConvite(r, eu); return { conta: cartaoChat(v.c, mapaPresenca()), expira: Number(v.x.expira) }; };
+ACOES.conviteAceitar = function (r) {
+  var eu = quemNoChat(r.token); exigirChat(eu);
+  var v = lerConvite(r, eu), ex = parConfianca(eu.id, v.c.id);
+  if (ex && ex.estado === 'aceita') throw erro('Vocês já são amigos confiáveis.');
+  var d = { a: cid(v.c.id), b: cid(eu.id), estado: 'confirmar', criadoEm: Date.now(), ultimaEm: '' };
+  atualizar('Convites', v.x, { usadoPor: cid(eu.id) });
+  if (ex) atualizar('Confianca', ex, d); else inserir('Confianca', d);
+  avisarNoSite(v.c.id, 'chat-convite', { nome: eu.nome });
+  return { nome: nomeVisivel(v.c.nome) };
+};
+// o link pode ter sido repassado: quem convidou diz se é mesmo a pessoa que conhece
+ACOES.conviteConfirmar = function (r) {
+  var eu = quemNoChat(r.token); exigirChat(eu);
+  var o = achar('Contas', 'id', String(r.id || '')), x = o && parConfianca(eu.id, o.id);
+  if (!x || x.estado !== 'confirmar' || x.a !== cid(eu.id)) throw erro('Esse pedido não existe mais.');
+  if (r.aceitar && (faixaChat(o.email) !== eu.faixa || bloqueados(eu.id, o.id))) throw erro('Essa conta não pode ser sua amiga confiável.');
+  atualizar('Confianca', x, { estado: r.aceitar ? 'aceita' : 'desfeita', criadoEm: Date.now() });
+  mudouChat(eu.id); mudouChat(o.id);
+  if (r.aceitar) avisarNoSite(o.id, 'chat-confiavel', { nome: eu.nome });
+  return {};
+};
+function desfazerConfianca(a, b) { var x = parConfianca(a, b); if (x && x.estado !== 'desfeita') atualizar('Confianca', x, { estado: 'desfeita', criadoEm: Date.now() }); mudouChat(a); mudouChat(b); }
+ACOES.confiancaRemover = function (r) { var eu = quemNoChat(r.token); desfazerConfianca(eu.id, String(r.id || '')); return {}; };
+ACOES.chatBloquear = function (r) {
+  var eu = quemNoChat(r.token), id = String(r.id || ''), E = cid(eu.id), o = achar('Contas', 'id', id);
+  if (!o || id === eu.id) throw erro('Conta não encontrada.');
+  var ex = linhas('Bloqueios').filter(function (x) { return x.de === E && x.para === cid(id); })[0];
+  if (r.bloquear === false) { if (ex) apagarLinha('Bloqueios', ex); }
+  else {
+    if (!ex) inserir('Bloqueios', { de: E, para: cid(id), criadoEm: Date.now() });
+    var am = amizadeEntre(eu.id, id); if (am) apagarLinha('Amizades', am);
+    desfazerConfianca(eu.id, id);
+  }
+  mudouChat(eu.id); mudouChat(id);
+  return {};
+};
+
+/* ---- denúncias: o trecho sai do servidor, então ninguém inventa conversa ---- */
+function novaDenuncia(d) { var x = { id: 'd' + aleatorio().slice(0, 12), quando: Date.now(), de: d.de, alvo: d.alvo, onde: d.onde, motivo: d.motivo, trecho: JSON.stringify(d.trecho).slice(0, 45000), estado: 'aberta', decididoEm: '' }; inserir('DenunciasChat', x); return x; }
+function castigar(id, ate, motivo) {
+  var x = achar('CastigosChat', 'id', cid(id)), d = { id: cid(id), ate: ate, motivo: motivo, recurso: '', atualizadoEm: Date.now() };
+  if (x) atualizar('CastigosChat', x, d); else inserir('CastigosChat', d);
+  mudouChat(id); avisarNoSite(id, 'chat-pausado', { ate: ate >= CHAT.SEMPRE ? 0 : ate, motivo: motivo });
+}
+ACOES.chatDenunciar = function (r) {
+  var eu = quemNoChat(r.token), motivo = String(r.motivo || ''), n = Number(r.n), E = cid(eu.id), com = r.com ? String(r.com) : '';
+  if (!eu.faixa) throw erro('Coloque sua data de nascimento para usar o chat.');
+  if (!CHAT.MOTIVOS[motivo]) throw erro('Escolha o motivo da denúncia.');
+  if (com) { var par = parConfianca(eu.id, com); if (!par || par.estado === 'confirmar') throw erro('Conversa não encontrada.'); }
+  var sala = com ? '' : conferirSala(r.sala), l = com ? lerPrivado(chavePar(eu.id, com)) : lerLista(cache().get(chaveSala(eu, sala))), i = -1;
+  l.forEach(function (m, k) { if (m.n === n) i = k; });
+  if (i < 0) throw erro('Essa mensagem já sumiu do servidor. Se acontecer de novo, denuncie na hora.');
+  var alvo = l[i].id; if (alvo === eu.id) throw erro('Essa mensagem é sua 🙂');
+  var todas = linhas('DenunciasChat'), hoje = Date.now() - 86400000, A = cid(alvo);
+  if (todas.some(function (d) { return d.de === E && d.alvo === A && Number(d.quando) > hoje && d.estado === 'aberta'; })) return { jaDenunciou: true };
+  if (todas.filter(function (d) { return d.de === E && Number(d.quando) > hoje; }).length >= CHAT.DENUNCIAS_DIA) throw erro('Você já fez muitas denúncias hoje. Tente amanhã.');
+  var trecho = l.slice(Math.max(0, i - 15), i + 6).map(function (m) { return { n: m.n, id: m.id, nome: m.nome, x: m.f != null ? CHAT.FRASES[m.f] : m.x, aqui: m.n === n ? 1 : undefined }; });
+  novaDenuncia({ de: E, alvo: A, onde: com ? 'privado' : sala, motivo: motivo, trecho: trecho });
+  var semana = Date.now() - 7 * 86400000, quem = {}; quem[E] = 1;
+  todas.forEach(function (d) { if (d.alvo === A && d.estado === 'aberta' && d.de !== 'automatica' && Number(d.quando) > semana) quem[d.de] = 1; });
+  var grave = motivo === 'menor', muitas = Object.keys(quem).length >= CHAT.CONTAS_PARA_PAUSAR, conta = achar('Contas', 'id', alvo), pausou = false;
+  if (conta && !ehCriador(conta) && (grave || muitas) && !castigoDe(alvo)) { castigar(alvo, Date.now() + (grave ? CHAT.PAUSA_GRAVE_H : CHAT.PAUSA_H) * 3600000, 'denúncias em análise'); pausou = true; }
+  if (conta && (grave || pausou)) { try { avisarCriador('🚩 Denúncia no chat', '<p>A conta <b>' + escHtml(conta.nome) + '</b> foi denunciada no chat por <b>' + CHAT.MOTIVOS[motivo] + '</b>' + (pausou ? ', e o chat dela ficou pausado até você olhar' : '') + '.</p><p>No site, abra <b>🛡️ Moderação → Chat</b> para ver o trecho e decidir.</p>' + (grave ? '<p>Se suspeitar de crime contra criança, denuncie em <a style="color:#c4b5fd" href="https://new.safernet.org.br/denuncie">new.safernet.org.br/denuncie</a>.</p>' : '')); } catch (e) { console.error(e); } }
+  return { pausou: pausou };
+};
+ACOES.chatRecurso = function (r) {
+  var conta = contaDoToken(r.token).conta, x = castigoDe(conta.id), t = limparTexto(r.texto, 300);
+  if (!x) throw erro('Seu chat não está pausado.'); if (x.recurso) throw erro('Você já pediu a revisão. A gente vai olhar.'); if (t.length < 5) throw erro('Conte o que aconteceu.');
+  atualizar('CastigosChat', x, { recurso: '~' + t }); return {};
+};
+// só o dono: denúncias abertas e pedidos de revisão
+ACOES.chatFila = function (r) {
+  exigirDono(r); var contas = {}, cas = {}; linhas('Contas').forEach(function (c) { contas[cid(c.id)] = c; });
+  linhas('CastigosChat').forEach(function (x) { if (Number(x.ate) > Date.now()) cas[x.id] = x; });
+  var nome = function (k) { return k === 'automatica' ? 'Filtro automático' : contas[k] ? contas[k].nome : 'Conta apagada'; };
+  return {
+    denuncias: linhas('DenunciasChat').filter(function (d) { return d.estado === 'aberta'; }).sort(function (a, b) { return ((b.motivo === 'menor') - (a.motivo === 'menor')) || (Number(b.quando) - Number(a.quando)); }).slice(0, 100).map(function (d) {
+      return { id: d.id, quando: Number(d.quando), de: nome(d.de), alvo: nome(d.alvo), alvoId: String(d.alvo).slice(1), onde: d.onde, motivo: d.motivo, motivoTexto: CHAT.MOTIVOS[d.motivo] || d.motivo, trecho: jsonOu(d.trecho, []), pausadoAte: cas[d.alvo] ? Number(cas[d.alvo].ate) : 0 }; }),
+    recursos: Object.keys(cas).filter(function (k) { return cas[k].recurso; }).map(function (k) { return { alvoId: k.slice(1), alvo: nome(k), texto: String(cas[k].recurso).slice(1), ate: Number(cas[k].ate), motivo: cas[k].motivo }; }),
+  };
+};
+ACOES.chatDecidir = function (r) {
+  exigirDono(r); var op = String(r.opcao || ''), dias = { dia: 1, semana: 7, mes: 30 }[op], d = r.id ? achar('DenunciasChat', 'id', String(r.id)) : null, alvo = d ? String(d.alvo).slice(1) : String(r.alvoId || '');
+  if (!alvo || (r.id && !d)) throw erro('Denúncia não encontrada.');
+  if (op === 'liberar') { var x = castigoDe(alvo); if (x) atualizar('CastigosChat', x, { ate: 0, recurso: '', atualizadoEm: Date.now() }); mudouChat(alvo); if (x) avisarNoSite(alvo, 'chat-voltou', {}); }
+  else if (dias) castigar(alvo, Date.now() + dias * 86400000, 'quebrou as regras do chat');
+  else if (op === 'sempre') castigar(alvo, CHAT.SEMPRE, 'quebrou as regras do chat');
+  else if (op !== 'arquivar') throw erro('Opção inválida.');
+  if (d) {
+    var punida = !!dias || op === 'sempre', abertas = linhas('DenunciasChat').filter(function (y) { return y.estado === 'aberta' && (y.id === d.id || (punida && y.alvo === d.alvo)); });
+    abertas.forEach(function (y) { atualizar('DenunciasChat', y, { estado: punida ? 'punida' : 'arquivada', decididoEm: Date.now() }); if (y.de !== 'automatica') avisarNoSite(String(y.de).slice(1), 'chat-denuncia', { punida: punida }); });
+  }
+  return {};
+};
+
+/* ---- responsável: libera pelo link que chega no e-mail dele (a pessoa não vê o link) ---- */
+ACOES.responsavelPedir = function (r) {
+  var conta = contaDoToken(r.token).conta, faixa = faixaChat(conta.email), email = limparEmail(r.email), x = linhaResponsavel(conta.id);
+  if (!faixa) throw erro('Coloque sua data de nascimento primeiro.');
+  if (faixa === '18mais') throw erro('Sua conta não precisa de responsável.');
+  if (email === String(conta.email).toLowerCase()) throw erro('Use o e-mail do seu responsável, não o seu.');
+  var dele = achar('Contas', 'email', email); if (dele && faixaChat(email) && faixaChat(email) !== '18mais') throw erro('Esse e-mail é de uma conta de menor de idade. Use o do seu pai, mãe ou responsável.');
+  if (x && x.decididoEm && String(x.responsavel) !== email) throw erro('Seu responsável já respondeu. Para trocar de responsável, escreva para ' + CONFIG.SUPORTE + '.');
+  if (x && Date.now() - Number(x.pedidoEm) < 10 * 60000) throw erro('O e-mail já foi enviado. Espere uns 10 minutos para mandar de novo.');
+  var k = 'cq:' + conta.id, n = Number(cache().get(k) || 0); if (n >= 3) throw erro('Muitos pedidos por hoje. Tente mais tarde.');
+  if (MailApp.getRemainingDailyQuota() < 25) throw erro('O correio da ' + CONFIG.NOME + ' está cheio hoje. Tente amanhã.'); // sobra para os códigos de entrar
+  var chave = aleatorio(), d = { id: cid(conta.id), responsavel: email, hash: 'h' + sha256(chave), pedidoEm: Date.now() };
+  if (x) atualizar('Responsaveis', x, d); else { d.faixa = d.texto = d.voz = d.decididoEm = ''; inserir('Responsaveis', d); }
+  cache().put(k, String(n + 1), 21600);
+  enviar(email, 'Pedido de ' + nomeVisivel(conta.nome) + ' para usar o chat · ' + CONFIG.NOME, moldura('Você libera o chat?', '<p><b>' + escHtml(nomeVisivel(conta.nome)) + '</b> disse que você é o pai, a mãe ou o responsável e pediu para escrever no chat da ' + CONFIG.NOME + ', um site de jogos.</p>' +
+    '<p>Sem o seu ok, a conta só usa frases prontas, como "Boa!" e "Vamos jogar?". No link você escolhe o que liberar, vê com quem a conta tem conversa privada e pode mudar quando quiser.</p>' +
+    '<p style="text-align:center;margin:22px 0"><a href="' + CONFIG.SITE + 'responsavel.html#' + chave + '" style="background:#8b5cf6;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700">Ver e decidir</a></p>' +
+    '<p style="color:#9f93c0;font-size:13px">Guarde este e-mail: o link é seu, não passe para a criança. Se você não conhece essa pessoa, ignore. Nada é liberado sozinho.</p>'));
+  return {};
+};
+function porChaveResp(r) {
+  var x = achar('Responsaveis', 'hash', 'h' + sha256(String(r.chave || ''))); if (!x) throw erro('Este link não vale mais. Peça para a criança mandar de novo.');
+  var c = achar('Contas', 'id', String(x.id).slice(1)); if (!c) throw erro('Essa conta não existe mais.');
+  return { x: x, c: c, faixa: faixaChat(c.email) };
+}
+function telaResponsavel(v) {
+  var E = v.x.id, contas = {}, atual = String(v.x.faixa) === v.faixa; linhas('Contas').forEach(function (c) { contas[cid(c.id)] = c; });
+  return { nome: nomeVisivel(v.c.nome), faixa: v.faixa, texto: atual && sim(v.x.texto), voz: atual && sim(v.x.voz), respondeu: !!v.x.decididoEm && atual, castigo: castigoDe(v.c.id) ? Number(castigoDe(v.c.id).ate) : 0,
+    amigos: linhas('Confianca').filter(function (x) { return x.estado === 'aceita' && (x.a === E || x.b === E); }).map(function (x) { var o = x.a === E ? x.b : x.a; return contas[o] ? { id: String(o).slice(1), nome: nomeVisivel(contas[o].nome), desde: Number(x.criadoEm) } : null; }).filter(Boolean) };
+}
+ACOES.responsavelVer = function (r) { return telaResponsavel(porChaveResp(r)); };
+ACOES.responsavelSalvar = function (r) {
+  var v = porChaveResp(r); if (r.souResponsavel !== true) throw erro('Marque que você é o responsável legal e tem 18 anos ou mais.');
+  if (v.faixa === '18mais' || !v.faixa) throw erro('Essa conta não precisa mais de responsável.');
+  atualizar('Responsaveis', v.x, { faixa: v.faixa, texto: r.texto === true, voz: r.voz === true && v.faixa === '13a17', decididoEm: Date.now() });
+  mudouChat(v.c.id); avisarNoSite(v.c.id, 'chat-responsavel', { texto: r.texto === true }); return telaResponsavel(v);
+};
+ACOES.responsavelTirarAmigo = function (r) { var v = porChaveResp(r); desfazerConfianca(v.c.id, String(r.id || '')); return telaResponsavel(v); };
+
+/* ---- encaixes no resto do servidor ---- */
+for (var semFilaChat in { chatLer: 1, chatEnviar: 1, chatInicio: 1, conviteVer: 1, responsavelVer: 1, chatFila: 1 }) SEM_FILA[semFilaChat] = 1;
+(function () {
+  var enc = encerrarSessao, nasc = ACOES.definirNascimento, nomeA = ACOES.alterarNome, pedir = ACOES.pedirAmizade, pres = ACOES.presenca, fila = ACOES.filaModeracao, limpar = limparVencidos;
+  encerrarSessao = function (s) { cache().remove('ci:' + s.hashToken); return enc(s); };
+  ACOES.definirNascimento = function (r) { var res = nasc(r); mudouChat(res.usuario.id); return res; };
+  ACOES.alterarNome = function (r) { var res = nomeA(r); mudouChat(res.usuario.id); return res; };
+  ACOES.pedirAmizade = function (r) { var eu = contaDoToken(r.token).conta; if (bloqueados(eu.id, String(r.id || ''))) throw erro('Não dá para mandar pedido para essa conta.'); return pedir(r); };
+  // a página já chama "presenca" de tempos em tempos: aproveita para avisar de conversa nova
+  ACOES.presenca = function (r) { var res = pres(r); try { res.chatPrivado = naoLidas(quemNoChat(r.token)); } catch (e) {} return res; };
+  ACOES.filaModeracao = function (r) { var res = fila(r); res.chatAbertas = linhas('DenunciasChat').filter(function (d) { return d.estado === 'aberta'; }).length + linhas('CastigosChat').filter(function (x) { return x.recurso && Number(x.ate) > Date.now(); }).length; return res; };
+  limparVencidos = function () {
+    limpar();
+    var lock = LockService.getScriptLock(); if (!lock.tryLock(60000)) return;
+    try {
+      novoPedido(); var agora = Date.now(), dia = 86400000;
+      var tirar = function (nome, velho) { linhas(nome).filter(velho).sort(function (a, b) { return b._linha - a._linha; }).slice(0, 200).forEach(function (x) { apagarLinha(nome, x); }); };
+      linhas('Confianca').forEach(function (x) { if (x.ultimaEm && Number(x.ultimaEm) < agora - CHAT.DIAS_PRIVADO * dia) { var k = chavePar(String(x.a).slice(1), String(x.b).slice(1)); apagarBlob('chat:' + k); cache().remove('cp:' + k); atualizar('Confianca', x, { ultimaEm: '' }); } });
+      tirar('Confianca', function (x) { return x.estado === 'desfeita' && !x.ultimaEm && Number(x.criadoEm) < agora - CHAT.DIAS_PRIVADO * dia; });
+      tirar('Convites', function (x) { return Number(x.expira) < agora - 2 * dia; });
+      tirar('DenunciasChat', function (x) { return x.estado !== 'aberta' && Number(x.decididoEm) < agora - 180 * dia; }); // trecho some 6 meses depois da decisão
+    } finally { lock.releaseLock(); }
+  };
+})();
 /* ---------------------------- Mensagens (o que aconteceu na conta) ----------------------------
    O site mostra em "Mensagens" o que a pessoa antes só via por e-mail. Quase tudo já está guardado em
    outras abas (Amizades, Extrato, Acessos, Moderacao, Carteira) e só é lido na hora. A aba "Avisos" guarda
