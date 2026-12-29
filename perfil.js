@@ -172,8 +172,9 @@
     if (!C()) return setTimeout(() => abrir(id), 300); // conta.js ainda carregando
     montar(); fecharEditor(true);
     fundo.classList.add('on'); document.body.style.overflow = 'hidden';
+    if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); // o voltar do celular fecha o perfil
     fundo.innerHTML = `<div class="pf-pag" style="background:${FUNDOS.noite[1]}"><div class="pf-topo"><button class="pf-btn" data-pf="fechar">← Voltar</button><b></b></div><div class="pf-carregando"><span>Carregando perfil…</span></div></div>`;
-    try { history.replaceState(null, '', location.pathname + location.search + '#perfil=' + encodeURIComponent(id)); } catch (e) {}
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#perfil=' + encodeURIComponent(id)); } catch (e) {}
     try {
       const r = await C().api('verPerfil', { id });
       if (!fundo.classList.contains('on')) return;
@@ -183,11 +184,12 @@
     }
   }
   function fechar() {
-    if (rascunho && mudou() && !confirm('Sair sem salvar o que você mudou no perfil?')) return;
+    if (rascunho && mudou() && !confirm('Sair sem salvar o que você mudou no perfil?')) { if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); return; }
     fecharEditor(true);
     fundo.classList.remove('on'); fundo.innerHTML = ''; atual = null;
     if (!$('#ct-fundo.on')) document.body.style.overflow = '';
-    if (/^#perfil=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    if (/^#perfil=/.test(location.hash)) { try { history.replaceState(history.state, '', location.pathname + location.search + (window.ArcadiaMenu ? ArcadiaMenu.endereco() : '')); } catch (e) {} }
+    if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(fechar);
   }
 
   /* ---------------- desenho do perfil ---------------- */
@@ -226,7 +228,8 @@
     const chips = [];
     if (u.online) chips.push(`<span class="pf-chip on">🟢 ${u.jogo ? 'Jogando ' + esc(u.jogo) : 'On-line agora'}</span>`);
     else if (u.vistoEm) chips.push(`<span class="pf-chip">Visto ${tempoAtras(u.vistoEm)}</span>`);
-    chips.push(`<span class="pf-chip">#${esc(u.codigo)}</span>`, `<span class="pf-chip">Desde ${new Date(u.membroDesde).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}</span>`, `<span class="pf-chip">👥 ${nf(u.amigos)} amigo${u.amigos === 1 ? '' : 's'}</span>`);
+    if (u.codigo) chips.push(`<span class="pf-chip">#${esc(u.codigo)}</span>`);
+    chips.push(`<span class="pf-chip">Desde ${new Date(u.membroDesde).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}</span>`, `<span class="pf-chip">👥 ${nf(u.amigos)} amigo${u.amigos === 1 ? '' : 's'}</span>`);
     let acoes = '';
     if (d.dono) {
       acoes = `<button class="pf-btn pri" data-pf="editar">🎨 Personalizar perfil</button><button class="pf-btn" data-pf="link">🔗 Copiar link</button>`;
@@ -237,7 +240,7 @@
       const rel = u.relacao;
       const amg = !logado ? '<button class="pf-btn pri" data-pf="entrar">＋ Entrar para adicionar</button>'
         : rel === 'amigo' ? '<button class="pf-btn" disabled>Amigos ✓</button>' : rel === 'enviado' ? '<button class="pf-btn" disabled>Pedido enviado</button>'
-        : rel === 'recebido' ? '<button class="pf-btn ok" data-pf="aceitar">Aceitar pedido</button>' : '<button class="pf-btn pri" data-pf="pedir">＋ Adicionar amigo</button>';
+        : rel === 'recebido' ? '<button class="pf-btn ok" data-pf="aceitar">Aceitar pedido</button>' : u.outraFaixa ? '' : '<button class="pf-btn pri" data-pf="pedir">＋ Adicionar amigo</button>';
       acoes = amg + '<button class="pf-btn" data-pf="link">🔗 Copiar link</button>' + (logado ? '<button class="pf-btn" data-pf="denunciar">🚩 Denunciar</button>' : '');
       if (d.podeModerar) acoes += '<button class="pf-btn" data-pf="moderar-ocultar">🛡️ Esconder perfil</button><button class="pf-btn" data-pf="moderar-remover">🛡️ Apagar personalização</button>';
     }

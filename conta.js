@@ -211,7 +211,7 @@
     document.body.appendChild(f);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && f.classList.contains('on')) fechar(); });
     atualizarBotao();
-    const c = ler(); if (c) api('eu', { token: c.token }).then(j => { const a = ler(); if (!a || a.token !== c.token) return; a.usuario = j.usuario; gravar(a); atualizarBotao(); }).catch(() => {});
+    const c = ler(); if (c) api('eu', { token: c.token }).then(j => { const a = ler(); if (!a || a.token !== c.token) return; a.usuario = j.usuario; gravar(a); atualizarBotao(); window.dispatchEvent(new CustomEvent('arcadia-eu', { detail: j })); }).catch(() => {});
     // presença: avisa que está on-line (e em qual jogo) e descobre se chegaram pedidos de amizade
     if (/\/studio\//.test(location.pathname)) jogoAtual = 'Arcádia Studio';
     presenca(); setInterval(() => { if (!document.hidden) presenca(); }, 120000);
@@ -222,7 +222,7 @@
   function atualizarBotao() {
     const b = $('#ct-btn'); if (!b) return; const c = ler();
     if (c && c.usuario) { b.classList.remove('sem'); const f = foto(c.usuario); b.innerHTML = `<span class="av${f.emoji ? ' emo' : ''}" style="${f.estilo}">${esc(f.txt)}</span><span class="nm">${esc(c.usuario.nome)}${seloIco(selosDe(c.usuario))}</span>` + (pedidosPend > 0 ? `<span class="ct-badge" title="Pedidos de amizade">${pedidosPend}</span>` : ''); b.title = 'Minha conta (verificada)'; }
-    else { b.classList.add('sem'); b.innerHTML = '<span class="av">👤</span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
+    else { b.classList.add('sem'); b.innerHTML = '<span class="av"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20c.5-4 3.1-6.2 7-6.2s6.5 2.2 7 6.2"/></svg></span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
     // só avisa a página quando a conta muda de verdade (entrou, saiu, trocou nome/foto).
     // Antes avisava a cada "estou on-line" (2 em 2 min), e cada aviso disparava 4 pedidos ao servidor.
     if (c && c.usuario && c.usuario.nomeTrocar) pedirNomeNovo();
@@ -269,8 +269,10 @@
   /* ---------------- telas ---------------- */
   let pendente = null; // { desafio, email, motivo, senhaHashNova? }
   const caixa = () => $('#ct-caixa');
-  function abrir(tela, extra) { $('#ct-fundo').classList.add('on'); document.body.style.overflow = 'hidden'; render(tela, extra); }
-  function fechar() { $('#ct-fundo').classList.remove('on'); document.body.style.overflow = ''; }
+  function abrir(tela, extra) { $('#ct-fundo').classList.add('on'); document.body.style.overflow = 'hidden'; if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar); render(tela, extra); }
+  function fechar() { if (!$('#ct-fundo').classList.contains('on')) return; $('#ct-fundo').classList.remove('on'); document.body.style.overflow = ''; if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(peloVoltar); }
+  // voltar do celular: fecha como o X; tela sem X (nome barrado, data de nascimento) continua aberta
+  function peloVoltar() { if ($('#ct-fundo .ct-x')) fechar(); else if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar); }
   function erroTela(t, ok) { const e = $('#ct-erro'); if (e) { e.textContent = t || ''; e.classList.toggle('ct-ok', !!ok); } }
   async function ocupado(botao, fn) {
     const txt = botao.innerHTML; botao.disabled = true; botao.innerHTML = '<span class="ct-girando"></span>Aguarde…'; erroTela('');
@@ -285,6 +287,8 @@
   function validarSenha(s) { if (s.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.'); if (forca(s) < 2) throw new Error('Senha fraca demais. Misture letras, números ou símbolos.'); }
 
   function render(tela, extra) {
+    // na página inicial, Amigos é uma tela inteira (menu.js); no Studio continua sendo esta janela
+    if ((tela === 'amigos' || tela === 'add-amigos') && window.ArcadiaMenu) { fechar(); window.ArcadiaMenu.ir('amigos'); return; }
     caixa().onclick = null; // cada tela liga os próprios cliques
     caixa().classList.toggle('larga', tela === 'amigos' || tela === 'add-amigos');
     const c = caixa(), x = '<button class="ct-x" type="button" aria-label="Fechar">✕</button>';
@@ -460,6 +464,7 @@
         <div class="ct-erro" id="ct-erro"></div>
         <div class="ct-rodape"><button class="ct-link" data-ir="amigos">← Amigos</button></div>`;
       let proximo = 0, pedido = 0, espera = 0;
+      const soDaIdade = j => j.porIdade || (conta.usuario && conta.usuario.dono); // servidor antigo mistura idades: aí só vale o código
       const lista = $('#ct-lista'), tit = $('#ct-tit-lista'), mais = $('#ct-mais');
       const carregando = '<span class="ct-vazio" style="grid-column:1/-1"><span class="ct-girando"></span>Carregando…</span>';
       const vazio = t => `<span class="ct-vazio" style="grid-column:1/-1;padding:10px 0">${t}</span>`;
@@ -467,6 +472,7 @@
         const n = ++pedido; if (!inicio) lista.innerHTML = carregando; mais.disabled = true;
         const mostrar = j => {
           if (n !== pedido || !lista.isConnected) return;
+          if (!soDaIdade(j)) { tit.textContent = 'Código do amigo'; lista.innerHTML = vazio('Peça o código do seu amigo e ponha aqui em cima.'); mais.style.display = 'none'; return; }
           tit.textContent = `Todos os perfis · ${j.total}`; proximo = j.proximo;
           const html = j.contas.map(cartaoPerfil).join('');
           if (inicio) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html || vazio('Ainda não tem mais ninguém com conta por aqui. Chame seus amigos!');
@@ -480,6 +486,7 @@
         const n = ++pedido; lista.innerHTML = carregando; mais.style.display = 'none'; tit.textContent = `Resultados para “${q}”`;
         try {
           const j = await api('buscarAmigos', { token: conta.token, q }); if (n !== pedido || !lista.isConnected) return;
+          if (!soDaIdade(j)) j.contas = j.contas.filter(k => k.codigo === q.replace(/^#/, '').toUpperCase());
           lista.innerHTML = j.contas.length ? j.contas.map(cartaoPerfil).join('') : vazio('Ninguém encontrado com esse nome ou código.');
         } catch (e) { if (n === pedido) lista.innerHTML = vazio(esc(e.message)); }
       };
@@ -631,7 +638,7 @@
     const acoes = { pedir: ['pedirAmizade', {}], aceitar: ['responderAmizade', { aceitar: true }], recusar: ['responderAmizade', { aceitar: false }], remover: ['removerAmizade', {}], cancelar: ['removerAmizade', {}] };
     b.disabled = true; const txt = b.textContent; b.innerHTML = '<span class="ct-girando"></span>';
     try {
-      const j = await api(acoes[ac][0], { token: conta.token, id, ...acoes[ac][1] });
+      const j = await api(acoes[ac][0], { token: conta.token, id, ...acoes[ac][1], ...(ac === 'pedir' && $('#ct-q') ? { codigo: $('#ct-q').value } : {}) });
       erroTela(ac === 'pedir' ? (j.estado === 'aceita' ? `Agora você e ${nome} são amigos! 🎉` : `Pedido enviado para ${nome}.`) : ac === 'aceitar' ? `Agora você e ${nome} são amigos! 🎉` : ac === 'recusar' ? 'Pedido recusado.' : ac === 'cancelar' ? 'Pedido cancelado.' : 'Amizade desfeita.', true);
       await depois(b, j, ac);
     } catch (e) { erroTela(e.message); b.textContent = txt; b.disabled = false; }
@@ -683,6 +690,6 @@
   function temPlano(p) { const i = infoJogo(); p = nomePlano(p); if (p === 'gratis' || p === 'free' || p === 'nenhum') return !i.dono && !i.planos.length; if (i.dono) return true; return (FAMILIA[p] || [p]).some(x => i.planos.includes(x)); }
   function temSelo(s) { return infoJogo().selos.includes(String(s || '').toLowerCase().replace(/[\s_-]/g, '')); }
   function atualizarUsuario(u) { const c = ler(); if (c && u) { c.usuario = u; gravar(c); atualizarBotao(); } }
-  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), urlServidor: () => servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
+  window.ArcadiaConta = { avatar, tempoAtras, selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), urlServidor: () => servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();

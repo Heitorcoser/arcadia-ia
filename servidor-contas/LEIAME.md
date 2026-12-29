@@ -144,3 +144,19 @@ O filtro fica em dois lugares iguais: `filtro.js` (site) e o bloco `// >>> filtr
 - **Limite do Google:** 30 pedidos ao mesmo tempo para o servidor inteiro. O site busca mensagens a cada 4 s com o chat aberto e 9 s jogando, e mais devagar quando ninguém fala. Se o chat crescer, é aqui que aperta primeiro.
 - **Jogos do Studio:** enquanto o servidor não tem estas ações, o chat antigo (PeerJS) continua. Depois de colar este arquivo, ele sai sozinho.
 - Abas novas: `Responsaveis`, `Convites`, `Confianca`, `Bloqueios`, `DenunciasChat` e `CastigosChat`.
+
+## Mensagens (avisos na conta)
+
+O site mostra em **Mensagens** o que antes só chegava por e-mail (os e-mails continuam saindo).
+- `mensagens`: devolve avisos, extrato, planos, publicações fora do ar e acessos da própria conta, dos últimos 90 dias. `presenca` traz em `aviso` a hora do último aviso, para o site só buscar quando tem coisa nova.
+- Aba nova na planilha: `Avisos` (criada sozinha, limpa depois de 90 dias). Os textos ficam no site, em `mensagens.js`.
+- Um aviso que falha não atrapalha o pedido que o gerou.
+
+## Pessoas por faixa de idade
+
+- Faixas: até 12, 13 a 17 e 18 ou mais. `buscarAmigos` e `listarPerfis` só devolvem a própria faixa e dizem `porIdade: true`. Conta sem data de nascimento não aparece para ninguém.
+- `pedirAmizade` para outra faixa só vale com o código de amigo. Quem é menor vê o aviso "Não é da sua idade".
+- Quem não é amigo não vê quando a pessoa apareceu nem o que ela joga. O dono continua vendo todos.
+- Amizades que já existiam continuam.
+
+**Para ligar:** cole o `Code.gs` novo e publique em Implantar > Gerenciar implantações > lápis > Nova versão. Não precisa rodar `configurar` de novo.
