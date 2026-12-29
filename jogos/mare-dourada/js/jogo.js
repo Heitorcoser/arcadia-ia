@@ -37,10 +37,10 @@ const ODD = { cursed: false, pale: null, paleOn: false, paleT: 200, paleLife: 0,
 function saveCfg() { try { localStorage.setItem('mare-dourada-cfg', JSON.stringify(CFG)); } catch (e) { } }
 if (typeof CFG.weather !== 'boolean') CFG.weather = true;
 const QUAL = {
-  baixo: { label: 'Baixo', pr: 0.75, shadow: 0, water: [110, 140], lip: 110, post: false, spray: 0.5, sparkle: 0 },
-  medio: { label: 'Médio', pr: 1, shadow: 1024, water: [160, 200], lip: 170, post: true, spray: 0.8, sparkle: 0.6 },
-  alto: { label: 'Alto', pr: 1.5, shadow: 2048, water: [210, 270], lip: 230, post: true, spray: 1, sparkle: 1 },
-  ultra: { label: 'Ultra', pr: 2, shadow: 4096, water: [300, 380], lip: 320, post: true, spray: 1.4, sparkle: 1 }
+  baixo: { label: 'Baixo', pr: 0.75, shadow: 0, water: [0.9, 30, 1.17, 3], post: false, spray: 0.5, sparkle: 0 },
+  medio: { label: 'Médio', pr: 1, shadow: 1024, water: [0.6, 44, 1.13, 2], post: true, spray: 0.8, sparkle: 0.6 },
+  alto: { label: 'Alto', pr: 1.5, shadow: 2048, water: [0.45, 70, 1.1, 1], post: true, spray: 1, sparkle: 1 },
+  ultra: { label: 'Ultra', pr: 2, shadow: 4096, water: [0.3, 110, 1.08, 1], post: true, spray: 1.4, sparkle: 1 }
 };
 /* Tipos de onda. "Direita/esquerda" seguem o costume do surfe: o lado para onde a onda abre
    visto por quem está surfando de frente para a praia. vp = velocidade de abertura lateral (m/s),
@@ -272,7 +272,6 @@ function updateWaves() {
     w.foamK = wp.rf ? smooth(wp.rp.zR, wp.rp.zR + 15, w.zc) : 1;   // a espuma se desfaz antes de renascer
     // vários picos: o trecho de cada pico abre inteiro em ~9 s, antes da onda chegar na areia
     w.seed = hash1(n + 91.3) * TAU; w.bk = ty.mode === 2 ? 0.35 : 1;
-    w.S = 0;   // um pico só por onda (a quebra em vários pedaços foi tirada)
     w.grow = 1; w.reform = false;
     let landK = ty.landK || 1, zAbs = ty.zAbs;
     // renasceu: daqui para a frente é outra onda (menor), que levanta do mar liso e quebra perto da areia
@@ -281,9 +280,11 @@ function updateWaves() {
       w.mult = r.mult2; w.height = 3.7 * r.mult2; w.mode = r.vp2 > 50 ? 1 : 0; w.vp = r.vp2; w.dir = 0; w.close = w.mode === 1 ? 1 : 0;
       w.hollow = r.hollow2; w.peak = 0; w.shB = 0; w.kF = 1; w.zBreak = r.zB2; w.shoreW = 14; landK = 1;
       w.x0 = clamp(w.x0 + r.dx2 * 120, -BH + 80, BH - 80); w.hw = r.hw2;
-      w.S = 0; w.bk = 1;
       w.dkW = 1; w.foamK = 1; w.grow = smooth(r.zR, r.zR - 10, w.zc);   // sai da altura da água branca para a da onda nova
     }
+    // onda maior abre mais depressa ao longo da praia (senão o tubo fica um buraco curto) e a crista é mais curva
+    if (w.vp < 50) w.vp *= clamp(Math.pow(w.mult / 1.2, 0.33), 0.9, 1.75);
+    w.rr = w.mode === 1 ? 1 : 7 * Math.sqrt(Math.max(w.mult, 0.3)); w.bend = smooth(14, 70, w.zc) * clamp(0.7 + 0.3 * w.mult, 0.7, 2);
     // queda livre do lábio (onda gigante cai por mais tempo). Perto da praia a onda que ainda não quebrou já perdeu
     // altura pelo limite de profundidade (veja waveAt), então o lábio da quebra na beira cai de uma altura menor.
     let Hland = w.height;
@@ -299,114 +300,97 @@ function updateWaves() {
     // onda maior é mais comprida (período maior), então a frente fica tão inclinada quanto a de uma onda normal.
     dU[i].set(w.peak, w.pw, w.shB, w.kF);
     eU[i].set(w.xc, w.hw, w.dkW, w.grow);
-    gU[i].set(w.foamK, w.S, w.seed, w.bk);
+    gU[i].set(w.foamK, w.rr, w.seed, w.bend);
   }
 }
-/* Quanto tempo depois do pico principal cada ponto da crista quebra.
-   Praia comprida tem vários picos (bancos de areia): a onda quebra em seções, cada pico abrindo o seu trecho, e
-   não como um paredão de 700 m que chega inteiro na areia. Os picos ficam a ~S metros, com posição e hora um
-   pouco diferentes. "min" entre os picos vizinhos deixa o tempo de quebra contínuo ao longo da praia. */
+/* ---------- A onda ----------
+   O formato vem de uma simulação de água de verdade (estudio/onda_simula.py: escoamento potencial não linear), que
+   acompanha a superfície desde o morro até o lábio bater na frente. O resultado virou uma tabela: para cada fase da
+   quebra, a curva inteira da onda (costas, crista, lábio, teto do tubo, parede, pé e espuma da frente).
+   Cada trecho da crista está numa fase diferente, porque a quebra corre de lado. A mesma tabela serve para o desenho
+   (no shader) e para as regras (aqui): o surfista anda exatamente na água que aparece na tela. */
+const OP = window.ONDA_PERFIL, ON = OP.np, OS = OP.ns, OU = OP.nu, OK = OP.k;   // OK = marcos: [trás, crista, ponta, parede, pé, frente]
+const b64 = (s, T) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return T ? new T(a.buffer) : a; };
+const oPt = b64(OP.P, Int16Array), oFo = b64(OP.F), oH = b64(OP.H, Int16Array), oFu = b64(OP.FU), oEn = b64(OP.EN), oCe = b64(OP.CE);
+const lin = (t, p) => { const r = clamp((p - OP.ph0) / (OP.ph1 - OP.ph0), 0, 1) * (ON - 1), i = Math.min(r | 0, ON - 2), k = r - i; return [t[i][0] + (t[i + 1][0] - t[i][0]) * k, t[i][1] + (t[i + 1][1] - t[i][1]) * k]; };
+function halfF(v) { const f = halfF.f || (halfF.f = new Float32Array(1)), u = halfF.u || (halfF.u = new Uint32Array(f.buffer)); f[0] = v; const x = u[0], s = (x >> 16) & 0x8000, e = ((x >> 23) & 255) - 112, m = x & 0x7fffff; if (e <= 0) return e < -10 ? s : s | ((m | 0x800000) >> (14 - e)); return e > 30 ? s | 0x7bff : s | (e << 10) | (m >> 13); }
+function ondaTex(w, h, f) {
+  const d = new Uint16Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = f(i, j); for (let c = 0; c < 4; c++) d[(j * w + i) * 4 + c] = halfF(v[c]); }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; return t;
+}
+const oArco = (() => { const a = new Float32Array(ON * OS); for (let j = 0; j < ON; j++) for (let i = OS - 2; i >= 0; i--) { const q = (j * OS + i) * 2; a[j * OS + i] = a[j * OS + i + 1] + Math.hypot(oPt[q] - oPt[q + 2], oPt[q + 1] - oPt[q + 3]) / 7000; } return a; })();   // comprimento da curva, da frente para trás
+const texPerfil = ondaTex(OS, ON, (i, j) => { const q = (j * OS + i) * 2; return [oPt[q] / 7000, oPt[q + 1] / 7000, oFo[j * OS + i] / 150, oArco[j * OS + i]]; });
+const texAltura = ondaTex(OU, ON, (i, j) => [oH[j * OU + i] / 20000, oFu[j * OU + i] / 150, 0, 1]);
+/* Quanto tempo depois do pico principal cada ponto da crista quebra. O pico é arredondado (não é um bico em V) e a
+   velocidade da quebra varia um pouco, como num fundo de verdade. */
 function spreadAt(w, x) {
   const dx = x - w.x0;
-  if (w.mode === 1) return Math.abs(dx) * 0.012;
-  if (w.S > 0) {
-    const k0 = Math.round(dx / w.S); let best = 1e9;
-    for (let k = k0 - 1; k <= k0 + 1; k++) {
-      const pk = k * w.S + w.S * 0.15 * Math.sin(k * 1.7 + w.seed * 2.3);
-      const sx = (dx - pk) * (w.mode === 2 ? w.dir : 1);
-      const f = (sx >= 0 ? sx / w.vp : -sx / (w.vp * w.bk)) + 1.1 * (Math.sin(k * 2.39996 + w.seed) - Math.sin(w.seed));
-      if (f < best) best = f;
-    }
-    return best;
-  }
-  if (w.mode === 2) { const sx = dx * w.dir; return sx >= 0 ? sx / w.vp : -sx * 0.03; }
-  return Math.abs(dx) / w.vp;
+  if (w.mode === 1) return Math.abs(dx) * 0.004 + 0.9 + 0.5 * Math.sin(x * 0.021 + w.seed) + 0.32 * Math.sin(x * 0.047 + w.seed * 2.3) + 0.16 * Math.sin(x * 0.113 + w.seed * 3.1);
+  const s = w.mode === 2 ? dx * w.dir : Math.abs(dx), v = s >= 0 ? w.vp : 34;
+  return (Math.sqrt(dx * dx + w.rr * w.rr) - w.rr) / v + 0.3 * Math.sin(x * 0.05 + w.seed) * (1 - Math.exp(-dx * dx / 900));
 }
 function brokenAge(w, x) {
-  const spread = spreadAt(w, x);
-  // na beira tudo quebra, mas não numa linha reta perfeita: o fundo varia um pouco e a quebra anda de lado (±0,3 s)
-  return Math.max(w.e - spread, w.eShore + 0.3 * Math.sin(x * 0.045 + w.ph2 * 1.7));
+  // na beira tudo quebra, mas não numa linha reta perfeita: o fundo varia e a quebra anda de lado
+  return Math.max(w.e - spreadAt(w, x), w.eShore + 0.45 * Math.sin(x * 0.045 + w.ph2 * 1.7) + 0.25 * Math.sin(x * 0.017 + w.seed));
 }
-/* Limite de profundidade: uma onda que ainda não quebrou não passa de ~0,8× a profundidade (γ ≈ 0,78).
-   Antes a parte da onda longe do pico chegava inteira na beira (4,9 m de parede em 0,7 m d'água) e, ao bater
-   no ponto de "tudo quebra", derretia de uma vez e o lábio que começava a cair era puxado de volta para a crista. */
-function depthCap(zc, x = 0) { return 1.0 * Math.max(0.3, -terrainH(x, zc) + LEVEL) + 0.5; }
+/* Limite de profundidade: a água branca tende a ~0,45 da profundidade do lugar (Thornton & Guza). */
 function smin(a, b, k) { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); }
-// lado "morto" de uma direita/esquerda: a transição para a parte oca dura 10 m (antes era um degrau no pico,
-// e a altura da parede mudava de uma coluna da malha para a outra)
-function hollowAt(w, x) {
-  const hl = w.mode === 2 && !(w.S > 0) ? w.hollow * smooth(-10, 0, (x - w.x0) * w.dir) : w.hollow;
-  /* A onda continua oca enquanto abre (como num point break: a quebra corre ao longo da MESMA profundidade, porque a
-     refração entorta a onda pelo fundo). Antes o trecho que quebrava 25 a 55 m mais perto da areia que o pico virava
-     onda cheia: numa direita, ~8 s depois do pico a onda parava de formar tubo e só desmanchava em espuma. */
-  return hl;
+// lado "morto" de uma direita/esquerda: a transição para a parte oca dura 14 m
+function hollowAt(w, x) { return w.mode === 2 ? w.hollow * smooth(-14, 0, (x - w.x0) * w.dir) : w.hollow; }
+// a crista não é uma régua: entorta de leve ao longo da praia
+function crestZ(w, x) { return w.zc + w.bend * (2.2 * Math.sin(x * 0.011 + w.seed) + 1.0 * Math.sin(x * 0.027 + w.seed * 1.7) + 0.35 * Math.sin(x * 0.071 + w.ph2)); }
+// tudo que a onda i é naquela coluna: idade da quebra, fase, altura (A), escala do comprimento (L) e posição da crista
+const COL = [0, 1, 2].map(() => ({ x: NaN, T: NaN, a: 0, ph: 0, hc: 0, A: 0, A0: 0, L: 1, zc: 0, fo: 0, hl: 0 }));
+function colW(i, x) {
+  const c = COL[i]; if (c.x === x && c.T === T && c.v === LEVEL) return c;
+  const w = W[i]; c.x = x; c.T = T; c.v = LEVEL;
+  const a = c.a = brokenAge(w, x), hl = c.hl = hollowAt(w, x), ld = w.land, zc = c.zc = crestZ(w, x);
+  c.hc = smooth(0.2, 0.75, hl); c.ph = clamp(a / ld, OP.ph0, OP.ph1);
+  const shoal = clamp((Z0 - 80 - zc) / 110 + w.shB, 0, 1), sk = Math.sqrt(w.kF);
+  let A = (1.3 + 2.4 * shoal * shoal) * clamp((Z0 - zc) / 50, 0, 1) * smooth(SHORE - (w.shoreW < 5 ? 2 : 0), SHORE + w.shoreW, zc) * w.mult;
+  let lat = 0.87 + 0.1 * Math.sin(x * 0.03 + w.ph2) + 0.05 * Math.sin(x * 0.083 + w.seed);
+  if (w.peak) { const q = (x - w.x0) / w.pw; lat *= lerp(1, 0.45 + 0.75 * Math.exp(-q * q), w.peak); }   // energia concentrada num pico
+  A *= lat * (1 + 0.14 * smooth(-1.6, 0, a / ld) * (1 - smooth(0.2, 1.4, a / ld)));       // sobe na hora de quebrar
+  const env = 1 - smooth(w.hw, w.hw + 40, Math.abs(x - w.xc)), post = smooth(ld * 1.25, ld * 1.25 + 4.5 * sk, a);
+  A *= env * (1 - post * (1 - w.dkW));
+  const D = Math.max(0.25, -terrainH(x, w.zc) + LEVEL), Hb = (0.45 * D + 0.2) * env;
+  if (w.grow < 1) A = lerp(Hb, A, w.grow);                                                 // onda que renasce
+  c.A0 = A;
+  const m = smooth(-2.2, -0.2, a / ld), Lb = A * (0.92 + 0.2 * clamp(hl, 0, 1.9)) + 0.35;
+  const A1 = post > 0 ? lerp(A, Math.min(A, Hb / 0.62), post) : A;
+  c.A = w.foamK < 1 ? lerp(Hb, A1, w.foamK) : A1;
+  c.L = lerp(Math.min(7 * w.kF, 24), lerp(Lb, Math.max(c.A * 1.3, 1.5), post * 0.85), m);
+  if (w.foamK < 1) c.L = lerp(7, c.L, w.foamK);
+  c.fo = clamp(c.A / 0.9, 0, 1) * Math.min(1, env * 1.5) * w.foamK;
+  return c;
 }
-const _wo = { h: 0, foam: 0 };
+function tabU(tab, ph, u) {   // tabela [fase][u], interpolada
+  const r = (ph - OP.ph0) / (OP.ph1 - OP.ph0) * (ON - 1), j = Math.min(r | 0, ON - 2), k = r - j;
+  const q = clamp((u - OP.u0) / (OP.u1 - OP.u0), 0, 1) * (OU - 1), i = Math.min(q | 0, OU - 2), f = q - i, o = j * OU + i;
+  return (tab[o] * (1 - f) + tab[o + 1] * f) * (1 - k) + (tab[o + OU] * (1 - f) + tab[o + OU + 1] * f) * k;
+}
+function tabH(tab, c, u) {
+  let h = tabU(tab, c.ph, u);
+  if (c.hc < 0.999) { const m = smooth(0.15, 1.7, c.ph), q = tabU(tab, Math.min(c.ph, 0.08), u) * (1 - m) + (m > 0 ? tabU(tab, Math.max(c.ph, 2.15), u) * m : 0); h = q + (h - q) * c.hc; }
+  return h;
+}
+// ponto da curva da onda i na coluna x: s de 0 (costas) a 127 (frente). Escreve em out {y, z, ny, nz}
+function perfilPt(i, x, s, out) {
+  const c = colW(i, x), at = ph => {
+    const r = (ph - OP.ph0) / (OP.ph1 - OP.ph0) * (ON - 1), j = Math.min(r | 0, ON - 2), k = r - j, n = Math.min(s | 0, OS - 2), f = s - n, o = (j * OS + n) * 2, g = t => (oPt[o + t] * (1 - f) + oPt[o + 2 + t] * f) * (1 - k) + (oPt[o + OS * 2 + t] * (1 - f) + oPt[o + OS * 2 + 2 + t] * f) * k;
+    return [g(0) / 7000, g(1) / 7000];
+  };
+  let p = at(c.ph);
+  if (c.hc < 0.999) { const m = smooth(0.15, 1.7, c.ph), a = at(Math.min(c.ph, 0.08)), b = at(Math.max(c.ph, 2.15)); p = [lerp(lerp(a[0], b[0], m), p[0], c.hc), lerp(lerp(a[1], b[1], m), p[1], c.hc)]; }
+  out.z = c.zc - c.L * p[0]; out.y = c.A * p[1] + LEVEL * (1 - smooth(40, 120, out.z)); return out;
+}
+const _wo = { h: 0, foam: 0 }, _lw = { h: 0, foam: 0 };
 function waveAt(x, z, out = _wo) {
   let h = 0, foam = 0;
   for (let i = 0; i < 3; i++) {
-    const w = W[i];
-    const a = brokenAge(w, x), hl = hollowAt(w, x), hc = Math.min(hl, 1);
-    const appr = clamp((Z0 - z) / 50, 0, 1);
-    const shoal = clamp((Z0 - 80 - z) / 110 + (w.shB || 0), 0, 1);   // onda grande empina mais cedo (w.shB)
-    let amp = (1.3 + 2.4 * shoal * shoal) * appr;
-    // onda gigante: empina bem antes e desaba devagar (tudo proporcional ao tamanho). Antes ela ia de rampa de 36 m a
-    // parede de 7 m em 1,6 s e de 22 m a 4 m em 3 s: a água "se deformava toda" na hora da quebra. Ondas normais (kF = 1) iguais.
-    const kF = w.kF || 1, kB = Math.min(kF, 3), sk = Math.sqrt(kF);
-    const pre = smooth(-3 * sk, 0, a);
-    // na beira tudo acontece mais rápido: a onda desaba e a água branca vira espraiamento em vez de seguir como morro
-    const sF = 1 - smooth(16, 30, w.zc);
-    // depois de quebrar, a água branca leva ~4 s (mais na onda gigante) para virar "bore": antes despencava em ~1 s
-    const post = smooth(w.land * 0.9 * hc, w.land + 4.5 * sk * (1 - 0.25 * sF), a);
-    amp *= smooth(SHORE - (w.shoreW < 5 ? 2 : 0), SHORE + w.shoreW, z);
-    let lat = 0.85 + 0.15 * Math.sin(x * 0.03 + w.ph2);
-    if (w.peak) { const q = (x - w.x0) / w.pw; lat *= lerp(1, 0.45 + 0.75 * Math.exp(-q * q), w.peak); }   // energia concentrada num pico
-    let A = amp * w.mult * lat;
-    /* Física da quebra (McCowan): cada trecho da crista quebra quando a altura chega a ~0,8× a profundidade. O ombro
-       quebra mais tarde, mais perto da areia, então já vem mais baixo que o pico, na proporção da profundidade onde ele
-       vai quebrar. Assim nenhum trecho precisa encolher antes de quebrar (antes o "limite de profundidade" encolhia
-       a onda inteira a ~1,5 m/s, entre 35 e 55 m da areia, sem ela ter quebrado). */
-    // A onda NÃO perde tamanho enquanto abre: o trecho que ainda vai quebrar tem a altura do pico até quebrar (antes
-    // ele encolhia conforme a quebra chegava mais perto da areia: 3,4 m → 1,8 m numa direita em 16 s). Só a água branca,
-    // depois de quebrar, baixa com a profundidade (Thornton & Guza, mais abaixo).
-    /* Deformação antes de quebrar: nos últimos segundos a crista sobe (peaking, ~16%), fica irregular ao longo da
-       onda (seções que empinam antes das outras) e se inclina para a frente, até o lábio sair. Depois tudo volta. */
-    const dfm = pre * (1 - smooth(0, w.land * 0.7, a)) * hc;
-    A *= 1 + 0.16 * dfm + 0.07 * pre * (1 - post) * Math.sin(x * 0.11 + w.ph2 * 3);
-    // a onda é uma seção (some nas pontas), a água branca pode morrer rápido e a onda que renasce vai levantando
-    const env = 1 - smooth(w.hw, w.hw + 40, Math.abs(x - w.xc));
-    const fade = (1 - post * (1 - w.dkW)) * env;
-    A *= fade;
-    // onda renascida: começa exatamente da altura da água branca que chegou (H ≈ 0,45·h) e vira a onda nova
-    if (w.grow < 1) { const D = Math.max(0.25, -terrainH(x, w.zc) + LEVEL); A = lerp((0.45 * D + 0.2) * env, A, w.grow); }
-    /* Depois de quebrar (zona de arrebentação "saturada", Thornton & Guza 1982): a altura da água branca tende a
-       H ≈ 0,42·h, a profundidade do lugar. Ela vai baixando junto com o fundo, num ritmo quase constante até a areia. */
-    if (post > 0) { const D = Math.max(0.25, -terrainH(x, w.zc) + LEVEL); A = lerp(A, Math.min(A, 0.45 * D + 0.2), post); }
-    // antes de renascer: chega exatamente na altura de onde a onda renascida começa (troca sem salto)
-    if ((w.foamK ?? 1) < 1) { const D = Math.max(0.25, -terrainH(x, w.zc) + LEVEL); A = lerp((0.45 * D + 0.2) * env, A, w.foamK); }
-    const kE = lerp(kF, Math.max(1, kF * 0.4), pre);        // a frente vai encurtando enquanto empina (costas: kB, até 3×)
-    let wf = lerp(9, 3.4, Math.max(shoal * 0.55, pre)) * kE;
-    wf = lerp(wf, Math.max(0.9, 0.32 * A / (0.6 + 0.4 * hl)), smooth(0, w.land * 0.6, a) * (1 - post) * hc);   // parede quase vertical sob o lábio
-    wf = lerp(wf, 6.5 * kE, post);
-    if (w.grow < 1) wf = lerp(6.5 * kE, wf, w.grow);              // renascida: o formato sai do da água branca aos poucos
-    const d = z - w.zc;
-    const dS = d + 0.18 * A * dfm;                              // crista inclinada para a frente (para a praia)
-    const ww = dS < 0 ? wf : 14 * kB;
-    h += A * Math.exp(-(dS * dS) / (ww * ww));
-    // explosão: a água sobe onde o lábio cai
-    // água branca onde o lábio cai: uma elevação baixa, larga e coberta de espuma (o salto da água é feito
-    // pelas partículas). Antes era um morro sólido de 0,42·A, estreito, que virava uma "tenda" na faixa do impacto.
-    const imp = smooth(w.land * 0.85, w.land + 0.4, a) * (1 - smooth(w.land + 0.4, w.land + 2.2, a)) * hc;
-    let impF = 0;
-    if (imp > 0.001) { const du = d + 1.25 * A * (0.75 + 0.25 * hl); const s = 0.55 * A + 1.6; impF = imp * Math.exp(-(du * du) / (s * s)); h += A * 0.14 * impF; }
-    const brS = w.land * 0.85 * hc;
-    const br = smooth(brS, brS + 0.6, a);                          // espuma só depois que o lábio bate na água
-    const fz = br * clamp(A / 1.5, 0, 1);
-    const dk = d / Math.sqrt(kF);                             // a faixa de espuma cresce menos que a onda
-    foam += (impF * 1.3 + fz * (Math.exp(-((dk + 1) * (dk + 1)) / 12) + 0.7 * Math.exp(-((dk - 5) * (dk - 5)) / 60))
-      + pre * (1 - br) * 0.35 * Math.exp(-(d * d) / 2) * clamp(A / 3, 0, 1)
-      + (1 - hc) * smooth(0, 0.6, a) * (1 - 0.5 * post) * 1.1 * Math.exp(-((d + 0.6) * (d + 0.6)) / 2.5)   // onda cheia esfarela pela crista
-      + (d > 3 ? fz * 0.3 * Math.exp(-(d - 3) / (16 * Math.sqrt(kF))) : 0)) * Math.min(1, fade * 1.5) * (w.foamK ?? 1);   // rastro de espuma que a água branca deixa para trás
+    const w = W[i], c = colW(i, x), d = z - c.zc, u = -d / c.L;
+    if (c.A > 0.002 && u > OP.u0 && u < OP.u1) { h += c.A * tabH(oH, c, u) / 20000; if (c.ph > -0.5) foam += c.fo * tabH(oFu, c, u) / 150; }
+    if (d > 0 && d < 90) { const ag = c.a - d / C; if (ag > 0) foam += 0.6 * smooth(w.land, w.land * 1.6, ag) * Math.exp(-d / 48) * c.fo * smooth(-9, 26, w.zc) * smooth(0.3, 1.4, -u); }   // rastro de espuma que fica para trás
   }
   h += LEVEL * (1 - smooth(40, 120, z));                       // nível médio na beira
   const df = clamp((z - SHORE) / 25, 0, 1);
@@ -432,6 +416,7 @@ function grad(x, z) {
 }
 
 const GLSL_COMMON = `
+precision highp float;
 uniform float uTime;
 uniform vec4 uW[3];
 uniform vec4 uB[3];
@@ -465,80 +450,6 @@ float swashFront(vec4 s, float x, out float up, out float u, out float th, out f
   up = tau<Tsw*0.5 ? 1.0 : 0.0; u=U0-GB*tau; th=s.z*(1.0-0.75*tau/Tsw); k=tau/Tsw;
   return SHORE+2.0-(U0*tau-0.5*GB*tau*tau);
 }
-void waveAt(vec2 p, out float h, out float foam){
-  float x=p.x, z=p.y; h=0.0; foam=0.0;
-  for(int i=0;i<3;i++){
-    vec4 w=uW[i]; vec4 b=uB[i]; vec4 c=uC[i]; vec4 dd=uD[i]; vec4 gg=uG[i];
-    float dx=x-b.x; float spread;
-    if(b.z>0.5 && b.z<1.5){ spread=abs(dx)*0.012; }
-    else if(gg.y>0.0){
-      float k0=floor(dx/gg.y+0.5); spread=1e9;
-      for(int j=-1;j<=1;j++){ float k=k0+float(j); float pk=k*gg.y+gg.y*0.15*sin(k*1.7+gg.z*2.3);
-        float sx=(dx-pk)*(b.z>1.5?c.y:1.0);
-        float f=(sx>=0.0? sx/c.x : -sx/(c.x*gg.w))+1.1*(sin(k*2.39996+gg.z)-sin(gg.z));
-        spread=min(spread,f); }
-    }
-    else if(b.z>1.5){ float s=dx*c.y; spread = s>=0.0 ? s/c.x : -s*0.03; }
-    else { spread=abs(dx)/c.x; }
-    float a=max(b.y-spread, b.w+0.3*sin(x*0.045+w.z*1.7));
-    float hl = (b.z>1.5 && gg.y<=0.0) ? c.z*smoothstep(-10.0,0.0,dx*c.y) : c.z;
-    float hc=min(hl,1.0);
-    float appr=clamp((Z0-z)/50.0,0.0,1.0);
-    float shoal=clamp((Z0-80.0-z)/110.0+dd.z,0.0,1.0);
-    float amp=(1.3+2.4*shoal*shoal)*appr;
-    float kF=max(dd.w,1.0), kB=min(kF,3.0), sk=sqrt(kF);
-    float pre=smoothstep(-3.0*sk,0.0,a);
-    float sF=1.0-smoothstep(16.0,30.0,w.x);
-    float post=smoothstep(w.w*0.9*hc,w.w+4.5*sk*(1.0-0.25*sF),a);
-    amp*=smoothstep(SHORE-(c.w<5.0?2.0:0.0),SHORE+c.w,z);
-    float lat=0.85+0.15*sin(x*0.03+w.z);
-    if(dd.x>0.0){ float q=(x-b.x)/dd.y; lat*=mix(1.0,0.45+0.75*exp(-q*q),dd.x); }
-    float A=amp*w.y*lat;
-    float dfm=pre*(1.0-smoothstep(0.0,w.w*0.7,a))*hc;
-    A*=1.0+0.16*dfm+0.07*pre*(1.0-post)*sin(x*0.11+w.z*3.0);
-    vec4 ee=uE[i];
-    float env=1.0-smoothstep(ee.y,ee.y+40.0,abs(x-ee.x));
-    float fade=(1.0-post*(1.0-ee.z))*env;
-    A*=fade;
-    if(ee.w<1.0){ float D2=max(0.25,-terrainH(vec2(x,w.x))+uLevel); A=mix((0.45*D2+0.2)*env,A,ee.w); }
-    if(post>0.0){ float D=max(0.25,-terrainH(vec2(x,w.x))+uLevel); A=mix(A,min(A,0.45*D+0.2),post); }
-    if(uG[i].x<1.0){ float D3=max(0.25,-terrainH(vec2(x,w.x))+uLevel); A=mix((0.45*D3+0.2)*env,A,uG[i].x); }
-    float kE=mix(kF,max(1.0,kF*0.4),pre);
-    float wf=mix(9.0,3.4,max(shoal*0.55,pre))*kE;
-    wf=mix(wf,max(0.9,0.32*A/(0.6+0.4*hl)),smoothstep(0.0,w.w*0.6,a)*(1.0-post)*hc);
-    wf=mix(wf,6.5*kE,post);
-    if(ee.w<1.0) wf=mix(6.5*kE,wf,ee.w);
-    float d=z-w.x; float dS=d+0.18*A*dfm; float ww = dS<0.0 ? wf : 14.0*kB;
-    h+=A*exp(-(dS*dS)/(ww*ww));
-    float imp=smoothstep(w.w*0.85,w.w+0.4,a)*(1.0-smoothstep(w.w+0.4,w.w+2.2,a))*hc;
-    float impF=0.0;
-    if(imp>0.001){ float du=d+1.25*A*(0.75+0.25*hl); float s=0.55*A+1.6; impF=imp*exp(-(du*du)/(s*s)); h+=A*0.14*impF; }
-    float brS=w.w*0.85*hc;
-    float br=smoothstep(brS,brS+0.6,a);
-    float fz=br*clamp(A/1.5,0.0,1.0);
-    float dk=d/sqrt(kF);
-    foam+=(impF*1.3+fz*(exp(-((dk+1.0)*(dk+1.0))/12.0)+0.7*exp(-((dk-5.0)*(dk-5.0))/60.0))
-      + pre*(1.0-br)*0.35*exp(-(d*d)/2.0)*clamp(A/3.0,0.0,1.0)
-      + (1.0-hc)*smoothstep(0.0,0.6,a)*(1.0-0.5*post)*1.1*exp(-((d+0.6)*(d+0.6))/2.5)
-      + (d>3.0 ? fz*0.3*exp(-(d-3.0)/(16.0*sqrt(kF))) : 0.0))*min(1.0,fade*1.5)*uG[i].x;
-  }
-  h+=uLevel*(1.0-smoothstep(40.0,120.0,z));
-  float df=clamp((z-SHORE)/25.0,0.0,1.0);
-  h+=df*uEnv.y*(0.16*sin(0.21*x+0.6*uTime+0.03*z)+0.11*sin(0.13*x-0.17*z+0.9*uTime)+0.07*sin(0.37*z+0.3*x+1.3*uTime));
-
-  if(z<SHORE+12.0){
-    float ter=terrainH(p);
-    for(int i=0;i<3;i++){
-      float up,u,th,k; float zf=swashFront(uS[i],x,up,u,th,k);
-      if(zf>500.0 || z<zf-0.5) continue;
-      if(abs(x)>BH+8.0 || ter>(SHORE+2.0-zf)*0.055+0.6) continue;
-      float prof=sqrt(clamp((z-zf)/4.0,0.0,1.0));
-      float hs=ter+th*prof+uLevel*0.15;
-      h=max(h,hs);
-      if(up>0.5){ float q=(z-zf)/0.9; foam+=exp(-q*q)*0.9; }
-    }
-  }
-}
 float swashFrontAny(float x, float z, out float up, out float k){
   float best=1e3; up=0.0; k=0.0;
   if(abs(x)>BH+8.0) return best;
@@ -546,7 +457,60 @@ float swashFrontAny(float x, float z, out float up, out float k){
   return best;
 }
 `;
+/* A onda no shader: as mesmas contas de colW(), tabH() e waveAt() lá de cima. Mudou uma, mude a outra. */
+const GLSL_ONDA = `
+uniform sampler2D uPerfil; uniform sampler2D uAltura;
+const float P0=${OP.ph0.toFixed(3)}, P1=${OP.ph1.toFixed(3)}, NF=${ON.toFixed(1)}, NS=${OS.toFixed(1)}, NU=${OU.toFixed(1)}, U0=${OP.u0.toFixed(3)}, U1=${OP.u1.toFixed(3)};
+float linha(float ph){ return ((ph-P0)/(P1-P0)*(NF-1.0)+0.5)/NF; }
+vec4 perfil(float s, float ph, float hc){
+  float x=(s+0.5)/NS; vec4 p=texture2D(uPerfil,vec2(x,linha(ph)));
+  if(hc<0.999){ float m=smoothstep(0.15,1.7,ph); vec4 q=mix(texture2D(uPerfil,vec2(x,linha(min(ph,0.08)))),texture2D(uPerfil,vec2(x,linha(max(ph,2.15)))),m); p=mix(q,p,hc); }
+  return p; }
+vec2 alturaU(float u, float ph, float hc){
+  float x=((u-U0)/(U1-U0)*(NU-1.0)+0.5)/NU; vec2 p=texture2D(uAltura,vec2(x,linha(ph))).xy;
+  if(hc<0.999){ float m=smoothstep(0.15,1.7,ph); vec2 q=mix(texture2D(uAltura,vec2(x,linha(min(ph,0.08)))).xy,texture2D(uAltura,vec2(x,linha(max(ph,2.15)))).xy,m); p=mix(q,p,hc); }
+  return p; }
+struct Col { float a; float ph; float hc; float A; float L; float zc; float fo; };
+Col coluna(vec4 w, vec4 b, vec4 c, vec4 dd, vec4 ee, vec4 gg, float x){
+  Col o; float dx=x-b.x, sp;
+  if(b.z>0.5 && b.z<1.5) sp=abs(dx)*0.004+0.9+0.5*sin(x*0.021+gg.z)+0.32*sin(x*0.047+gg.z*2.3)+0.16*sin(x*0.113+gg.z*3.1);
+  else { float s=b.z>1.5?dx*c.y:abs(dx); sp=(sqrt(dx*dx+gg.y*gg.y)-gg.y)/(s>=0.0?c.x:34.0)+0.3*sin(x*0.05+gg.z)*(1.0-exp(-dx*dx/900.0)); }
+  float a=max(b.y-sp, b.w+0.45*sin(x*0.045+w.z*1.7)+0.25*sin(x*0.017+gg.z)); o.a=a;
+  float hl=b.z>1.5 ? c.z*smoothstep(-14.0,0.0,dx*c.y) : c.z, ld=w.w;
+  float zc=w.x+gg.w*(2.2*sin(x*0.011+gg.z)+1.0*sin(x*0.027+gg.z*1.7)+0.35*sin(x*0.071+w.z)); o.zc=zc;
+  o.hc=smoothstep(0.2,0.75,hl); o.ph=clamp(a/ld,P0,P1);
+  float shoal=clamp((Z0-80.0-zc)/110.0+dd.z,0.0,1.0), sk=sqrt(dd.w);
+  float A=(1.3+2.4*shoal*shoal)*clamp((Z0-zc)/50.0,0.0,1.0)*smoothstep(SHORE-(c.w<5.0?2.0:0.0),SHORE+c.w,zc)*w.y;
+  float lat=0.87+0.1*sin(x*0.03+w.z)+0.05*sin(x*0.083+gg.z);
+  if(dd.x>0.0){ float q=dx/dd.y; lat*=mix(1.0,0.45+0.75*exp(-q*q),dd.x); }
+  A*=lat*(1.0+0.14*smoothstep(-1.6,0.0,a/ld)*(1.0-smoothstep(0.2,1.4,a/ld)));
+  float env=1.0-smoothstep(ee.y,ee.y+40.0,abs(x-ee.x)), post=smoothstep(ld*1.25,ld*1.25+4.5*sk,a);
+  A*=env*(1.0-post*(1.0-ee.z));
+  float D=max(0.25,-terrainH(vec2(x,w.x))+uLevel), Hb=(0.45*D+0.2)*env;
+  if(ee.w<1.0) A=mix(Hb,A,ee.w);
+  float m=smoothstep(-2.2,-0.2,a/ld), Lb=A*(0.92+0.2*clamp(hl,0.0,1.9))+0.35;
+  float A1=post>0.0?mix(A,min(A,Hb/0.62),post):A;
+  o.A=gg.x<1.0?mix(Hb,A1,gg.x):A1;
+  o.L=mix(min(7.0*dd.w,24.0),mix(Lb,max(o.A*1.3,1.5),post*0.85),m);
+  if(gg.x<1.0) o.L=mix(7.0,o.L,gg.x);
+  o.fo=clamp(o.A/0.9,0.0,1.0)*min(1.0,env*1.5)*gg.x;
+  return o; }
+// altura (x) e espuma (y) de uma onda vista de cima
+vec2 ondaU(Col c, float wz, float ld, float z, float soRastro){
+  float d=z-c.zc, u=-d/c.L; vec2 r=vec2(0.0);
+  if(soRastro<0.5 && c.A>0.002 && u>U0 && u<U1){ vec2 q=alturaU(u,c.ph,c.hc); r=vec2(c.A*q.x, c.ph>-0.5?c.fo*q.y:0.0); }
+  if(d>0.0 && d<90.0){ float ag=c.a-d/7.5; if(ag>0.0) r.y+=0.6*smoothstep(ld,ld*1.6,ag)*exp(-d/48.0)*c.fo*smoothstep(-9.0,26.0,wz)*smoothstep(0.3,1.4,-u); }
+  return r; }
+`;
 
+// relevo da água branca: três planos do mundo misturados pela inclinação, para nunca esticar nas ladeiras
+const GLSL_BOLHA = `
+uniform sampler2D uBolha;
+vec4 bolha(vec3 p, vec3 n, float esc){                                    // xyz: ladeira (no mundo), w: altura
+  vec3 w=abs(n); w*=w*w; w/=(w.x+w.y+w.z+1e-4); p.z+=uTime*3.4; p.y-=uTime*1.7; p/=esc;
+  vec3 a=texture2D(uBolha,p.xz).xyz, b=texture2D(uBolha,p.xy+vec2(0.37,0.11)).xyz, c=texture2D(uBolha,p.zy+vec2(0.71,0.53)).xyz; a.xy-=0.5; b.xy-=0.5; c.xy-=0.5;
+  return vec4(a.x*w.y+b.x*w.z, b.y*w.z+c.y*w.x, a.y*w.y+c.x*w.x, a.z*w.y+b.z*w.z+c.z*w.x); }
+`;
 const GLSL_SKY = `
 uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSunDir; uniform vec3 uSunColor;
 vec3 skyCol(vec3 d){
@@ -594,393 +558,268 @@ const sc = sun.shadow.camera; sc.left = -28; sc.right = 28; sc.top = 28; sc.bott
 sun.shadow.bias = -0.0006;
 scene.add(sun); scene.add(sun.target);
 
+function carregaTex(src, srgb) { const t = new THREE.TextureLoader().load(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+const texAgua = carregaTex('tex/agua.webp'), texEspuma = carregaTex('tex/espuma.webp'), texBolha = carregaTex('tex/bolhas.webp');
 /* Água */
 const waterU = Object.assign({
   uTime: { value: 0 }, uW: { value: wU }, uB: { value: bU }, uC: { value: cU }, uD: { value: dU }, uLevel: { value: 0 }, uS: { value: sU }, uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
   uFogColor: { value: new THREE.Color() }, uFogNear: { value: 140 }, uFogFar: { value: 900 }, uFar: { value: 0 }, uBase: { value: 0 }, uSparkle: { value: 1 }, uUnder: { value: 0 },
-  uEnv: { value: new THREE.Vector4(0, 1, 0, 0) }, uEnv2: { value: new THREE.Vector4(1, 0.3, 0, 0) }, uE: { value: eU }, uG: { value: gU }
+  uEnv: { value: new THREE.Vector4(0, 1, 0, 0) }, uEnv2: { value: new THREE.Vector4(1, 0.3, 0, 0) }, uE: { value: eU }, uG: { value: gU },
+  uPerfil: { value: texPerfil }, uAltura: { value: texAltura }, uAgua: { value: texAgua }, uEspuma: { value: texEspuma }, uBolha: { value: texBolha }, uCam: { value: new THREE.Vector2() }, uFina: { value: 1 }
 }, skyU);
 function makeWaterMat(far) {
   const u = Object.assign({}, waterU, { uFar: { value: far ? 1 : 0 }, uBase: { value: far ? -0.05 : 0 } });
+  const VAR = `
+      varying vec3 vWorld; varying vec3 vN; varying vec4 vE; varying vec4 vF;   // vE: espuma, rótulo z, esticado, fina · vF: tubo, altura da onda, bolha, comprimento da curva`;
   return new THREE.ShaderMaterial({
+    defines: far ? { LONGE: 1 } : {},
     uniforms: u, transparent: true, fog: false, side: THREE.DoubleSide,   // face de baixo só aparece com a câmera submersa
-    vertexShader: GLSL_COMMON + `
-      uniform float uBase;
-      varying vec3 vWorld; varying vec3 vN; varying float vFoam;
+    vertexShader: GLSL_COMMON + (far ? `uniform float uBase;` + VAR + `
+      void main(){ vec3 wp=(modelMatrix*vec4(position,1.0)).xyz; wp.y=uBase; vWorld=wp; vN=vec3(0.0,1.0,0.0); vE=vec4(0.0,wp.z,1.0,0.0); vF=vec4(0.0); gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0); }` : GLSL_ONDA + `
+      uniform vec2 uCam; uniform sampler2D uEspuma; attribute float aL;
+      ` + GLSL_BOLHA + VAR + `
+      // resto do mar: marolas, nível e a língua d'água na areia
+      void resto(vec2 p, inout float h, inout float foam){
+        float x=p.x, z=p.y;
+        h+=uLevel*(1.0-smoothstep(40.0,120.0,z));
+        float df=clamp((z-SHORE)/25.0,0.0,1.0);
+        h+=df*uEnv.y*(0.16*sin(0.21*x+0.6*uTime+0.03*z)+0.11*sin(0.13*x-0.17*z+0.9*uTime)+0.07*sin(0.37*z+0.3*x+1.3*uTime));
+        if(z<SHORE+12.0){
+          float ter=terrainH(p);
+          for(int i=0;i<3;i++){
+            float up,u,th,k; float zf=swashFront(uS[i],x,up,u,th,k);
+            if(zf>500.0 || z<zf-0.5) continue;
+            if(abs(x)>BH+8.0 || ter>(SHORE+2.0-zf)*0.055+0.6) continue;
+            float prof=sqrt(clamp((z-zf)/4.0,0.0,1.0));
+            h=max(h,ter+th*prof+uLevel*0.15);
+            if(up>0.5){ float q=(z-zf)/0.9; foam+=exp(-q*q)*0.9; }
+          }
+        }
+      }
+      Col k0, k1, k2;
+      void colunas(float x){ k0=coluna(uW[0],uB[0],uC[0],uD[0],uE[0],uG[0],x); k1=coluna(uW[1],uB[1],uC[1],uD[1],uE[1],uG[1],x); k2=coluna(uW[2],uB[2],uC[2],uD[2],uE[2],uG[2],x); }
+      float meio(Col c){ return max(c.zc,10.0); }
+      // lugar de um ponto da malha. slot 0-2: curva da onda; 3: praia; 4 e 5: entre as ondas; 6: lá fora
+      vec3 lugar(float x, float slot, float t, out vec4 e, out vec4 f){
+        float z, h=0.0, foam=0.0; e=vec4(0.0,0.0,1.0,0.0); f=vec4(0.0); float eu=-1.0;
+        if(slot<2.5){
+          Col c=k0; float ld=uW[0].w; if(slot>1.5){ c=k2; ld=uW[2].w; } else if(slot>0.5){ c=k1; ld=uW[1].w; }
+          eu=slot; vec4 p=perfil(t,c.ph,c.hc); z=meio(c)-c.L*p.x; h=c.A*p.y; if(c.ph>-0.5) foam=c.fo*p.z;
+          e.y=meio(c)-c.L*aL; f.w=c.L*p.w;
+          float kC=${OK[1].toFixed(1)}, kT=${OK[2].toFixed(1)}, kW=${OK[3].toFixed(1)}, kF_=${OK[4].toFixed(1)};
+          float ab=smoothstep(0.05,0.5,c.ph)*c.hc*(1.0-smoothstep(1.6,2.2,c.ph)); float q=(t-kT)/13.0;
+          e.w=clamp(max(ab*exp(-q*q), 0.55*smoothstep(-1.0,0.0,c.ph)*exp(-pow((t-kC-3.0)/9.0,2.0))),0.0,1.0);
+          f.x=ab*smoothstep(kT-1.0,kT+9.0,t)*(1.0-smoothstep(kF_-6.0,kF_+10.0,t))*smoothstep(0.25,0.9,c.ph);
+          f.y=c.A; f.z=smoothstep(1.0,1.35,c.ph)*c.fo;
+          // a beirada do lábio é rasgada, com dedos de água de vários tamanhos
+          float rg=(sin(x*1.9+uTime*0.7)+sin(x*4.3-uTime*0.9+1.0)*0.7+sin(x*0.63+2.0)*0.9)*0.35*exp(-pow((t-kT)/5.0,2.0))*ab*(1.0-smoothstep(1.0,1.3,c.ph));
+          z-=rg*0.035*c.A; h-=(rg+0.3*abs(rg))*0.05*c.A;
+        } else {
+          float a0=meio(k0)-4.0*k0.L, b0=meio(k0)+4.2*k0.L, a1=meio(k1)-4.0*k1.L, b1=meio(k1)+4.2*k1.L, a2=meio(k2)-4.0*k2.L, b2=meio(k2)+4.2*k2.L;
+          if(slot<3.5){ float zm=min(16.0,a2); z=t<0.62 ? mix(-32.0,zm,t/0.62) : mix(zm,a2,(t-0.62)/0.38); }
+          else if(slot<4.5) z=mix(b2,a1,t); else if(slot<5.5) z=mix(b1,a0,t); else z=mix(b0,410.0,t);
+          e.y=z;
+        }
+        z=min(z,410.0);
+        h+=0.0; vec2 r;
+        r=ondaU(k0,uW[0].x,uW[0].w,z,eu==0.0?1.0:0.0); h+=r.x; foam+=r.y;
+        r=ondaU(k1,uW[1].x,uW[1].w,z,eu==1.0?1.0:0.0); h+=r.x; foam+=r.y;
+        r=ondaU(k2,uW[2].x,uW[2].w,z,eu==2.0?1.0:0.0); h+=r.x; foam+=r.y;
+        resto(vec2(x,z),h,foam);
+        e.x=foam; return vec3(x,h,z);
+      }
       void main(){
-        vec3 wp=(modelMatrix*vec4(position,1.0)).xyz;
-        // puxa as linhas da malha para perto de cada crista (até 2,6× mais densas na parede). A parede tem ~1 m
-        // de largura e as linhas ficavam a ~1 m uma da outra: a crista "pulava" de linha em linha enquanto a onda andava.
-        // f(z) = z - 0.62·d·e^(-d²/36) é monotônica (0.62 < 1), então a malha nunca dobra.
-        float dzs=0.0;
-        for(int i=0;i<3;i++){ float d=wp.z-uW[i].x; dzs+=d*exp(-d*d/36.0); }
-        wp.z-=0.62*dzs;
-        float h,f,hx,hz,t;
-        waveAt(wp.xz,h,f); waveAt(wp.xz+vec2(0.4,0.0),hx,t); waveAt(wp.xz+vec2(0.0,0.4),hz,t);
-        wp.y=h+uBase;
-        vN=normalize(vec3(-(hx-h)/0.4,1.0,-(hz-h)/0.4));
-        vFoam=f; vWorld=wp;
-        gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0);
-      }`,
+        float x=clamp(uCam.x+position.x,-500.0,500.0), slot=position.y, t=position.z;
+        vec4 e,f,e2,f2; colunas(x); vec3 p=lugar(x,slot,t,e,f);
+        float dt=slot<2.5?-1.0:0.02, sg=1.0; if(slot<2.5 && t<0.5){ dt=1.0; sg=-1.0; } if(slot>2.5 && t>0.97){ dt=-0.02; sg=-1.0; }
+        vec3 ps=lugar(x,slot,t+dt,e2,f2);
+        e.z=clamp(length(ps-p)/max(abs(e2.y-e.y),0.02),0.6,6.0);
+        colunas(x+0.35); vec3 px=lugar(x+0.35,slot,t,e2,f2);
+        vec3 n=cross((ps-p)*sg,px-p); float l=length(n); n=l>1e-7?n/l:vec3(0.0,1.0,0.0);
+        // água branca não é lisa: grumos que sobem e rolam para a frente
+        float bol=clamp(f.z,0.0,1.0)*smoothstep(0.45,1.0,e.x);
+        if(bol>0.01){ float gm=max(f.y,0.8), es=3.6+gm*0.9; float b=bolha(p,n,es).w*0.65+bolha(p,n,es*0.37).w*0.35; p+=n*(b-0.42)*bol*(0.35+0.26*gm); f.z=bol; } else f.z=0.0;
+        vWorld=p; vN=n; vE=e; vF=f;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);
+      }`),
     fragmentShader: GLSL_COMMON + GLSL_SKY + `
-      uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar; uniform float uFar; uniform float uSparkle; uniform float uUnder;
-      varying vec3 vWorld; varying vec3 vN; varying float vFoam;
+      uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar; uniform float uSparkle; uniform float uUnder; uniform float uFina;
+      uniform sampler2D uAgua; uniform sampler2D uEspuma;` + GLSL_BOLHA + VAR + `
       float hash2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-      float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-        float a=hash2(i), b=hash2(i+vec2(1.0,0.0)), c=hash2(i+vec2(0.0,1.0)), d=hash2(i+vec2(1.0,1.0));
-        return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
-      float fbm(vec2 p){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p*=2.03; a*=0.5; } return s; }
       vec2 hash22(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
-      // distância até a borda da célula (Voronoi F2-F1): as bordas viram a "renda" de espuma, com buracos de água
-      float voro(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8.0, d2=8.0;
-        for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 o=hash22(i+g); o=0.5+0.4*sin(uTime*0.5+6.2831*o);
-          vec2 r=g+o-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; }
-        return sqrt(d2)-sqrt(d1); }
       void main(){
-        if(uFar>0.5 && abs(vWorld.x)<BH+78.0 && vWorld.z<408.0) discard;
+        #ifdef LONGE
+        if(abs(vWorld.x)<499.0 && vWorld.z<408.0) discard;
+        #endif
+        vec3 Vd=cameraPosition-vWorld; float dist=length(Vd); vec3 V=Vd/dist;
         if(!gl_FrontFacing){
           if(uUnder<0.5) discard;
-          // vista de baixo: a superfície como um teto claro e esverdeado, mais escuro com a distância
-          float dU=length(cameraPosition-vWorld);
-          gl_FragColor=vec4(mix(uShallow*1.15+vec3(0.08),uDeep*0.6,smoothstep(2.0,40.0,dU)),0.9); return;
+          // vista de baixo: a superfície como um teto claro que ondula, com a espuma fazendo sombra
+          vec2 qu=vWorld.xz; float r1=texture2D(uAgua,qu*0.11+uTime*0.02).b, r2=texture2D(uAgua,qu*0.19-uTime*0.03).b;
+          float jan=smoothstep(0.55,0.85,-V.y), br=pow(clamp(r1+r2-0.55,0.0,1.0),3.0);
+          vec3 cu=mix(uDeep*0.9,uShallow*1.1+vec3(0.05),0.35+0.5*jan)+uSunColor*br*0.35; cu=mix(cu,vec3(0.75,0.82,0.82)*(0.45+0.4*jan),clamp(vE.x,0.0,1.0)*0.7);
+          gl_FragColor=vec4(mix(cu,uDeep*0.7,smoothstep(3.0,26.0,dist)),1.0); return;
         }
-        vec2 q=vWorld.xz;
-        float n1=fbm(q*0.55+vec2(uTime*0.35,uTime*0.2));
-        float n2=fbm(q*0.55+vec2(3.1,-uTime*0.3)+0.7);
-        float rip=0.28*uEnv.y;                                 // maral: mar picado; terral: espelhado
-        vec3 n=normalize(vN+vec3((n1-0.5)*rip,0.0,(n2-0.5)*rip));
-        vec3 V=normalize(cameraPosition-vWorld);
-        float dist=length(cameraPosition-vWorld);
-        float fres=0.03+0.85*pow(1.0-max(dot(n,V),0.0),4.0);
-        vec3 R=reflect(-V,n); R.y=abs(R.y);
-        vec3 sky=skyCol(R);
-        float depth=vWorld.y-terrainH(q);
-        // raso: a areia aparece através da água (absorção), depois turquesa e, no fundo, azul escuro
-        vec3 sandC=vec3(0.80,0.68,0.47)*(0.55+0.45*max(uSunDir.y,0.2))*(1.0-0.45*uEnv.z);
-        vec3 base=mix(sandC,uShallow,1.0-exp(-depth*1.7));
-        base=mix(base,uDeep,smoothstep(0.6,7.0,depth));
-        float crest=clamp(vWorld.y*0.4,0.0,1.0);
-        float back=pow(max(dot(-V,uSunDir)*0.5+0.5,0.0),3.0);
-        base+=uShallow*crest*(0.35+0.9*back)*(1.0-0.6*smoothstep(5.0,20.0,vWorld.y));   // parede gigante é grossa: o sol só atravessa perto do topo
-        // luz atravessando a parede fina e empinada da onda (espalhamento): brilha verde-água com o sol atrás dela
-        float thin=clamp((vWorld.y-0.25)/2.2,0.0,1.0)*(1.0-0.55*smoothstep(4.0,14.0,vWorld.y))*smoothstep(0.08,0.45,1.0-vN.y);
-        float sss=pow(clamp(dot(V,-normalize(uSunDir+n*0.55)),0.0,1.0),3.0)*1.4+0.25*back;
-        base+=(uShallow*1.25+vec3(0.06,0.16,0.12))*thin*sss*(1.0-0.6*uEnv.z);
-        vec3 col=mix(base,sky,fres);
-        col+=uSunColor*pow(max(dot(R,uSunDir),0.0),220.0)*2.2;
-        col+=uSunColor*pow(max(dot(R,uSunDir),0.0),18.0)*0.12;
-        if(uSparkle>0.0){
-          float sd=max(dot(R,uSunDir),0.0);
-          float g=hash2(floor(q*7.0+vec2(floor(uTime*9.0)*0.37,0.0)));
-          float glint=step(0.985,g)*pow(sd,6.0)*smoothstep(0.0,1.5,depth);
-          col+=uSunColor*glint*3.5*uSparkle;
-        }
-        float fn=fbm(q*0.32+vec2(0.0,uTime*0.45));
-        // espuma: cheia onde a água branca é grossa; em volta vira uma renda (rede com buracos) que vai se abrindo
-        // coordenadas entortadas por ruído: as células ficam moles e irregulares, não azulejo
-        vec2 wq=vec2(fbm(q*0.21+vec2(0.0,uTime*0.1)),fbm(q*0.21+vec2(5.2,1.3)))-0.5;
-        vec2 fuv=q+vec2(0.0,uTime*0.35)+wq*3.2;
-        float near=1.0-smoothstep(60.0,160.0,length(cameraPosition-vWorld));   // de longe a renda some (sem serrilhado)
-        float gaps=smoothstep(0.28,0.62,fbm(q*0.85+vec2(3.0,uTime*0.2)));        // fios que se rompem
-        float web=(1.0-smoothstep(0.0,0.07+0.12*fn,voro(fuv*0.75)))*(0.35+0.65*gaps);
-        float web2=near>0.0 ? (1.0-smoothstep(0.0,0.06+0.08*fn,voro(fuv*2.3+7.3+wq*2.0)))*(0.3+0.7*gaps) : 0.5;
-        web=mix(0.55,web,0.35+0.65*near);
-        float fA=vFoam*1.15*(0.55+0.9*fn);
-        float solid=smoothstep(0.7,1.05,fA);
-        float laceF=smoothstep(0.08,0.55,fA)*max(web,web2*0.7);
-        float foam=max(solid,laceF)*(0.85+0.15*web2);
-        float shore=0.7*smoothstep(0.5,0.05,depth)*smoothstep(0.4,0.78,fbm(q*0.6-vec2(0.0,uTime*0.25))+0.12);
-        float lace=web*smoothstep(0.7,0.1,depth)*0.22*smoothstep(0.35,0.62,fn);   // renda só em manchas, bem perto da areia
-        // carneirinhos com vento maral lá fora
-        float caps=smoothstep(0.78,0.9,fbm(q*0.18+vec2(uTime*0.05,uTime*0.12)))*max(max(0.0,-uEnv.x),uEnv2.y*0.9)*smoothstep(25.0,70.0,q.y)*(0.45+0.55*web2);
+        vec2 q=vWorld.xz, qa=vec2(vWorld.x,vE.y);                       // qa: preso na água (sobe a parede com ela)
+        vec3 N=normalize(vN);
+        float longe=smoothstep(30.0,260.0,dist), vento=0.55+0.45*uEnv.y, est=clamp(1.0/vE.z,0.25,1.0);
+        // três tamanhos de ondulação; de longe só a maior conta
+        vec3 a1=texture2D(uAgua,qa*0.036+vec2(uTime*0.006,uTime*0.004)).xyz-0.5, a2=texture2D(uAgua,qa.yx*0.115+vec2(-uTime*0.017,uTime*0.013)).xyz-0.5, a3=texture2D(uAgua,qa*0.41+vec2(uTime*0.05,-uTime*0.04)).xyz-0.5;
+        vec2 sl=(a1.xy*0.55+a2.yx*0.5*(1.0-0.6*longe)+a3.xy*0.42*(1.0-longe))*vento*mix(1.0,0.75,clamp(vF.y*0.1,0.0,1.0));
+        sl.y*=mix(0.45,1.0,est);
+        vec3 Tx=normalize(vec3(1.0,0.0,0.0)-N*N.x), Tz=cross(Tx,N);
+        vec3 n=normalize(N-Tx*sl.x*0.62-Tz*sl.y*0.62);
+        float nv=max(dot(n,V),0.0);
+        float fres=0.022+0.978*pow(1.0-nv,5.0); fres=mix(fres,min(fres,0.55),longe*0.6);
+        vec3 R=reflect(-V,n); float baixo=smoothstep(0.02,-0.25,R.y); R.y=abs(R.y);
+        vec3 sky=mix(skyCol(R),uDeep*0.8+uHorizon*0.12,baixo);
+        float depth=vWorld.y-terrainH(q), ceu=1.0-0.5*uEnv.z;
+        // cor do corpo d'água: areia no raso, verde no meio, azul fundo
+        vec3 sandC=vec3(0.78,0.66,0.46)*(0.5+0.5*max(uSunDir.y,0.25))*ceu;
+        vec3 fundo=mix(uDeep,uShallow,0.10+0.10*a1.z);
+        vec3 base=mix(sandC*mix(vec3(1.0),uShallow*1.5,0.35),mix(uShallow*0.62,fundo,smoothstep(0.7,3.4,depth)),1.0-exp(-max(depth,0.0)*1.25));
+        // a parede da onda é mais fina em cima: a luz atravessa e ela fica verde, mais ainda com o sol atrás
+        float alt=clamp(vWorld.y/max(vF.y,0.6),0.0,1.15), par=1.0-smoothstep(0.35,0.98,N.y);
+        float contra=pow(clamp(dot(-V,normalize(uSunDir+vec3(0.0,0.12,0.0)))*0.5+0.5,0.0,1.0),2.6);
+        float gross=vF.y*(1.05-0.8*alt)+0.35;                              // metros de água que a luz atravessa
+        float passa=exp(-gross*mix(0.75,0.34,contra))*smoothstep(0.15,1.6,vF.y)*(0.35+0.65*par);
+        passa=max(passa,vE.w*exp(-vF.y*0.035)*0.85);
+        vec3 verde=uShallow*vec3(0.95,1.0,0.98)+vec3(0.04,0.07,0.06);
+        base=mix(base,verde*(0.42+0.95*contra),clamp(passa*1.15,0.0,0.92));
+        base+=uSunColor*vec3(0.55,0.75,0.35)*pow(contra,3.0)*passa*0.55*(1.0-0.7*uEnv.z);
+        base*=0.80+0.28*max(dot(n,uSunDir),0.0)+0.14*n.y;
+        base*=1.0-0.62*vF.x*(1.0-0.75*clamp(passa,0.0,1.0));              // dentro do tubo a luz só entra pela boca
+        // fios d'água puxados parede acima
+        float fio=texture2D(uAgua,vec2(vWorld.x*0.23,qa.y*0.018)).b-0.5; base*=1.0+fio*0.42*par*smoothstep(0.8,2.2,vE.z)*(1.0-longe);
+        vec3 col=mix(base,sky*(1.0-0.55*vF.x),fres*(1.0-0.35*vF.x));
+        float sd=max(dot(R,uSunDir),0.0);
+        col+=uSunColor*(pow(sd,420.0)*2.6+pow(sd,60.0)*0.30)*(1.0-vF.x)*ceu;
+        if(uSparkle>0.0){ float g=hash2(floor(q*6.0+vec2(floor(uTime*7.0)*0.37,0.0))); col+=uSunColor*step(0.988,g)*pow(sd,9.0)*2.4*uSparkle*(1.0-longe); }
+
+        // ---- espuma: a renda some do fino para o grosso, como espuma que vai estourando
+        float br_=clamp(vF.z*1.4,0.0,1.0); vec2 qe=qa; if(br_>0.5){ vec3 an=abs(N); vec3 pr=vWorld+vec3(0.0,-uTime*1.7,uTime*3.4); qe=an.y>0.55?pr.xz:(an.z>an.x?pr.xy:pr.zy); } vec4 e1=texture2D(uEspuma,qe*0.052+vec2(0.0,uTime*0.004)), e2=texture2D(uEspuma,qe*vec2(0.137,0.137)+vec2(0.37,uTime*0.008)), e3=texture2D(uEspuma,qe*0.62);
+        float per=1.0-smoothstep(18.0,70.0,dist);
+        float ren=e1.r*0.55+e2.r*0.45; ren=mix(ren,ren*0.86+e3.r*0.14,per);
+        float fA=clamp(vE.x,0.0,1.6);
+        float rasg=vF.z>0.0?0.0:1.0;
+        // beira da areia, carneirinhos com vento e borda da língua d'água
+        float beira=0.55*smoothstep(0.55,0.04,depth)*smoothstep(-26.0,-6.0,-abs(q.y-6.0)+0.0);
+        fA=max(fA,beira*(0.55+0.45*sin(uTime*0.35+q.x*0.05)));
+        float caps=max(max(0.0,-uEnv.x),uEnv2.y*0.75)*smoothstep(30.0,90.0,q.y)*smoothstep(0.60,0.80,texture2D(uAgua,q*0.011+vec2(uTime*0.004,uTime*0.011)).b+0.16*a2.z)*0.62;
+        fA=max(fA,caps);
         float swUp, swK; float zf=swashFrontAny(q.x,q.y,swUp,swK);
         float onSand=step(zf,1e2)*smoothstep(SHORE+3.0,SHORE-1.0,q.y);
-        float fq=(q.y-zf)/(0.55+0.4*fn); float front=exp(-fq*fq)*swUp;
-        float bubbles=smoothstep(0.62,0.7,fbm(q*3.5+vec2(0.0,uTime*0.6)))*smoothstep(4.0,0.0,q.y-zf)*swUp;
-        float hatch=0.0;   // a grade de linhas cruzadas na água rasa parecia defeito: removida
-        float fm=clamp(foam+shore+lace+caps+front*0.95+bubbles*0.7+hatch,0.0,1.0);
-        // chuva: anéis de gota na água
-        if(uEnv.w>0.01 && near>0.0){
+        float fq=(q.y-zf)/(0.35+0.9*e1.r); fA=max(fA,exp(-fq*fq)*swUp*1.15); fA=max(fA,onSand*(0.52-0.35*swK)*smoothstep(9.0,0.0,q.y-zf));
+        float lim=1.0-fA*0.98, mac=mix(0.34,0.13,per);
+        float cob=smoothstep(lim-mac*0.5,lim+mac,ren)*smoothstep(0.02,0.16,fA);
+        cob=max(cob,smoothstep(0.92,1.18,fA));
+        cob*=mix(1.0,0.72+0.28*e3.g,per*(1.0-smoothstep(0.7,1.2,fA)));
+        // relevo da espuma grossa
+        float gm=max(vF.y,0.8), gr=smoothstep(0.55,1.1,fA), es=3.6+gm*0.9, hb=0.6, hb2=0.6; vec3 nf=N;
+        if(gr>0.01){
+          vec3 Ng=normalize(cross(dFdx(vWorld),dFdy(vWorld))), Nw=normalize(mix(N,Ng*sign(dot(Ng,N)+0.001),0.8));
+          vec4 g1=bolha(vWorld,Nw,es), g2=bolha(vWorld,Nw,es*0.31); hb=g1.w; hb2=g2.w;
+          vec3 gg=g1.xyz*0.85+g2.xyz*0.75*(1.0-longe*0.6); if(per>0.0) gg+=bolha(vWorld,Nw,es*0.1).xyz*0.45*per;
+          nf=normalize(N-(gg-N*dot(gg,N))*gr*2.6);
+        }
+        vec2 sb=vec2(0.0);
+        sb+=(vec2(e2.r,e1.r)-0.5)*0.22;
+        nf=normalize(nf-Tx*sb.x-Tz*sb.y);
+        float sol=max(dot(nf,uSunDir),0.0), ao=mix(1.0,smoothstep(0.18,0.72,hb*0.55+hb2*0.45),gr*0.85);
+        float atr=pow(contra,2.0)*0.30*(1.0-gr*0.5);
+        vec3 amb=(uZenith*0.62+uHorizon*0.50+vec3(0.16,0.17,0.19))*ceu;
+        vec3 fc=amb*(0.70+0.38*nf.y)*mix(vec3(0.46,0.60,0.74),vec3(1.0),ao)+uSunColor*(sol*0.42+atr)*ceu;
+        fc*=1.0-0.45*vF.x;
+        fc=min(fc,vec3(1.05));
+        col=mix(col,mix(col,fc,0.80+0.20*e3.g),cob);
+        // bolhas embaixo da espuma: a água em volta clareia
+        col=mix(col,uShallow*0.75+vec3(0.16,0.20,0.19),(1.0-cob)*clamp(fA*0.5,0.0,0.38));
+        if(uEnv.w>0.01 && dist<60.0){                                     // chuva: anéis de gota na água
           vec2 g=q*1.3; vec2 id=floor(g); vec2 fr=fract(g)-0.5; float rr=hash2(id); float ph=fract(uTime*1.1+rr);
           float dd=length(fr-(hash22(id+3.1)-0.5)*0.6);
-          col+=vec3(0.75,0.82,0.88)*smoothstep(0.045,0.0,abs(dd-ph*0.42))*(1.0-ph)*uEnv.w*near*0.35;
+          col+=vec3(0.75,0.82,0.88)*smoothstep(0.045,0.0,abs(dd-ph*0.42))*(1.0-ph)*uEnv.w*0.3;
         }
-        // lâmina fina: cor de areia molhada vista pela água e reflexo do céu
-        float sheet=onSand*(1.0-smoothstep(0.02,0.35,depth));
-        col=mix(col,mix(vec3(0.55,0.45,0.32),sky,0.45+0.4*fres),sheet*0.55);
-        vec3 foamCol=mix(vec3(0.97,0.95,0.9),uSunColor,0.18)*(0.75+0.25*max(dot(n,uSunDir),0.0)+0.15);
-        col=mix(col,foamCol,fm);
-        float alpha=clamp(max(smoothstep(0.0,0.55,depth)*0.92, smoothstep(0.0,0.03,depth)*0.6*onSand)+fm*0.9,0.0,1.0);
+        float sheet=onSand*(1.0-smoothstep(0.02,0.35,depth));            // lâmina fina na areia: espelho do céu
+        col=mix(col,mix(vec3(0.50,0.41,0.29)*ceu,sky,0.35+0.5*fres),sheet*0.55*(1.0-cob));
+        float alpha=clamp(max(smoothstep(0.0,0.9,depth), smoothstep(0.0,0.03,depth)*0.6*onSand)+cob*0.9,0.0,1.0);
         float fogF=smoothstep(uFogNear,uFogFar,dist);
-        col=mix(col,uFogColor,fogF);
+        col=mix(col,skyCol(normalize(vec3(-V.x,0.012,-V.z))),fogF);
         gl_FragColor=vec4(col,alpha);
       }`
   });
 }
-function makeWaterGeo(sx, sz) {
-  const g = new THREE.PlaneGeometry(2 * BH + 160, 330, Math.round(sx * 1.3), Math.round(sz * 1.25)); g.rotateX(-Math.PI / 2); g.translate(0, 0, 155);
-  // concentra as linhas da malha na zona de arrebentação (z 15–170) para a parede do tubo ficar nítida
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const t = (p.getZ(i) + 10) / 330;
-    const z = t < 0.2 ? -30 + t / 0.2 * 60 : t < 0.78 ? 30 + (t - 0.2) / 0.58 * 220 : 250 + (t - 0.78) / 0.22 * 160;   // até 410 m (ondas nascem a 350 m)
-    p.setZ(i, z);
-  }
-  return g;
+/* Uma malha só para o mar inteiro. As linhas ficam presas em cada onda (a curva do lábio tem linhas próprias) e as
+   colunas ficam juntas perto da câmera e abrem de longe. */
+function makeWaterGeo(q) {
+  const [dx, meia, cresce, passo] = q, xs = [];
+  for (let i = -meia; i <= meia; i++) xs.push(i * dx);
+  let a = meia * dx, p = dx; while (a < 1000) { p *= cresce; a += p; xs.push(a); xs.unshift(-a); }
+  const ln = [], N = OS - 1;
+  const nPraia = passo > 1 ? 34 : 60; for (let i = 0; i <= nPraia; i++) ln.push([3, i / nPraia]);
+  const onda = s => { for (let k = N; k >= 0; k -= passo) ln.push([s, k]); if (N % passo) ln.push([s, 0]); };
+  const vao = s => { for (let i = 1; i < 9; i++) ln.push([s, i / 9]); };
+  onda(2); vao(4); onda(1); vao(5); onda(0); for (let i = 1; i <= 8; i++) ln.push([6, i / 8]);
+  const aL = new Float32Array(xs.length * ln.length); { let k = 0; for (const [s, t] of ln) for (let i = 0; i < xs.length; i++) aL[k++] = s < 3 ? OP.L[t] : 0; }
+  const nx = xs.length, nz = ln.length, pos = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6); let o = 0;
+  for (const [s, t] of ln) for (const x of xs) { pos[o++] = x; pos[o++] = s; pos[o++] = t; }
+  o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const v = j * nx + i; idx[o++] = v; idx[o++] = v + nx; idx[o++] = v + 1; idx[o++] = v + 1; idx[o++] = v + nx; idx[o++] = v + nx + 1; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aL', new THREE.BufferAttribute(aL, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }
-const water = new THREE.Mesh(makeWaterGeo(200, 260), makeWaterMat(false)); water.renderOrder = 2; water.frustumCulled = false;
+const water = new THREE.Mesh(makeWaterGeo([0.45, 70, 1.1, 1]), makeWaterMat(false)); water.renderOrder = 2; water.frustumCulled = false;
 scene.add(water);
-const farGeo = new THREE.PlaneGeometry(5000, 4000, 40, 40); farGeo.rotateX(-Math.PI / 2); farGeo.translate(0, 0, 1900);
+const farGeo = new THREE.PlaneGeometry(5000, 4000, 2, 2); farGeo.rotateX(-Math.PI / 2); farGeo.translate(0, 0, 1900);
 const farWater = new THREE.Mesh(farGeo, makeWaterMat(true)); farWater.renderOrder = 1; farWater.frustumCulled = false;
 scene.add(farWater);
 
-/* Lábio da onda: a crista é arremessada para a frente em queda livre e cai na base, formando o tubo.
-   Tempo de queda ≈ √(2H/g); o pico abre de lado a C / sen(ângulo de abertura). */
-let LIP_COLS = 150, LIP_DX = 330 / (LIP_COLS - 1);
-// cada onda tem a própria janela de colunas do lábio, em volta da seção dela (a praia agora é grande demais para uma janela só)
-const lipX0 = [-165, -165, -165], lipDX = [LIP_DX, LIP_DX, LIP_DX];
-const LIP_K = 16, LIP_X0 = -165, LIP_RING = (LIP_K + 1) * 2;
-const lipMat = new THREE.ShaderMaterial({
-  uniforms: waterU, transparent: true, side: THREE.DoubleSide, depthWrite: true, fog: false,
-  vertexShader: `
-    attribute float aS; attribute float aAlpha; attribute float aFoam; attribute float aIn;
-    varying vec3 vWorld; varying vec3 vN; varying float vS; varying float vA; varying float vF; varying float vIn;
-    void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWorld=wp.xyz; vN=dot(normal,normal)>1e-10 ? normalize(normal) : vec3(0.0,1.0,0.0); vS=aS; vA=aAlpha; vF=aFoam; vIn=aIn;
-      gl_Position=projectionMatrix*viewMatrix*wp; }`,
-  fragmentShader: GLSL_SKY + `
-    uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
-    varying vec3 vWorld; varying vec3 vN; varying float vS; varying float vA; varying float vF; varying float vIn;
-    float hash2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-    float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-      return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0,1.0)),f.x),f.y); }
-    float terrH(vec2 p){ float x=p.x, z=p.y; float y=max((12.0-z)*0.055,-7.0); y+=0.18*sin(x*0.045+0.5)*sin(z*0.06);
-      float dz=max(0.0,-z-35.0); y+=min(dz*0.04,2.0)*(0.7+0.3*sin(x*0.03));
-      float qb=(z-140.0-8.0*sin(x*0.012))/24.0, qt=(z-88.0)/22.0; y+=2.6*exp(-qb*qb)-0.9*exp(-qt*qt); return y; }
-    void main(){
-      if(vA<0.01) discard;
-      vec3 V=normalize(cameraPosition-vWorld);
-      vec3 n=normalize(vN); if(dot(n,V)<0.0) n=-n;
-      // mesma receita de cor da água (profundidade, crista iluminada por trás, Fresnel, brilho do sol),
-      // para o lábio continuar a face em vez de parecer outro material por cima da onda
-      float fres=0.03+0.85*pow(1.0-max(dot(n,V),0.0),4.0);
-      vec3 R=reflect(-V,n); R.y=abs(R.y);
-      float depth=vWorld.y-terrH(vWorld.xz);
-      vec3 base=mix(uShallow,uDeep,smoothstep(0.4,7.0,depth));
-      float crest=clamp(vWorld.y*0.4,0.0,1.0);
-      float back=pow(max(dot(-V,uSunDir)*0.5+0.5,0.0),3.0);
-      base+=uShallow*crest*(0.35+0.9*back)*(1.0-0.6*smoothstep(5.0,20.0,vWorld.y));   // parede gigante é grossa: o sol só atravessa perto do topo
-      float thin=smoothstep(0.55,1.0,vS);
-      base+=uShallow*thin*0.25*back;                       // ponta fina: a luz atravessa
-      base*=mix(1.0,0.82,vIn*(1.0-thin));                  // dentro do tubo: sombra
-      vec3 col=mix(base,skyCol(R),fres);
-      col+=uSunColor*pow(max(dot(R,uSunDir),0.0),220.0)*2.2;
-      float streak=vnoise(vec2(vWorld.x*0.9,vS*9.0-uTime*3.0));
-      col+=vec3(0.9,1.0,1.0)*smoothstep(0.75,0.95,streak)*0.06*(1.0-vS);
-      float nz=vnoise(vec2(vWorld.x*0.7,vS*7.0-uTime*2.2))*0.6+vnoise(vWorld.xz*1.6+uTime)*0.4;
-      float foam=smoothstep(0.35,0.8,vF*(0.55+nz));
-      col=mix(col,vec3(0.97,0.95,0.91)*(0.85+0.15*back),foam);
-      float fogF=smoothstep(uFogNear,uFogFar,length(cameraPosition-vWorld));
-      col=mix(col,uFogColor,fogF);
-      gl_FragColor=vec4(col,vA*mix(0.94,1.0,foam));
-    }`
-});
-const lips = [];
-function buildLips(cols) {
-  for (const m of lips) { scene.remove(m); m.geometry.dispose(); }
-  lips.length = 0;
-  LIP_COLS = cols; LIP_DX = 330 / (LIP_COLS - 1);
-  for (let i = 0; i < 3; i++) {
-    const nV = LIP_COLS * LIP_RING;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nV * 3), 3));
-    const aS = new Float32Array(nV), aIn = new Float32Array(nV);
-    for (let c = 0; c < LIP_COLS; c++) for (let r = 0; r < LIP_RING; r++) {
-      const outerSide = r <= LIP_K; const k = outerSide ? r : LIP_RING - 1 - r;
-      aS[c * LIP_RING + r] = k / LIP_K; aIn[c * LIP_RING + r] = outerSide ? 0 : 1;
-    }
-    g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
-    g.setAttribute('aIn', new THREE.BufferAttribute(aIn, 1));
-    g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(nV), 1));
-    g.setAttribute('aFoam', new THREE.BufferAttribute(new Float32Array(nV), 1));
-    const idx = [];
-    for (let c = 0; c < LIP_COLS - 1; c++) for (let r = 0; r < LIP_RING - 1; r++) {
-      const a = c * LIP_RING + r, b = a + LIP_RING;
-      idx.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-    g.setIndex(idx);
-    const m = new THREE.Mesh(g, lipMat); m.frustumCulled = false; m.renderOrder = 3; m.visible = false;
-    scene.add(m); lips.push(m);
-  }
-}
-buildLips(150);
-const _lw = { h: 0, foam: 0 };
-const _cu = new Float32Array(LIP_K + 1), _cy = new Float32Array(LIP_K + 1);
-function bez(p0, p1, p2, p3, t) { const u = 1 - t; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }
-// altura de cada coluna no instante em que o lábio saiu: um lábio que já está caindo termina a queda mesmo que a
-// água embaixo dele baixe (na beira ela baixa rápido e o lábio sumia no meio do caminho)
-const lipMem = [0, 1, 2].map(() => ({ n: -1e9, h: new Float32Array(512) }));
-function updateLips() {
-  for (let i = 0; i < 3; i++) {
-    const w = W[i], m = lips[i], g = m.geometry;
-    const mem = lipMem.find(q => q.n === w.n) || lipMem.find(q => !W.some(v => v.n === q.n));
-    if (mem.n !== w.n) { mem.n = w.n; mem.h.fill(0); }
-    const pos = g.attributes.position.array, al = g.attributes.aAlpha.array, fo = g.attributes.aFoam.array;
-    const land = w.land;
-    let any = false;
-    /* Cada coluna segue as fases de uma onda mergulhante de verdade, todas contínuas no tempo e no espaço:
-       1) empinamento (a < 0): a crista fica assimétrica e começa a se inclinar para a frente;
-       2) arremesso (0 < a < land): o lábio sai da crista com a velocidade da onda e cai em queda livre (parábola);
-       3) colapso (a > land): o lábio bate na base, vira espuma e afunda dentro da água branca.
-       Antes, uma coluna "desligada" virava um ponto e o triângulo até a vizinha esticava como membrana
-       (as "tendas" na foto), e o lábio caído ficava achatado em cima da água como uma placa branca.
-       Agora uma coluna fora da quebra só encolhe o lábio para dentro da crista (peso g → 0), e o lábio
-       caído afunda abaixo da superfície enquanto some. */
-    const zMin = SHORE + (w.shoreW < 5 ? 1 : 6);
-    const span = clamp(2 * w.hw + 70, 120, 2 * BH + 30);
-    lipX0[i] = clamp(w.xc - span / 2, -BH - 15, BH + 15 - span); lipDX[i] = span / (LIP_COLS - 1);
-    for (let c = 0; c < LIP_COLS; c++) {
-      const x = lipX0[i] + c * lipDX[i];
-      const a = brokenAge(w, x);
-      const base = c * LIP_RING;
-      const hl = hollowAt(w, x), hc = Math.min(hl, 1);
-      const H = waveAt(x, w.zc, _lw).h;
-      /* Alturas do lábio medidas a partir do nível da água em volta (hB), não do zero. Na beira a água fica mais alta
-         (maré, sobrelevação, água acumulada na areia) e, com o zero como base, a "metade da face" caía 2,5 m à frente,
-         dentro da areia: a parede de dentro do tubo nascia na frente da ponta e o lábio dobrava em Z para trás. */
-      const hB = Math.min(H - 0.05, Math.max(LEVEL * (1 - smooth(40, 120, w.zc)), terrainH(x, w.zc - 2)));
-      const Hr = Math.max(H - hB, 0.05), Y = f => hB + Hr * f;
-      // a zona proibida perto da areia vale para onde o lábio COMEÇOU a cair (zc + C·a), não para onde a onda está agora:
-      // antes, um lábio no meio da queda na beira encolhia de volta para dentro da crista enquanto a onda andava 5 m.
-      const zW = smooth(zMin, zMin + 5, w.zc + C * Math.max(0, a));
-      // a quebra na beira é baixa (limite de profundidade): o lábio aparece a partir de ~0,6 m de altura
-      if (a < 0.05) mem.h[c] = Hr;
-      const sw = smooth(0.05, 0.4, hl) * smooth(0.55, 1.2, Math.max(Hr, mem.h[c])) * zW * (1 - smooth(BH - 10, BH, Math.abs(x)));
-      const grow = smooth(-0.9 * Math.sqrt(w.kF || 1), 0.1, a);   // crista se inclinando antes de quebrar (a gigante começa antes)
-      const g8 = sw * grow;
-      if (sw < 0.001 || a < -0.9 * Math.sqrt(w.kF || 1) || a > land + 0.5 + 0.05 * Hr) {
-        // fora da quebra: o lábio inteiro vira um ponto escondido na crista (o mesmo limite de g8 → 0)
-        for (let r = 0; r < LIP_RING; r++) { const j = (base + r) * 3; pos[j] = x; pos[j + 1] = H - 0.05; pos[j + 2] = w.zc; al[base + r] = 0; fo[base + r] = 0; }
-        continue;
-      }
-      any = true;
-      const p = clamp(a / land, 0, 1);                       // quanto o lábio já caiu
-      const colEnd = land + 0.45 + 0.05 * Hr;
-      const col = smooth(land * 0.95, colEnd, a);             // desabando em espuma (onda grande demora mais)
-      const L = Hr * 1.3 * (0.75 + 0.25 * hl);                 // tubo ≈ 1,3× mais largo que alto (laje: mais)
-      /* O lábio é o topo da própria onda, não uma casca por cima dela ("balde"): a superfície de DENTRO nasce
-         na face (a ~metade da altura, ainda dentro da água, e sai dela onde a face fica côncava) e a de FORA
-         nasce nas costas da onda, passando por cima da crista. A crista da malha de água fica escondida dentro
-         do lábio, então face → parede do tubo → lábio é uma superfície só. */
-      let uF = 2.5;                                           // ponto da face com ~50% da altura
-      // interpolado entre as amostras para variar contínuo (em degraus de 0,2 m ele pulava)
-      const qs = 0.2 * (w.kF || 1), qMax = 3 * (w.kF || 1); uF = 2.5 * (w.kF || 1);
-      for (let q = qs, hPrev = H; q < qMax; q += qs) { const hq = waveAt(x, w.zc - q, _lw).h; if (hq < Y(0.5)) { uF = q - qs + qs * clamp((hPrev - Y(0.5)) / Math.max(hPrev - hq, 1e-4), 0, 1); break; } hPrev = hq; }
-      const u3 = L * (0.22 + 0.73 * p);                       // ponta: velocidade horizontal constante
-      const yLand = waveAt(x, w.zc - u3 * g8, _lw).h + 0.05;
-      const y3 = lerp(Y(0.9), yLand, p * p);                 // ponta: queda livre (parábola)
-      // costas (fora) e parede do tubo (dentro), com a mesma ponta
-      const o0u = -2.0, o0y = H - 0.15, o1u = L * 0.4 * (0.4 + 0.6 * p), o1y = Y(1.03 + 0.05 * p), o2u = L * (0.3 + 0.8 * p), o2y = Y(1 - 0.4 * p);
-      const i0u = uF, i0y = Y(0.45), i1u = uF * 0.6 + L * 0.06 * p, i1y = Y(0.93 + 0.08 * p), i2u = L * (0.2 + 0.62 * p), i2y = Y(0.84 - 0.45 * p);
-      const tipT = 0.03 + 0.04 * Hr * (1 - p * 0.5);         // espessura da ponta
-      const roll = col * L * 0.25;                            // a espuma rola para a frente ao desabar
-      const alpha = (1 - smooth(0.45, 0.95, col)) * Math.min(1, g8 * 2.5);
-      for (let k = 0; k <= LIP_K; k++) {
-        const t = k / LIP_K;
-        const jo = (base + k) * 3, ji = (base + LIP_RING - 1 - k) * 3;
-        for (let side = 0; side < 2; side++) {
-          let u, y;
-          if (side === 0) { u = bez(o0u, o1u, o2u, u3, t); y = bez(o0y, o1y, o2y, y3 + tipT, t); }
-          else { u = bez(i0u, i1u, i2u, u3, t); y = bez(i0y, i1y, i2y, y3 - tipT, t); }
-          u = u * g8 + roll * t; y = H + (y - H) * g8;
-          const wh = waveAt(x, w.zc - u, _lw).h;
-          // fora: começa embaixo das costas (escondida) e sai logo acima delas, cobrindo a crista
-          if (side === 0) { const e = smooth(0.05, 0.25, t); y = Math.max(y, wh + (0.04 * e - 0.12 * (1 - e)) * (1 - col)); }
-          y = lerp(y, wh - 0.45, col * col);                 // afunda na água branca em vez de boiar como placa
-          const j = side === 0 ? jo : ji;
-          pos[j] = x; pos[j + 1] = y; pos[j + 2] = w.zc - u;
-        }
-        const f = smooth(0.8, 1.0, t) * (0.25 + 0.55 * p) + col * 0.95;   // espuma só na ponta e no colapso
-        al[base + k] = al[base + LIP_RING - 1 - k] = alpha;
-        fo[base + k] = fo[base + LIP_RING - 1 - k] = f;
-      }
-    }
-    m.visible = any;
-    if (any) {
-      g.attributes.position.needsUpdate = true; g.attributes.aAlpha.needsUpdate = true; g.attributes.aFoam.needsUpdate = true;
-      g.computeVertexNormals();
-    }
-  }
-}
-/* Efeitos da quebra: o lábio solta gotas enquanto cai, explode quando bate na água,
-   o ar preso cospe spray pela boca do tubo, o vento arranca spray da crista e a espuma rola para a praia. */
-const spitT = [0, 0, 0];
+/* Efeitos da quebra: o lábio pinga enquanto cai, explode quando bate na água, o ar preso cospe spray pela boca do
+   tubo, o vento arranca um véu da crista e a água branca vai jogando pedaços para cima enquanto rola. */
+const spitT = [0, 0, 0], _pp = { y: 0, z: 0 }, _pq = { y: 0, z: 0 };
 function lipSpray(dt) {
-  const ex = Math.max(1, sprayMul());
+  if (dt < 0.001) return;
+  const cx = camera.position.x, off = Math.max(0, ENV.wind) * clamp(ENV.kmh / 18, 0.3, 1.3), ql = sprayMul();
   for (let i = 0; i < 3; i++) {
     const w = W[i];
-    if (w.zc < SHORE + 4 || w.zc > Z0 - 15) continue;
-    const pos = lips[i].geometry.attributes.position.array;
-    const ld = w.land;
-    // 1) vento terral arranca spray da crista antes de quebrar
-    for (let t = 0; t < 3; t++) {
-      const x = w.xc + (Math.random() - 0.5) * 2 * (w.hw + 20), a = brokenAge(w, x);
-      if (a > -0.1 || a < -3.5) continue;
-      const H = waveAt(x, w.zc, _lw).h; if (H < 2.2) continue;
-      // terral forte = véu de spray voando para trás da crista; maral quase não arranca nada
-      const off = Math.max(0, ENV.wind) * clamp(ENV.kmh / 18, 0.3, 1.3);
-      if (Math.random() < dt * 6 * (H - 2) * smooth(-3.5, -0.5, a) * (0.3 + 2.2 * off)) {
-        emit(x, H + 0.1, w.zc - 0.2, rs(0.4), 1.2 + Math.random() + off, 2 + Math.random() * 2 + Math.max(0, ENV.wz) * 0.8, 2, 0.3);
-        emitMist(x, H + 0.4, w.zc + 0.5, 0, 0.6 + off * 0.8, 1.5 + Math.max(0, ENV.wz) * 0.6, 1 + (off > 0.6 ? 1 : 0), 0.8, 1.6 + H * 0.2);
+    if (w.zc < SHORE + 2 || w.zc > Z0 - 15) continue;
+    const g = 9.8, larg = 70 + 26 * Math.min(w.mult, 8), n = Math.round(26 * ql), pk = dt * 2 * larg / n;   // pk × taxa por metro por segundo
+    for (let t = 0; t < n; t++) {
+      const x = cx + (Math.random() * 2 - 1) * larg; if (Math.abs(x) > BH - 5) continue;
+      const c = colW(i, x), A = c.A; if (A < 0.35) continue;
+      const ph = c.ph, r = Math.random, vg = Math.sqrt(g * A), dens = 1 / clamp(Math.sqrt(A), 0.7, 4);
+      if (ph > -0.45 && ph < 0.9 && off > 0.1 && A > 1.4 && r() < pk * 1.6 * off * dens) {          // véu do terral
+        perfilPt(i, x, OK[1] + r() * 6, _pp);
+        spawn(1, x, _pp.y + 0.1, _pp.z, rs(0.3), 0.8 + 0.25 * vg * r(), 1 + ENV.wz * 0.9, 0.5 + A * 0.24, 1.3 + r(), 0.30);
+        if (r() < 0.6) spawn(0, x, _pp.y + 0.05, _pp.z, rs(0.4), 1.5 + 0.3 * vg * r(), 1.2 + ENV.wz, 0.35 + A * 0.1, 0.9 + r() * 0.5, 0.75);
       }
-    }
-    // 2) lábio caindo, 3) explosão, 4) espuma rolando
-    for (let t = 0; t < 12; t++) {
-      const c = (Math.random() * LIP_COLS) | 0; const x = lipX0[i] + c * lipDX[i];
-      if (Math.abs(x) > BH) continue;
-      const a = brokenAge(w, x), hl = hollowAt(w, x);
-      const H = waveAt(x, w.zc, _lw).h; if (H < 0.8) continue;
-      if (hl > 0.05 && a > 0.05 && a < ld * 0.9 && lips[i].visible) {
-        const j = (c * LIP_RING + LIP_K) * 3;
-        if (Math.random() < dt * 22) emit(pos[j], pos[j + 1], pos[j + 2], rs(0.3), 0.4, -C * 0.35, 1, 0.4);
+      if (c.hc > 0.4 && ph > 0.12 && ph < 0.98 && r() < pk * 2.6 * ph * dens) {                      // lábio pingando
+        perfilPt(i, x, OK[2] - 1 + r() * 3, _pp);
+        spawn(0, x, _pp.y, _pp.z, rs(0.4), 0.6 - ph * vg * 0.6, -C - vg * 0.32, 0.22 + A * 0.075, 0.45 + r() * 0.4, 0.85);
       }
-      if (hl > 0.05 && a >= ld * 0.9 && a < ld + 0.45) {
-        const zi = w.zc - 1.25 * H * (0.75 + 0.25 * hl);
-        if (Math.random() < dt * 45) {
-          const up = 3.5 + H * 1.9 * Math.min(hl, 1.3);
-          emit(x, 0.3 + H * 0.15, zi, rs(1.2), up, 1.2 + Math.random() * 2.5, 8 + H * 3, 1.7 + H * 0.3, 1.6);   // coluna de água
-          emit(x, 0.4 + H * 0.2, zi, rs(1.5), up * 1.15, 2.5, 4 + H * 2, 1.2, 2.6);                            // pedaços grossos
-          emit(x, 0.3, zi - 0.6, rs(1.0), up * 0.55, -2.5, 4 + H, 1.3, 1.3);                                   // respingo para a frente
-          emitMist(x, 0.8 + H * 0.5, zi, 0, 1.8 + H * 0.35, 1.2, 2 + (H > 3 ? 2 : 0), 1.4, 2.6 + H * 0.7);    // névoa que sobe
-        }
-      } else if (hl <= 0.05 && a > 0 && a < 3 && Math.random() < dt * 14) {
-        // onda cheia: a crista esfarela e escorre pela parede
-        emit(x, H * 0.95, w.zc - 0.6, rs(0.6), 0.8, -2.5, 2, 0.6);
-        emitFoam(x, w.zc - 1.2, 0, -C * 0.8, 1, 0.8);
-        if (Math.random() < 0.3) emitMist(x, H, w.zc - 0.5, 0, 0.5, -1, 1, 0.6, 1.5 + H * 0.3);
+      if (c.hc > 0.4 && ph >= 0.93 && ph < 1.4) {                                                     // explosão
+        const k = 1 - Math.abs(ph - 1.08) / 0.34, u = 1.12 + 0.3 * (ph - 0.93) / 0.4; if (k <= 0) continue;
+        const z = c.zc - c.L * u, y = LEVEL * (z < 80 ? 1 : 0) + A * 0.1;
+        if (r() < pk * 9 * k * dens) spawn(3, x + rs(0.5), y + A * 0.05, z - r() * 0.2 * A, rs(0.7), vg * (0.55 + 0.85 * r() * k), -C * 0.75 - rs(1.2), A * (0.26 + 0.22 * r()), 0.9 + 0.16 * vg * r(), 0.95);
+        if (r() < pk * 8 * k * dens) spawn(0, x + rs(0.6), y + A * 0.1, z, rs(1.3), vg * (0.8 + 1.0 * r() * k), -C * 0.6 + rs(1.6), A * (0.22 + 0.25 * r()), 0.9 + 0.14 * vg, 0.95);
+        if (r() < pk * 2.2 * k * dens) spawn(1, x + rs(1), y + A * 0.4, z, rs(0.5), vg * 0.35, -C * 0.45, A * (0.8 + 0.5 * r()), 2.2 + r() * 1.6, 0.34);
       }
-      if (a > ld && a < ld + 6 && Math.random() < dt * 10 * ex) {
-        const k = 1 - smooth(1, 6, a - ld);
-        emitFoam(x, w.zc - 1.6 - Math.random() * 2, rs(0.4), -C * (0.6 + 0.3 * k), 2, 1.2);
-        if (Math.random() < 0.35 * k) emitMist(x, 0.5 + H * 0.3, w.zc - 1.5, 0, 0.8, -C * 0.4, 1, 1.4, 2.4 + H * 0.5);
-        if (Math.random() < 0.6 * k) emit(x, H * 0.4, w.zc - 1.4, rs(0.8), 1.6 + H * 0.5, -C * 0.7, 2, 0.9);
+      if (ph >= 1.3 || (c.hc <= 0.4 && ph > 0.2)) {                                                   // água branca rolando
+        const v = smooth(9, 2, c.a - w.land) * c.fo; if (v < 0.03) continue;
+        perfilPt(i, x, c.hc > 0.4 || ph > 1.6 ? OK[4] + 8 + r() * 14 : OK[1] + r() * 16, _pp); if (_pp.y < 0.2) continue;
+        if (r() < pk * 3.6 * v * dens) spawn(3, x, _pp.y - 0.04 * A, _pp.z, rs(0.6), 0.35 * vg * (0.4 + r()), -C * (0.8 + 0.15 * r()), 0.35 + A * (0.12 + 0.12 * r()), 0.55 + r() * 0.35, 0.85);
+        if (r() < pk * 1.1 * v * dens) spawn(0, x, _pp.y - 0.05 * A, _pp.z, rs(0.9), vg * (0.2 + 0.4 * r()), -C * (0.7 + 0.3 * r()), 0.2 + A * (0.05 + 0.06 * r()), 0.45 + r() * 0.3, 0.6);
+        if (r() < pk * 0.7 * v * dens) spawn(1, x, _pp.y + 0.2, _pp.z, rs(0.4), 0.6, -C * 0.5, 0.9 + A * 0.5, 1.8 + r() * 1.4, 0.24);
       }
     }
     // cuspida do tubo: o ar comprimido sai pela boca do tubo, na direção em que ele abre
-    if (w.hollow >= 1 && w.mode !== 1 && w.e > ld && w.e < 40) {
+    if (w.hollow >= 1 && w.mode !== 1 && w.e > w.land && w.e < 40) {
       spitT[i] -= dt;
       if (spitT[i] <= 0) {
-        spitT[i] = 1.4 + Math.random() * 2.2;
-        const dirs = w.mode === 2 ? [w.dir] : [-1, 1];
-        for (const dsg of dirs) {
-          // ponto do tubo onde o lábio está aterrissando agora
-          const xs = w.x0 + dsg * Math.max(0, (w.e - ld) * w.vp);
-          if (Math.abs(xs) > BH || brokenAge(w, xs) < 0) continue;
-          const H = waveAt(xs, w.zc, _lw).h; if (H < 1.6) continue;
-          const xm = xs + dsg * ld * 0.5 * w.vp;            // boca do tubo, mais à frente
-          const zm = w.zc - 0.6 * H;
-          const v = 10 + H * 2.2;
-          emit(xm, H * 0.45, zm, dsg * v, 1.2, -1.2, 20 + H * 6, 1.4);
-          emitMist(xm + dsg * 2, H * 0.5, zm, dsg * v * 0.7, 0.8, -0.8, 4, 1.4, 1.8 + H * 0.4);
+        spitT[i] = 1.8 + Math.random() * 2.6;
+        for (const dsg of w.mode === 2 ? [w.dir] : [-1, 1]) {
+          let xm = null; for (let d = 0; d < 700; d += 1.5) { const x = w.x0 + dsg * d; if (Math.abs(x) > BH) break; if (brokenAge(w, x) < w.land * 0.62) { xm = x; break; } }
+          if (xm === null || Math.abs(xm - cx) > 160) continue;
+          const c = colW(i, xm), H = c.A; if (H < 1.6) continue;
+          const zm = c.zc - 0.42 * c.L, v = 9 + H * 1.6;
+          for (let k = 0; k < 16 * ql; k++) { const f = Math.random(); spawn(k % 3 ? 1 : 0, xm - dsg * f * 2, H * (0.25 + 0.3 * Math.random()), zm + rs(0.12 * H), dsg * v * (0.5 + 0.6 * f), rs(0.8) + 0.4, -C * 0.8 + rs(0.6), H * (0.18 + 0.2 * f), 0.8 + Math.random() * 0.8, 0.42); }
           if (S.mode === 'ride' && Math.abs(S.pos.x - xm) < 10 && Math.abs(S.pos.z - zm) < 5) { dropsT = Math.max(dropsT, 1.4); shakeT = Math.max(shakeT, 0.5); }
         }
       }
@@ -1400,13 +1239,10 @@ function updateCarry(dt) {
   const i = W.findIndex(w => w.n === c.n);
   let ok = i >= 0 && c.t < c.max;
   if (ok) {
-    const pel = RD.p[RI.pel], w = W[i];
-    const col = clamp(Math.round((pel.x - lipX0[i]) / lipDX[i]), 0, LIP_COLS - 1);
-    const k = Math.round(LIP_K * 0.82), j = (col * LIP_RING + k) * 3;
-    const pos = lips[i].geometry.attributes.position.array, al = lips[i].geometry.attributes.aAlpha.array;
-    ok = lips[i].visible && al[col * LIP_RING + k] > 0.05 && brokenAge(w, pel.x) < w.land * 1.02;
+    const pel = RD.p[RI.pel], w = W[i], c0 = colW(i, clamp(pel.x, -BH, BH));
+    ok = c0.ph > -0.3 && c0.ph < 1.03 && c0.A > 0.5;
     if (ok) {
-      _rc.set(pos[j], pos[j + 1], pos[j + 2]);
+      perfilPt(i, clamp(pel.x, -BH, BH), OK[2] - 5, _pp); _rc.set(pel.x, _pp.y, _pp.z);
       if (RD.cHas) RD.cV.subVectors(_rc, RD.cT).multiplyScalar(1 / Math.max(dt, 1e-3)); else RD.cV.set(0, C * 0.8, -C * 0.4);
       RD.cV.clampLength(0, 25);
       RD.cT.copy(_rc); RD.cHas = true;
@@ -1486,62 +1322,61 @@ function recoverBlend(dt) {
   JL().forEach((j, i) => j.quaternion.slerp(r.jq[i], k));
 }
 
-/* Spray, névoa e espuma: partículas com tipo (0 gota, 1 névoa, 2 espuma boiando) */
-const SPN = 16000;
-const spGeo = new THREE.BufferGeometry();
-const spPos = new Float32Array(SPN * 3), spSize = new Float32Array(SPN), spAlpha = new Float32Array(SPN), spKind = new Float32Array(SPN);
-spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
-spGeo.setAttribute('aSize', new THREE.BufferAttribute(spSize, 1));
-spGeo.setAttribute('aAlpha', new THREE.BufferAttribute(spAlpha, 1));
-spGeo.setAttribute('aKind', new THREE.BufferAttribute(spKind, 1));
-const spVel = new Float32Array(SPN * 3), spLife = new Float32Array(SPN), spMax = new Float32Array(SPN), spS0 = new Float32Array(SPN), spA0 = new Float32Array(SPN);
+/* Respingos: cada partícula é um pedacinho de água desenhado (tex/respingo.webp), não uma bolinha.
+   tipo 0 leque de gotas, 1 névoa, 2 espuma boiando, 3 pedaço de água branca */
+const SPN = 7000;
+const spPos = new Float32Array(SPN * 3), spA = new Float32Array(SPN * 4), spB = new Float32Array(SPN * 3);   // A: tamanho, alfa, desenho, giro · B: velocidade na tela
+const spKind = new Float32Array(SPN), spVel = new Float32Array(SPN * 3), spLife = new Float32Array(SPN), spMax = new Float32Array(SPN), spS0 = new Float32Array(SPN), spA0 = new Float32Array(SPN), spRv = new Float32Array(SPN);
+const spGeo = new THREE.InstancedBufferGeometry();
+spGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); spGeo.setIndex([0, 1, 2, 0, 2, 3]);
+const spVivo = new Uint16Array(SPN), spOP = new THREE.InstancedBufferAttribute(new Float32Array(SPN * 3), 3), spOA = new THREE.InstancedBufferAttribute(new Float32Array(SPN * 4), 4), spOB = new THREE.InstancedBufferAttribute(new Float32Array(SPN * 3), 3);
+for (const a of [spOP, spOA, spOB]) a.setUsage(THREE.DynamicDrawUsage);
+spGeo.setAttribute('iP', spOP); spGeo.setAttribute('iA', spOA); spGeo.setAttribute('iB', spOB); spGeo.instanceCount = 0;
 let spIdx = 0, spFrame = 0;
-const sprayU = { uScale: { value: 600 } };
+const sprayU = { uScale: { value: 600 }, uResp: { value: (() => { const t = new THREE.TextureLoader().load('tex/respingo.webp'); t.generateMipmaps = true; return t; })() } };
 const sprayMat = new THREE.ShaderMaterial({
-  uniforms: Object.assign(sprayU, { uSunColor: skyU.uSunColor, uSunDir: skyU.uSunDir, uFogColor: waterU.uFogColor }),
+  uniforms: Object.assign(sprayU, { uSunColor: skyU.uSunColor, uSunDir: skyU.uSunDir, uFogColor: waterU.uFogColor, uZenith: skyU.uZenith, uHorizon: skyU.uHorizon }),
   transparent: true, depthWrite: false, fog: false,
-  vertexShader: `attribute float aSize; attribute float aAlpha; attribute float aKind; uniform float uScale;
-    varying float vA; varying float vK; varying float vD; varying vec3 vW;
-    void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0);
-      gl_PointSize=clamp(aSize*uScale/max(-mv.z,0.1),0.0,320.0);
-      vA=aAlpha; vK=aKind; vD=-mv.z; vW=position; gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform vec3 uSunColor; uniform vec3 uSunDir; uniform vec3 uFogColor;
-    varying float vA; varying float vK; varying float vD; varying vec3 vW;
+  vertexShader: `attribute vec3 iP; attribute vec4 iA; attribute vec3 iB; varying vec2 vU; varying vec3 vI; varying vec3 vW; varying float vD;
+    void main(){ vec4 mv=viewMatrix*vec4(iP,1.0); vec3 vv=(viewMatrix*vec4(iB,0.0)).xyz; vec2 dir=vv.xy; float sp=length(dir); float c=cos(iA.w), s=sin(iA.w);
+      vec2 p=position.xy; vec2 r=vec2(p.x*c-p.y*s,p.x*s+p.y*c)*iA.x;
+      if(iA.z<5.5 && sp>0.5){ vec2 u=dir/sp; float k=min(sp*0.035,0.6); r+=u*dot(r,u)*k; }
+      mv.xy+=r; vD=-mv.z; float cel=floor(iA.z+0.5); vec2 q=vec2(mod(cel,4.0),3.0-floor(cel/4.0)); vU=(q+0.5+p*0.492)/4.0;
+      vI=vec3(iA.y*smoothstep(0.25,1.1,vD),iA.z,dot(normalize(iP-cameraPosition),vec3(0.0))); vW=iP; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform sampler2D uResp; uniform vec3 uSunColor; uniform vec3 uSunDir; uniform vec3 uFogColor; uniform vec3 uZenith; uniform vec3 uHorizon;
+    varying vec2 vU; varying vec3 vI; varying vec3 vW; varying float vD;
     void main(){
-      vec2 c=gl_PointCoord-0.5; float r=length(c)*2.0; if(r>1.0) discard;
-      float soft = vK>0.5 ? pow(1.0-r,1.6) : smoothstep(1.0,0.3,r);
-      vec3 V=normalize(cameraPosition-vW);
-      float back=pow(max(dot(-V,uSunDir),0.0),4.0);
-      vec3 col=vec3(0.92,0.95,0.96)*(0.78+0.22*max(uSunDir.y,0.0))+uSunColor*(0.22+back*(vK>0.5?0.7:1.5));
-      if(vK>1.5) col=mix(col,vec3(0.97,0.97,0.94),0.5);
-      col=mix(col,uFogColor,smoothstep(140.0,900.0,vD));
-      gl_FragColor=vec4(col,vA*soft);
+      vec4 t=texture2D(uResp,vU); float a=t.r*vI.x; if(a<0.012) discard;
+      vec3 V=normalize(cameraPosition-vW); float back=pow(max(dot(-V,uSunDir),0.0),5.0), nev=step(9.5,vI.y);
+      vec3 col=(uZenith*0.62+uHorizon*0.50+vec3(0.18,0.19,0.21))*(0.70+0.42*t.g)+uSunColor*(0.05+0.12*t.g+back*mix(0.24,0.16,nev));
+      col=mix(min(col,vec3(1.1)),uFogColor,smoothstep(160.0,900.0,vD));
+      gl_FragColor=vec4(col,a);
     }`
 });
-const spray = new THREE.Points(spGeo, sprayMat);
+const spray = new THREE.Mesh(spGeo, sprayMat);
 spray.frustumCulled = false; spray.renderOrder = 5; scene.add(spray);
-for (let i = 0; i < SPN; i++) spPos[i * 3 + 1] = -999;
 const sprayMul = () => (QUAL[CFG.quality] || QUAL.alto).spray;
 function spawn(kind, x, y, z, vx, vy, vz, size, life, alpha) {
-  const i = spIdx = (spIdx + 1) % SPN;
-  spPos[i * 3] = x; spPos[i * 3 + 1] = y; spPos[i * 3 + 2] = z;
-  spVel[i * 3] = vx; spVel[i * 3 + 1] = vy; spVel[i * 3 + 2] = vz;
-  spKind[i] = kind; spS0[i] = size; spSize[i] = size; spLife[i] = life; spMax[i] = life; spA0[i] = alpha; spAlpha[i] = alpha;
+  const i = spIdx = (spIdx + 1) % SPN, j = i * 3, r = Math.random;
+  spPos[j] = x; spPos[j + 1] = y; spPos[j + 2] = z; spVel[j] = vx; spVel[j + 1] = vy; spVel[j + 2] = vz;
+  spKind[i] = kind; spS0[i] = size; spLife[i] = life; spMax[i] = life; spA0[i] = alpha;
+  spA[i * 4] = size; spA[i * 4 + 1] = 0; spA[i * 4 + 2] = kind === 0 ? (r() < 0.85 ? (r() * 6) | 0 : 15) : kind === 1 ? 10 + ((r() * 4) | 0) : 6 + ((r() * 4) | 0);
+  spA[i * 4 + 3] = kind === 0 ? rs(0.6) : r() * TAU; spRv[i] = kind === 1 ? rs(0.25) : rs(1.4);
 }
 const cnt = n => { const f = n * sprayMul(); return Math.floor(f) + (Math.random() < f % 1 ? 1 : 0); };
 const rs = s => (Math.random() - 0.5) * 2 * s;
-// gotas (mantém a assinatura antiga)
+// gotas (mantém a assinatura antiga: n era o número de bolinhas; cada desenho novo vale por várias)
 function emit(x, y, z, vx, vy, vz, n = 1, spread = 1, sz = 1) {
-  n = cnt(n);
-  for (let k = 0; k < n; k++) spawn(0, x, y, z, vx + rs(spread), vy + Math.random() * 2 * spread, vz + rs(spread), (0.12 + Math.random() * 0.24) * sz, 0.7 + Math.random() * 0.9, 0.9);
+  n = cnt(n * 0.3);
+  for (let k = 0; k < n; k++) spawn(0, x + rs(0.1 * spread), y, z + rs(0.1 * spread), vx + rs(spread), vy + Math.random() * 2 * spread, vz + rs(spread), (0.16 + Math.random() * 0.24) * (0.6 + 0.5 * sz) * (0.8 + 0.3 * spread), 0.5 + Math.random() * 0.6, 0.9);
 }
 function emitMist(x, y, z, vx, vy, vz, n = 1, spread = 1, size = 3) {
-  n = cnt(n);
-  for (let k = 0; k < n; k++) spawn(1, x + rs(spread), y + rs(spread * 0.5), z + rs(spread), vx + rs(spread * 0.6), vy + Math.random() * spread * 0.6, vz + rs(spread * 0.6), size * (0.6 + Math.random() * 0.8), 2.0 + Math.random() * 2.5, 0.32);
+  n = cnt(n * 0.6);
+  for (let k = 0; k < n; k++) spawn(1, x + rs(spread), y + rs(spread * 0.5), z + rs(spread), vx + rs(spread * 0.6), vy + Math.random() * spread * 0.6, vz + rs(spread * 0.6), size * (0.4 + Math.random() * 0.5), 1.6 + Math.random() * 1.8, 0.26);
 }
 function emitFoam(x, z, vx, vz, n = 1, spread = 1, life = 0) {
-  n = cnt(n);
-  for (let k = 0; k < n; k++) spawn(2, x + rs(spread), terrainH(x, z) + 0.05, z + rs(spread), vx + rs(0.6), 0, vz + rs(0.6), 0.5 + Math.random() * 0.9, life || 2.5 + Math.random() * 3, 0.75);
+  n = cnt(n * 0.35);
+  for (let k = 0; k < n; k++) spawn(2, x + rs(spread), terrainH(x, z) + 0.05, z + rs(spread), vx + rs(0.6), 0, vz + rs(0.6), 0.2 + Math.random() * 0.35, life || 1.2 + Math.random() * 1.4, 0.45);
 }
 /* espuma na borda da língua enquanto sobe; quando para, deixa uma linha de espuma na areia */
 const swHalf = [false, false, false];
@@ -1558,33 +1393,36 @@ function swashFx(dt) {
   }
 }
 function updateSpray(dt) {
-  spFrame = (spFrame + 1) % 3;
+  spFrame = (spFrame + 1) % 3; let n = 0;
+  const oP = spOP.array, oA = spOA.array, oB = spOB.array;
   for (let i = 0; i < SPN; i++) {
     if (spLife[i] <= 0) continue;
-    spLife[i] -= dt;
-    const j = i * 3, k = spKind[i], t = 1 - spLife[i] / spMax[i];
-    if (k === 0) {
+    spLife[i] -= dt; if (spLife[i] <= 0) continue;
+    const j = i * 3, q = i * 4, k = spKind[i], t = 1 - spLife[i] / spMax[i];
+    if (k === 0 || k === 3) {
       spVel[j + 1] -= 9.8 * dt;
-      const dr = Math.exp(-0.25 * dt); spVel[j] *= dr; spVel[j + 2] = spVel[j + 2] * dr + ENV.wz * 0.3 * dt;
+      const dr = Math.exp((k ? -0.5 : -0.3) * dt); spVel[j] *= dr; spVel[j + 2] = spVel[j + 2] * dr + ENV.wz * 0.3 * dt;
       spPos[j] += spVel[j] * dt; spPos[j + 1] += spVel[j + 1] * dt; spPos[j + 2] += spVel[j + 2] * dt;
-      spAlpha[i] = spA0[i] * Math.min(1, spLife[i] / 0.3);
-      if (spPos[j + 1] < -0.5 && spVel[j + 1] < 0 && (i & 7) === 0) { /* algumas viram névoa ao bater */ }
+      spA[q] = spS0[i] * (0.55 + 0.75 * Math.sqrt(t)); spA[q + 1] = spA0[i] * smooth(0, 0.06, t) * (1 - smooth(0.55, 1, t));
+      if (spVel[j + 1] < 0 && (i % 3) === spFrame && spPos[j + 1] < 6 && spPos[j + 1] + spS0[i] * 0.2 < waveAt(spPos[j], spPos[j + 2], _lw).h) spLife[i] = Math.min(spLife[i], 0.12 * spMax[i]);
     } else if (k === 1) {
-      const dr = Math.exp(-1.6 * dt); spVel[j] *= dr; spVel[j + 1] = spVel[j + 1] * dr + 0.35 * dt; spVel[j + 2] = spVel[j + 2] * dr + (0.15 + ENV.wz * 0.25) * dt;   // a névoa vai com o vento
+      const dr = Math.exp(-1.6 * dt); spVel[j] *= dr; spVel[j + 1] = spVel[j + 1] * dr + 0.18 * dt; spVel[j + 2] = spVel[j + 2] * dr + (0.15 + ENV.wz * 0.35) * dt;   // a névoa vai com o vento
       spPos[j] += spVel[j] * dt; spPos[j + 1] += spVel[j + 1] * dt; spPos[j + 2] += spVel[j + 2] * dt;
-      spSize[i] = spS0[i] * (1 + 1.8 * t);
-      spAlpha[i] = spA0[i] * smooth(0, 0.12, t) * (1 - smooth(0.45, 1, t));
+      spA[q] = spS0[i] * (0.7 + 1.2 * t); spA[q + 1] = spA0[i] * smooth(0, 0.14, t) * (1 - smooth(0.35, 1, t));
     } else {
       const dr = Math.exp(-0.5 * dt); spVel[j] *= dr; spVel[j + 2] *= dr;
       spPos[j] += spVel[j] * dt; spPos[j + 2] += spVel[j + 2] * dt;
-      if ((i % 3) === spFrame) spPos[j + 1] = Math.max(waveAt(spPos[j], spPos[j + 2], _lw).h, terrainH(spPos[j], spPos[j + 2])) + 0.05;
-      spSize[i] = spS0[i] * (1 + 0.6 * t);
-      spAlpha[i] = spA0[i] * smooth(0, 0.08, t) * (1 - smooth(0.6, 1, t));
+      if ((i % 3) === spFrame || t < 0.1) spPos[j + 1] = Math.max(waveAt(spPos[j], spPos[j + 2], _lw).h, terrainH(spPos[j], spPos[j + 2])) + 0.05;
+      spA[q] = spS0[i] * (1 + 0.6 * t); spA[q + 1] = spA0[i] * smooth(0, 0.08, t) * (1 - smooth(0.5, 1, t));
     }
-    if (spLife[i] <= 0) { spPos[j + 1] = -999; spAlpha[i] = 0; }
+    spA[q + 3] += spRv[i] * dt;
+    const a = n * 3, b = n * 4; n++;
+    oP[a] = spPos[j]; oP[a + 1] = spPos[j + 1]; oP[a + 2] = spPos[j + 2]; oB[a] = spVel[j]; oB[a + 1] = spVel[j + 1]; oB[a + 2] = spVel[j + 2];
+    oA[b] = spA[q]; oA[b + 1] = spA[q + 1]; oA[b + 2] = spA[q + 2]; oA[b + 3] = spA[q + 3];
   }
-  spGeo.attributes.position.needsUpdate = true; spGeo.attributes.aSize.needsUpdate = true;
-  spGeo.attributes.aAlpha.needsUpdate = true; spGeo.attributes.aKind.needsUpdate = true;
+  spGeo.instanceCount = n;
+  spOP.updateRange.count = n * 3; spOA.updateRange.count = n * 4; spOB.updateRange.count = n * 3;
+  spOP.needsUpdate = spOA.needsUpdate = spOB.needsUpdate = n > 0;
 }
 
 /* ---------- Estado do jogo ---------- */
@@ -2208,7 +2046,6 @@ function runFrame(dt) {
   waterU.uLevel.value = LEVEL; waterU.uEnv.value.set(ENV.wind, ENV.chop, ENV.cloud, ENV.rain); waterU.uEnv2.value.set(ENV.sea, ENV.storm, 0, 0);
   applyWeather(); updateRain(dt);
   water.material.uniforms.uTime.value = T; farWater.material.uniforms.uTime.value = T;
-  updateLips();
   if (REPLAY.on) replayStep(dt); else if (started) step(dt); else idleCam(dt);
   recUpdate(dt);
   lipSpray(dt);
@@ -2872,6 +2709,7 @@ if (HAS_POST) {
 let dropsT = 0, shakeT = 0;
 const _sv = new V3();
 function renderFrame(dt) {
+  { const p = 0.45, cx = clamp(camera.position.x, -BH, BH); waterU.uCam.value.set(Math.round(cx / p) * p, 0); }
   waterU.uUnder.value = camera.position.y < waterH(camera.position.x, camera.position.z) ? 1 : 0;
   sprayU.uScale.value = renderer.domElement.height * 0.5 / Math.tan(camera.fov * Math.PI / 360);
   const q = QUAL[CFG.quality];
@@ -2956,14 +2794,13 @@ function setShadowSize(sz) {
   }
   if (on && sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
-let builtWater = '200x260';
+let builtWater = '';
 function applyQuality() {
   const q = QUAL[CFG.quality] || QUAL.alto;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
   setShadowSize(q.shadow);
   const key = q.water.join('x');
-  if (key !== builtWater) { water.geometry.dispose(); water.geometry = makeWaterGeo(q.water[0], q.water[1]); builtWater = key; }
-  if (LIP_COLS !== q.lip) buildLips(q.lip);
+  if (key !== builtWater) { water.geometry.dispose(); water.geometry = makeWaterGeo(q.water); builtWater = key; }
   waterU.uSparkle.value = q.sparkle;
   resize();
 }
