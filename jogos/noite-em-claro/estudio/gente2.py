@@ -1,0 +1,118 @@
+def tronco(p, b, larg=1., busto=0, barr=0, y0=0):
+    J = b.J; q = b.q; y = J['peito'][1]; yq = J['quadril'][1]; p.elip((0, y+.045*q, -.008), (.155*larg*q, .14*q, .1*q*larg), .06); p.elip((0, (y+yq)/2, .004+barr*.03*q), (.135*larg*q+barr*.02*q, .13*q, .105*q*larg+barr*.045*q), .07); p.elip((0, yq+.0, 0), (.15*larg*q, .085*q, .11*q*larg), .06)
+    if busto: [p.elip((x*.075*q, y+.02*q, .085*q), (.07*q*busto, .06*q*busto, .05*q*busto), .045) for x in (1, -1)]
+def pesco(p, b, r=.05): p.cap(b.J['pescoco']-v3(0, .04, 0)*b.q, b.J['pescoco']+v3(0, .05, 0)*b.q, r*b.q*1.05, r*b.q, .04)
+def olhar_oc(b, p): pass
+def capa(b, p, x0, y0, z0, r): pass
+@quem
+def mae():
+    b = Boneco('mae', 1.63, .172, (.265, .24), 1., 1.13, .015); J = b.J; q = b.q; PEL = '#d8a581'; c, e = b.c, b.cab
+    p = b.parte('pele', PEL, .8, .0034, 4600, 'rosto', pinta=pele_(b, PEL, .12, 0, labio='#b0504a', olheira=.35, creme='#a9cbb0'), desl=lambda V, N: .0016*st(.35, .6, 1-np.exp(-0*V[:, 0]))*0); rosto(b, p, 1.05, .92, .95, .9, 1., 1.25, 1., .95); b.olhos('#3f5a35', '#a9cbb0', 1, olheira=.0); sobr(b, p, '#3a2418', .0036, .009, .0, .026, n=0)
+    h = b.parte('cabelo', '#4a2a1c', .6, .0036, 2200, 'cabeca', veio=1, desl=fio(b, .0018, 110)); h.elip(c+e*v3(0, .042, -.022), (.106*e, .106*e, .111*e), .03); h.elip(c+e*v3(0, -.05, -.05), (.082*e, .06*e, .07*e), .04); h.elip(c+e*v3(0, -.025, .1), (.085*e, .105*e, .09*e), .02, 1); [h.elip(c+e*v3(x*.112, -.012, .0), (.03*e, .04*e, .03*e), .015, 1) for x in (1, -1)]
+    ROL = [(0, 1, .52, 0), (0, 1, .02, 0), (0, .75, -.7, 0), (0, .15, -1, 0)]+[(x*s_, u, w, x) for x in (1, -1) for s_, u, w in ((.72, .8, .36), (.8, .75, -.15), (.75, .45, -.65), (1, .3, -.35))]
+    def bobes(k):
+        for (dx, dy, dz, x) in ROL:
+            d = uni(v3(dx, dy, dz)); P = b.casca(h, d, .010); ax = uni(np.cross(d, v3(0, 0, 1) if x == 0 and False else (v3(1, 0, 0) if x == 0 else np.cross(d, v3(0, .3, 1))))); ax = v3(1, 0, 0) if x == 0 else uni(np.cross(d, v3(0, .2, 1))); ax = ax if x == 0 else uni(np.cross(ax, d)); L = .036 if x == 0 else .03; k.mat('cabelo', '#4a2a1c', .7, gira=1); k.tubo([P-ax*L*.8*e, P, P+ax*L*.8*e], np.array([.0165, .0185, .0165])*e, 14, 2); k.mat('liso', '#e58aa0', .9); k.tubo([P-ax*L*e, P-ax*L*.82*e], .0185*e, 14, 1); k.tubo([P+ax*L*.82*e, P+ax*L*e], .0185*e, 14, 1); k.mat('liso', '#c9ccd0', 1.6); k.tubo([P-ax*L*.6*e+d*.019*e, P+ax*L*.75*e+d*.0195*e], .0018*e, 5, 1)
+    b.det_('cabeca', bobes); b.det_('cabeca', lambda k: (k.mat('liso', '#d9b45a', 2.), [k.bola(.0045*e, *(c+e*v3(x*.107, -.036, -.006)), 8, 6) for x in (1, -1)]))
+    t = b.parte('pele', PEL, .6, .0058, 3200, macio=.05); pesco(t, b, .047); [t.cap(J['pescoco']-v3(-x*.045, .035, 0), J['braco'+n], .04, .046, .05) for n, x in (('E', 1), ('D', -1))]; t.elip((0, J['peito'][1]+.09, 0), (.12, .08, .075), .05)
+    for n in 'ED': braco(t, b, n, (.047, .036, .036, .025)); mao(t, b, n, 1.); perna(t, b, n, (.06, .044, .047, .029)); pe(t, b, n, .95)
+    r = b.parte('florzinha', '#dfe9f2', .3, .006, 5200, 'saia', macio=.06, esc=.5, desl=lambda V, N: ruga(.0035)(V, N)+.007*np.sin(np.arctan2(V[:, 0], V[:, 2])*13+ruido(V, (3, 3, 3), 5, 1)*2)*st(J['quadril'][1]+.05, J['quadril'][1]-.4, V[:, 1])); tronco(r, b, 1.04, 1.1, .3); yq = J['quadril'][1]
+    r.tubo([(0, yq, 0), (0, yq-.2, .005), (0, yq-.5, .012)], [.135, .16, .2], .06); r.elip((0, yq-.62, .012), (.19, .16, .19), .012, 1); [r.elip(J['braco'+n]+v3(x*.012, -.02, 0), (.068, .075, .07), .04) for n, x in (('E', 1), ('D', -1))]; r.elip((0, J['pescoco'][1]+.01, .045), (.07, .075, .08), .02, 1)
+    b.parte('croche', '#f7f0e2', .3, .0045, 700, 'peito', esc=.18).tubo([(math.sin(a)*.082, J['pescoco'][1]-.052-.018*math.cos(a), .012+math.cos(a)*.082) for a in np.linspace(-2.6, 2.6, 15)], [.0085]*15, .004)
+    for n, x in (('E', 1), ('D', -1)): s_ = b.parte('trico', '#e08aa2', .2, .0055, 700, 'pe'+n, esc=.6, desl=lambda V, N: .004*ruido(V, (60, 60, 60), 8, 2)); tt = J['pe'+n]; s_.elip(tt+v3(x*.003, -.045, .045), (.05, .036, .108), .02); s_.elip(tt+v3(0, .0, -.03), (.036, .035, .05), .015, 1); s_.elip(tt+v3(0, -.01, .09), (.03, .02, .03), .02)
+    return b
+def cara_crianca(b, p, **k): rosto(b, p, **{**dict(bochecha=1.18, queixo=.82, nariz=.72, narizL=.15, testa=1.06, labio=.9, fundo=1.02, orelha=.95, larg=1.02), **k})
+@quem
+def irma():
+    b = Boneco('irma', 1.2, .165, (.25, .23), .95, 1.02, .0); J = b.J; q = b.q; PEL = '#e6c3ab'; c, e = b.c, b.cab
+    p = b.parte('pele', PEL, .7, .0032, 3800, 'rosto', pinta=pele_(b, PEL, .06, 0, labio='#a86a68', olheira=.6)); cara_crianca(b, p); b.olhos('#20262c', PEL, 1, olheira=.5, r=b.re*1.08); sobr(b, p, '#1a1412', .003, .003, .0, .02, n=0)
+    h = b.parte('cabelo', '#231a18', .9, .0034, 5200, 'cabelao', veio=1, desl=fio(b, .0016, 170)); h.elip(c+e*v3(0, .045, -.02), (.107*e, .102*e, .112*e), .03); h.elip(c+e*v3(0, -.03, .11), (.07*e, .092*e, .08*e), .02, 1)
+    r = np.random.default_rng(8)
+    for i, a in enumerate(np.linspace(-172, 172, 40)):
+        aa = a*g; fr = math.cos(aa) # 1 = na frente
+        if -6 < a < 21: continue
+        L = (.3 if fr < .2 else .24)+r.uniform(-.03, .03); x, z = math.sin(aa), fr; abre = 1.0 if fr < .6 else 1.02; pts = [c+e*v3(x*.03, .145, -.01+z*.03), c+e*v3(x*.085, .115, -.015+z*.09), c+e*v3(x*.114*abre, .03, -.012+z*(.134 if fr > .5 else .121)), c+e*v3(x*.118, -.06, -.012+z*(.14 if fr > .3 else .115)), c+e*v3(x*.112+r.uniform(-.01, .01), -.06-L*.5, -.014+z*(.118 if fr > .3 else .1)), c+e*v3(x*.1+r.uniform(-.012, .012), -.06-L, -.01+z*(.108 if fr > .3 else .085))]; h.tubo(pts, [.012*e, .0155*e, .0165*e, .0155*e, .013*e, .004*e], .007)
+    t = b.parte('pele', PEL, .5, .0052, 2200, macio=.045); pesco(t, b, .045); 
+    for n in 'ED': braco(t, b, n, (.04, .033, .034, .026)); mao(t, b, n, 1.05); perna(t, b, n, (.05, .043, .046, .03)); pe(t, b, n, 1.02)
+    s_ = b.parte('tecido', '#efe6d8', .3, .0055, 4800, 'saia', macio=.045, desl=lambda V, N: ruga(.003)(V, N)+.006*np.sin(np.arctan2(V[:, 0], V[:, 2])*11+ruido(V, (4, 4, 4), 5, 1)*2)*st(J['quadril'][1]+.05, J['quadril'][1]-.3, V[:, 1]), pinta=lambda V, N, C: C*(1-.18*st(.2, .05, V[:, 1]))[:, None]*(1-.1*st(.1, .5, ruido(V, (8, 8, 8), 4, 2)))[:, None]); tronco(s_, b, 1.0); yq = J['quadril'][1]; s_.tubo([(0, yq, 0), (0, yq-.16, .004), (0, yq-.42, .01)], [.095, .12, .155], .05); s_.elip((0, yq-.53, .01), (.145, .13, .145), .01, 1); s_.cap(J['pescoco']-v3(0, .05, 0), J['pescoco']-v3(0, .005, 0), .06, .04, .04)
+    for n, x in (('E', 1), ('D', -1)): M = J['ant'+n]*.25+J['mao'+n]*.75; s_.tubo([J['braco'+n]+v3(0, -.004, 0), J['ant'+n], M], [.043, .04, .043], .03); d = uni(J['mao'+n]-J['ant'+n]); s_.elip(M+d*.045, (.036, .03, .036), .006, 1)
+    b.parte('renda', '#ffffff', .2, .0045, 500, 'peito', esc=.3).tubo([(math.sin(a)*.05, J['pescoco'][1]-.012-.012*math.cos(a), .0+math.cos(a)*.05) for a in np.linspace(-3, 3, 15)], [.0075]*15, .004)
+    # o coelho velho, pendurado pela orelha
+    k = b.parte('trico', '#cdb9a4', .25, .0042, 1700, 'maoE', esc=.5, desl=lambda V, N: .002*ruido(V, (50, 50, 50), 8, 2), pinta=lambda V, N, C: C*(1-.25*st(0, .5, ruido(V, (12, 12, 12), 14, 2)))[:, None]); m = J['maoE']+v3(.022, -.075, .012); k.tubo([m+v3(0, .02, 0), m+v3(.002, -.045, .004), m+v3(.004, -.085, .004)], [.011, .015, .012], .01); k.elip(m+v3(.004, -.115, .006), (.04, .036, .036), .015); k.tubo([m+v3(.026, -.095, 0), m+v3(.052, -.12, .01), m+v3(.055, -.165, .012)], [.011, .014, .008], .01); k.elip(m+v3(.004, -.185, .004), (.038, .05, .034), .02); [(k.tubo([m+v3(x*.026+.004, -.16, .006), m+v3(x*.058, -.195, .012)], [.013, .012], .01), k.tubo([m+v3(x*.018+.004, -.215, .004), m+v3(x*.026+.004, -.275, .016)], [.016, .017], .01)) for x in (1, -1)]
+    b.det_('maoE', lambda q_: (q_.mat('liso', '#15100e', 1.8), q_.bola(.0075, *(m+v3(.02, -.108, .038)), 10, 7), q_.mat('tecido', '#8a3f3a', .4), q_.caixa(.02, .02, .003, *(m+v3(-.012, -.118, .037)), .001, torto=0), q_.mat('liso', '#5a2f2a', .6), q_.tubo([m+v3(-.008, -.128, .041), m+v3(.004, -.132, .044), m+v3(.016, -.127, .042)], .0012, 5, 2)))
+    return b
+def camisa(b, cam, cor, larg=1., manga=1., gola=1, busto=0, barr=0, lus=.35, tris=3600, solta=.012, **k):
+    J = b.J; q = b.q; s_ = b.parte(cam, cor, lus, .0058, tris, macio=.055, **{**dict(desl=ruga(.0035)), **k}); tronco(s_, b, larg*1.08, busto, barr); s_.cap(J['pescoco']-v3(0, .07, 0)*q, J['pescoco']-v3(0, .012, 0)*q, .075*q, .057*q, .05); s_.elip((0, J['pescoco'][1]+.03*q, .01), (.05*q, .045*q, .055*q), .01, 1)
+    for n, x in (('E', 1), ('D', -1)):
+        s_.cap(J['pescoco']-v3(-x*.06, .05, 0)*q, J['braco'+n], .05*q, .056*q, .05); A, M = J['ant'+n], J['mao'+n]
+        if manga >= 1: F = A+(M-A)*(.9*manga if manga < 1.05 else .92); s_.tubo([J['braco'+n], A, F], [.056*q, .046*q, .04*q], .03); d = uni(M-A); s_.elip(F+d*.045*q, (.034*q,)*3, .006, 1)
+        else: F = J['braco'+n]+(A-J['braco'+n])*manga; s_.cap(J['braco'+n], F, .058*q, .058*q, .03); d = uni(A-J['braco'+n]); s_.elip(F+d*.055*q, (.05*q,)*3, .008, 1)
+    return s_
+def calca(b, cam, cor, comp=.92, larg=1., cos_=.05, tris=3000, lus=.3, **k):
+    J = b.J; q = b.q; s_ = b.parte(cam, cor, lus, .0058, tris, macio=.055, **{**dict(desl=ruga(.004, (8, 12, 8), 14)), **k}); yq = J['quadril'][1]; s_.elip((0, yq, 0), (.152*q*larg, .08*q, .115*q*larg), .05); s_.cap((0, yq+.0, 0), (0, yq+cos_*q, 0), .118*q*larg, .11*q*larg, .05)
+    for n, x in (('E', 1), ('D', -1)): a, k_, t = J['coxa'+n], J['canela'+n], J['pe'+n]; F = k_+(t-k_)*((comp-.5)*2) if comp > .5 else a+(k_-a)*comp*2; s_.tubo([a, k_, F] if comp > .5 else [a, F], [.082*q*larg, .066*q*larg, .064*q*larg] if comp > .5 else [.085*q*larg, .08*q*larg], .035); s_.elip(F+v3(0, -.05*q, 0), (.054*q*larg, .062*q, .054*q*larg), .008, 1)
+    return s_
+def sapato(b, cor, s=1.):
+    for n, x in (('E', 1), ('D', -1)): p = b.parte('liso', cor, 1.1, .005, 700, 'pe'+n); t = b.J['pe'+n]; q = b.q*s; p.elip(t+v3(0, -.03, -.01)*q, (.04*q, .05*q, .045*q), .03); p.elip(t+v3(x*.004, -.052, .055)*q, (.046*q, .036*q, .1*q), .04); p.caixa(t+v3(x*.002, -.078, .035)*q, (.044*q, .01*q, .118*q), .009*q, .008)
+@quem
+def tio():
+    b = Boneco('tio', 1.78, .205, (.28, .25), 1.02, 1.14, .0); J = b.J; q = b.q; PEL = '#b97f58'; c, e = b.c, b.cab
+    p = b.parte('pele', PEL, .75, .0036, 4000, 'rosto', pinta=pele_(b, PEL, .12, .35, '#4a4440', '#97533f', .3)); rosto(b, p, .95, 1.12, 1.15, 1.35, 1., .7, 1., 1.1, 0, 1.); b.olhos('#2a1a10', PEL, olheira=.25, r=b.re*.95); sobr(b, p, '#1f1815', .0065, .002, .002, .028, n=8)
+    F = lambda x, y: b.frente(p, c[0]+e*x, c[1]+e*y)+v3(0, 0, .001); h = b.parte('cabelo', '#231b17', .6, .0026, 700, 'cabeca', veio=1, desl=fio(b, .001, 170)); [h.tubo([F(x*.003, -.032), F(x*.016, -.0345), F(x*.031, -.041)], [.0045*e, .0052*e, .002*e], .005) for x in (1, -1)]
+    k = b.parte('cabelo', '#231b17', .5, .0038, 900, 'cabeca', veio=1, desl=fio(b, .001, 130)); k.elip(c+e*v3(0, .03, -.022), (.104*e, .1*e, .109*e), .03); k.elip(c+e*v3(0, -.03, .085), (.1*e, .11*e, .095*e), .02, 1); k.elip(c+e*v3(0, -.1, -.03), (.12*e, .06*e, .12*e), .02, 1); [k.elip(c+e*v3(x*.112, -.012, .0), (.03*e, .036*e, .028*e), .01, 1) for x in (1, -1)]
+    cp = b.parte('tecido', '#26324a', .4, .004, 2200, 'cabeca', desl=ruga(.002)); cp.cil(c+e*v3(0, .062, -.012), c+e*v3(0, .1, -.014), .116*e, .008, .01); cp.elip(c+e*v3(0, .128, -.01), (.146*e, .034*e, .142*e), .02, R=rot(-.12)); 
+    ab = b.parte('liso', '#0f1116', 2., .003, 700, 'cabeca'); ab.elip(c+e*v3(0, .05, .092), (.092*e, .012*e, .078*e), .004, R=rot(.3)); ab.elip(c+e*v3(0, .036, .085), (.088*e, .012*e, .076*e), .004, 1, R=rot(.3)); ab.cil(c+e*v3(0, .062, -.012), c+e*v3(0, .073, -.012), .1185*e, .003, .003)
+    b.det_('cabeca', lambda k_: (k_.mat('liso', '#d9b04a', 2.), k_.torno([[0, 0], [.02*e, 0], [.022*e, .003*e], [.012*e, .006*e], [0, .009*e]], *(c+e*v3(0, .108, .104)), 8, rx=75)))
+    t = b.parte('pele', PEL, .6, .0055, 900, macio=.05); pesco(t, b, .058); [(t.cap(J['ant'+n]*.3+J['mao'+n]*.7, J['mao'+n], .032*q, .028*q), mao(t, b, n, 1.1)) for n in 'ED']
+    s_ = camisa(b, 'tecido', '#31415f', 1.14, 1., 1, 0, .25); calca(b, 'tecido', '#222c42', .97, 1.1); sapato(b, '#15151a', 1.08); yq = J['quadril'][1]
+    b.parte('liso', '#17130f', 1.4, .005, 500, 'quadril').cil((0, yq+.045*q, .004), (0, yq+.085*q, .004), .158*q, .006)
+    g_ = b.parte('tecido', '#2a3853', .4, .004, 500, 'peito'); [g_.tubo([(x*.012, J['pescoco'][1]-.055*q, .085*q), (x*.05*q, J['pescoco'][1]-.022*q, .055*q), (x*.062*q, J['pescoco'][1]+.0*q, .0), (x*.04*q, J['pescoco'][1]+.006*q, -.055*q)], [.012, .014, .012, .01], .008) for x in (1, -1)]
+    def det(k_):
+        fr = lambda x, y: b.frente(s_, x, y)+v3(0, 0, .002); k_.mat('liso', '#d9b04a', 2.); k_.torno([[0, 0], [.022, 0], [.024, .004], [.014, .007], [0, .011]], *fr(.085*q, J['peito'][1]+.06*q), 8, rx=80); k_.mat('liso', '#c9ccd0', 1.6); [k_.torno([[0, 0], [.006, 0], [.005, .003], [0, .003]], *fr(0, J['peito'][1]+(.09-i*.06)*q), 10, rx=90) for i in range(5)]; k_.mat('liso', '#e8e2d2', .8); k_.caixa(.06, .014, .004, *(fr(-.085*q, J['peito'][1]+.055*q)), .001, torto=0)
+        [(k_.mat('tecido', '#1f2a40', .5), k_.caixa(.036, .008, .1, *(J['braco'+n]+v3(-x*.028, .054*q, .0)), .003, rz=-x*18, torto=0), k_.mat('liso', '#d9b04a', 1.8), [k_.caixa(.03, .003, .007, *(J['braco'+n]+v3(-x*.028, .061*q, .02-i*.014)), .001, rz=-x*18, torto=0) for i in range(2)]) for n, x in (('E', 1), ('D', -1))]
+    b.det_('peito', det); return b
+@quem
+def zuleide():
+    b = Boneco('zuleide', 1.5, .16, (.26, .235), .97, 1.16, -.01); J = b.J; q = b.q; PEL = '#a56e4c'; c, e = b.c, b.cab
+    rg = lambda V, N: (lambda L: -.0013*np.exp(-(np.sin((L[:, 1]+.35*abs(L[:, 0]))*210)/.45)**2)*st(.045, .07, L[:, 1])-.0014*np.exp(-(np.sin(np.arctan2(L[:, 1]-.012, abs(L[:, 0])-.06)*7)/.4)**2)*np.exp(-((abs(L[:, 0])-.075)/.014)**2)-.002*np.exp(-((abs(L[:, 0])-.036-.35*(-.02-L[:, 1]))/.004)**2)*st(-.015, -.03, L[:, 1])*st(-.085, -.06, L[:, 1])*(L[:, 2] > .05))((V-c)/e)
+    p = b.parte('pele', PEL, .7, .0032, 4800, 'rosto', pinta=pele_(b, PEL, .2, 0, labio='#9a4a40', olheira=.3), desl=rg); rosto(b, p, 1.15, .95, 1.15, .8, .97, .7, .95, 1.2, .85); b.olhos('#3a2414', PEL, 0, olheira=.3, r=b.re*.92); sobr(b, p, '#b9b4ac', .0042, .006, .0, .024, n=6)
+    h = b.parte('cabelo', '#c9c5bd', .6, .0034, 2600, 'cabeca', veio=1, desl=fio(b, .0018, 120)); h.elip(c+e*v3(0, .04, -.022), (.106*e, .104*e, .111*e), .03); h.elip(c+e*v3(0, -.03, .1), (.088*e, .108*e, .09*e), .02, 1); [h.elip(c+e*v3(x*.112, -.014, .0), (.03*e, .04*e, .03*e), .015, 1) for x in (1, -1)]; h.elip(c+e*v3(0, .125, -.075), (.052*e, .046*e, .052*e), .012); h.elip(c+e*v3(0, -.1, -.03), (.12*e, .05*e, .12*e), .02, 1)
+    def oculos(k_):
+        z = b.eye[0][2]+b.re*1.35; k_.mat('liso', '#8a3f2a', 1.6)
+        for x in (1, -1): C = v3(c[0]+x*.042*e, c[1]+.008*e, z); k_.tubo([C+e*v3(math.sin(a)*.033, math.cos(a)*.028, -abs(math.sin(a)*(1 if math.sin(a)*x > 0 else 0))*.006) for a in np.linspace(0, 2*math.pi, 21)], .0026*e, 6, 1); k_.tubo([C+e*v3(x*.033, .004, -.006), c+e*v3(x*.107, .012, .02), c+e*v3(x*.112, .006, -.02)], .002*e, 5, 3)
+        k_.tubo([v3(c[0]-.01*e, c[1]+.012*e, z), v3(c[0], c[1]+.016*e, z+.002), v3(c[0]+.01*e, c[1]+.012*e, z)], .0026*e, 6, 3); k_.mat('liso', '#d9b45a', 1.5); [k_.tubo([c+e*v3(x*.112, .0, -.02), c+e*v3(x*.115, -.07, .0), c+e*v3(x*.09, -.14, .06)], .0009, 4, 5) for x in (1, -1)]
+    b.det_('cabeca', oculos)
+    t = b.parte('pele', PEL, .55, .0055, 1500, macio=.05); pesco(t, b, .052); [(braco(t, b, n, (.05, .042, .04, .028)), mao(t, b, n, 1.05), perna(t, b, n, (.06, .046, .05, .034))) for n in 'ED']
+    r = b.parte('florzinha', '#c9b4d8', .3, .0062, 3600, 'saia', macio=.06, esc=.42, desl=ruga(.004)); tronco(r, b, 1.22, 1.25, .8); yq = J['quadril'][1]; r.tubo([(0, yq, 0), (0, yq-.18, .005), (0, yq-.42, .01)], [.15, .17, .19], .06); r.elip((0, yq-.55, .01), (.175, .16, .175), .012, 1); [r.elip(J['braco'+n]+v3(x*.01, -.02, 0), (.066, .08, .068), .04) for n, x in (('E', 1), ('D', -1))]
+    x_ = b.parte('trico', '#8f3f4a', .25, .006, 2800, 'peito', macio=.05, esc=.9, desl=lambda V, N: .003*np.sin(np.arctan2(V[:, 0], V[:, 2])*17)+ruga(.003)(V, N)); y = J['peito'][1]; x_.elip((0, y+.1*q, -.005), (.235*q, .105*q, .165*q), .05); x_.elip((0, y-.02*q, .0), (.262*q, .085*q, .2*q), .05); x_.elip((0, y+.2*q, .02), (.065*q, .09*q, .075*q), .02, 1); x_.elip((0, y-.14*q, 0), (.3*q, .1*q, .26*q), .02, 1); x_.caixa((0, y-.02*q, .2*q), (.018*q, .14*q, .1*q), .01, .02, 1); sapato(b, '#5a4436', .95); return b
+def pijama(b, cor, cor2, est='tecido', esc=1.):
+    p1 = camisa(b, est, cor, 1.06, 1., busto=0, esc=esc, tris=3000); calca(b, est, cor2, .95, 1.06, .03, tris=2400, esc=esc); return p1
+@quem
+def caio():
+    b = Boneco('caio', 1.42, .17, (.265, .24), .98, 1.1, .0); J = b.J; q = b.q; PEL = '#8a5a3c'; c, e = b.c, b.cab
+    p = b.parte('pele', PEL, .75, .0034, 3600, 'rosto', pinta=pele_(b, PEL, .1, 0, labio='#8a4a44', olheira=.15)); cara_crianca(b, p, queixo=.9, nariz=.95, labio=1.3); b.olhos('#24160e', PEL, r=b.re*1.05); sobr(b, p, '#17100d', .0048, .006, .0, .024, n=0)
+    h = b.parte('cabelo', '#1b1311', .4, .0034, 1500, 'cabeca', desl=lambda V, N: .003*ruido(V, (120, 120, 120), 3, 2)); h.elip(c+e*v3(0, .035, -.02), (.109*e, .106*e, .113*e), .03); h.elip(c+e*v3(0, -.035, .095), (.095*e, .11*e, .09*e), .02, 1); [h.elip(c+e*v3(x*.114, -.014, .0), (.03*e, .036*e, .028*e), .01, 1) for x in (1, -1)]; h.elip(c+e*v3(0, -.1, -.03), (.12*e, .06*e, .12*e), .02, 1)
+    k = b.parte('tecido', '#c23b2c', .4, .0036, 1500, 'cabeca', desl=ruga(.0018)); k.elip(c+e*v3(0, .055, -.016), (.117*e, .103*e, .12*e), .02); k.caixa(c+e*v3(0, -.028, 0), (.2*e, .07*e, .2*e), .005, .008, 1, R=rot(-.12)); k.elip(c+e*v3(0, .048, -.135), (.075*e, .007*e, .07*e), .008, R=rot(-.25)); b.det_('cabeca', lambda k_: (k_.mat('tecido', '#f0e6d0', .4), k_.bola(.009*e, *(c+e*v3(0, .16, -.016)), 10, 6, (1, .6, 1))))
+    t = b.parte('pele', PEL, .55, .0054, 2400, macio=.05); pesco(t, b, .047); [(braco(t, b, n, (.042, .034, .034, .025)), mao(t, b, n, 1.08), perna(t, b, n, (.055, .044, .047, .03)), pe(t, b, n, 1.08)) for n in 'ED']
+    camisa(b, 'tecido', '#e3b23c', 1.06, .72, pinta=lambda V, N, C: np.where((abs(V[:, 1]-J['peito'][1]-.02) < .022)[:, None], rgb('#2f6f5a'), C), tris=3600); calca(b, 'tecido', '#3f5a86', .46, 1.12, .03, tris=1800); chinelo(b, '#1d1d22', '#d9d2c0'); return b
+def menino_(i):
+    PEL = ('#dcaa86', '#8f5f40', '#c58f68', '#e8c4a6')[i]; b = Boneco(f'menino{i}', 1.36, .168, (.262, .238), .97, 1.08, .0); J = b.J; q = b.q; c, e = b.c, b.cab
+    p = b.parte('pele', PEL, .75, .0034, 3400, 'rosto', pinta=pele_(b, PEL, .16, 0, labio=('#b5605a', '#8a4a44', '#a8544a', '#bd6a64')[i], olheira=.4)); cara_crianca(b, p, nariz=(.75, .95, .8, .7)[i], labio=(.9, 1.3, 1., .95)[i]); b.olhos(('#4a2f1c', '#24160e', '#33503a', '#3f5f86')[i], PEL, int(i == 2), r=b.re*1.06, olheira=.3); HC = ('#3a2418', '#171110', '#241a18', '#8a4f28')[i]; sobr(b, p, HC, .0042, .006, .0, .024, n=0)
+    h = b.parte('cabelo', HC, .55, .0034, (3000, 2200, 3400, 2600)[i], 'cabeca', veio=1, desl=fio(b, .0014, 130) if i != 1 else (lambda V, N: .006*ruido(V, (55, 55, 55), 3, 2)))
+    h.elip(c+e*v3(0, .042, -.018), (.109*e, .113*e, .114*e), .03); h.elip(c+e*v3(0, -.035, .098), (.095*e, .108*e, .09*e), .02, 1); [h.elip(c+e*v3(x*.114, -.014, .002), (.03*e, .036*e, .028*e), .01, 1) for x in (1, -1)]; h.elip(c+e*v3(0, -.1, -.03), (.12*e, .05*e, .12*e), .02, 1); r = np.random.default_rng(i+3)
+    if i == 0: # cabelo de quem levantou da cama
+        for k in range(46): a = r.uniform(-math.pi, math.pi); el = r.uniform(.25, 1.35); d = v3(math.sin(a)*math.cos(el), math.sin(el), math.cos(a)*math.cos(el)); P = b.casca(h, d, -.006); tg = uni(np.cross(d, v3(r.normal(), r.normal(), r.normal()))); h.tubo([P, P+d*.018*e+tg*.012*e, P+d*.026*e+tg*.034*e+v3(0, -.004, 0)], [.013*e, .011*e, .002*e], .008)
+        [h.tubo([c+e*v3(x, .125, .062), c+e*v3(x*1.2+.006, .1, .1), c+e*v3(x*1.3+.014, .068+abs(x)*.12, .112)], [.015*e, .013*e, .003*e], .008) for x in np.linspace(-.075, .07, 8)]
+    if i == 1: [h.elip(b.casca(p, (math.sin(a)*math.cos(el), math.sin(el), math.cos(a)*math.cos(el)), .022), (.034*e,)*3, .02) for a, el in [(r.uniform(-math.pi, math.pi), r.uniform(.3, 1.5)) for _ in range(60)] if math.cos(a)*math.cos(el) < .62]
+    if i == 2: # rabo de cavalo e franja
+        [h.tubo([c+e*v3(x*.6, .14, .04), c+e*v3(x, .108, .098), c+e*v3(x*1.05, .052, .112)], [.015*e, .0145*e, .006*e], .008) for x in np.linspace(-.075, .075, 9)]; [h.tubo([c+e*v3(0, .095, -.118), c+e*v3(math.sin(a)*.02, .08+math.cos(a)*.016, -.16), c+e*v3(math.sin(a)*.034, -.0+math.cos(a)*.018, -.185), c+e*v3(math.sin(a)*.02, -.1, -.165), c+e*v3(math.sin(a)*.006, -.17, -.15)], [.018*e, .017*e, .017*e, .013*e, .003*e], .008) for a in np.linspace(0, 2*math.pi, 8)[:-1]]; [h.tubo([c+e*v3(x*.06, .135, .0), c+e*v3(x*.1, .085, .035), c+e*v3(x*.112, -.0, .045), c+e*v3(x*.106, -.06, .04)], [.02*e, .02*e, .012*e, .002*e], .008) for x in (1, -1)]; [h.tubo([c+e*v3(x*.03, .148, .02-k*.03), c+e*v3(x*.085, .105, .02-k*.035), c+e*v3(x*.1, .05, -.02-k*.03), c+e*v3(x*.03, .09, -.115)], [.014*e, .016*e, .014*e, .012*e], .01) for x in (1, -1) for k in range(3)]; b.det_('cabeca', lambda k_: (k_.mat('tecido', '#d8433a', .5), k_.tubo([c+e*v3(math.cos(a)*.022, .094+math.sin(a)*.022, -.124) for a in np.linspace(0, 2*math.pi, 13)], .008*e, 7, 1)))
+    if i == 3: # tigelinha e óculos
+        [h.tubo([c+e*v3(math.sin(a)*.03, .146, -.012+math.cos(a)*.03), c+e*v3(math.sin(a)*.096, .108, -.012+math.cos(a)*.1), c+e*v3(math.sin(a)*.119, .052 if math.cos(a) > .3 else .0, -.01+math.cos(a)*(.124 if math.cos(a) > 0 else .122))], [.014*e, .0165*e, .012*e], .008) for a in np.linspace(-math.pi, math.pi, 33)[:-1]]
+        def oc(k_):
+            z = b.eye[0][2]+b.re*1.3; k_.mat('liso', '#1d1d22', 1.6); [(k_.tubo([v3(c[0]+x*.042*e, c[1]+.01*e, z)+e*v3(math.sin(a)*.034, math.cos(a)*.032, 0) for a in np.linspace(0, 2*math.pi, 21)], .0032*e, 6, 1), k_.tubo([v3(c[0]+x*.076*e, c[1]+.012*e, z), c+e*v3(x*.108, .014, .03), c+e*v3(x*.112, .006, -.02)], .0024*e, 5, 3)) for x in (1, -1)]; k_.tubo([v3(c[0]-.009*e, c[1]+.014*e, z), v3(c[0], c[1]+.018*e, z+.002), v3(c[0]+.009*e, c[1]+.014*e, z)], .0032*e, 6, 3); k_.mat('papel', '#f4efe2', .5); k_.caixa(.014*e, .011*e, .006*e, c[0], c[1]+.012*e, z+.001, .002, torto=0)
+        b.det_('cabeca', oc)
+    t = b.parte('pele', PEL, .5, .0055, 1500, macio=.05); pesco(t, b, .046); [(t.cap(J['ant'+n]*.3+J['mao'+n]*.7, J['mao'+n], .03*q, .026*q), mao(t, b, n, 1.08), t.cap(J['canela'+n]*.2+J['pe'+n]*.8, J['pe'+n], .034*q, .031*q), pe(t, b, n, 1.06)) for n in 'ED']
+    A, B_ = (('#5f86a8', '#54789a'), ('#c98a3f', '#b87a34'), ('#b8586a', '#a84a5c'), ('#5f8f6a', '#54805f'))[i]; s_ = pijama(b, A, B_); fr = lambda x, y: b.frente(s_, x, y)+v3(0, 0, .002)
+    b.det_('peito', lambda k_: (k_.mat('liso', '#f0e8d6', 1.2), [k_.torno([[0, 0], [.0075, 0], [.0065, .004], [.003, .003], [0, .003]], *fr(0, J['peito'][1]+(.1-j*.065)*q), 10, rx=88) for j in range(4)], k_.mat('tecido', B_, .4), k_.caixa(.055, .06, .004, *(fr(.065*q, J['peito'][1]-.0*q)), .002, torto=.4)))
+    gl = b.parte('tecido', '#efe6d4', .35, .004, 600, 'peito'); [gl.tubo([fr(x*.01*q, J['pescoco'][1]-.075*q)+v3(0, 0, .003), fr(x*.03*q, J['pescoco'][1]-.05*q)+v3(0, 0, .004), fr(x*.045*q, J['pescoco'][1]-.03*q)+v3(0, .003, .002), (x*.062*q, J['pescoco'][1]-.012*q, .028*q), (x*.06*q, J['pescoco'][1]-.004*q, .0), (x*.036*q, J['pescoco'][1]+.002*q, -.05*q), (0, J['pescoco'][1]+.002*q, -.056*q)], [.007, .011, .012, .011, .01, .01, .01], .006) for x in (1, -1)]; return b
+for _i in range(4): B[f'menino{_i}'] = (lambda i: lambda: menino_(i))(_i)
