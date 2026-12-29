@@ -37,13 +37,22 @@ def sentido(sg,g): # deixa o lado de dentro à esquerda de quem vai de a para b
     for x0,z0,x1,z1 in sg:
         L=math.hypot(x1-x0,z1-z0); nx,nz=-(z1-z0)/L,(x1-x0)/L; ok=g.contains(Point((x0+x1)/2+nx*.05,(z0+z1)/2+nz*.05)); o.append([x0,z0,x1,z1] if ok else [x1,z1,x0,z0])
     return o
+def apara(f,t): # a frente da loja: tira das pontas os pedacinhos que já são parede do lado
+    o=[]
+    for l in linhas(linemerge(linhas(f)) if len(linhas(f))>1 else f):
+        c=list(l.simplify(.01).coords)
+        def vira(a,b,q): u=((b[0]-a[0]),(b[1]-a[1])); v=((q[0]-b[0]),(q[1]-b[1])); L=math.hypot(*u); return L<.75 and abs(u[0]*v[0]+u[1]*v[1])<.72*L*max(1e-6,math.hypot(*v))
+        while len(c)>2 and vira(c[0],c[1],c[2]): c=c[1:]
+        while len(c)>2 and vira(c[-1],c[-2],c[-3]): c=c[:-1]
+        if math.dist(c[0],c[-1])>.4: o.append(LineString(c))
+    return unary_union(o)
 class Loja:
     def __init__(s,l,anda,box_=False):
         s.g=pol(l['forma']); s.tipo=l['tipo']; s.anc=l['ancora']; s.p=LineString(l['porta']); a,b=s.p.coords[0],s.p.coords[-1]; L=math.dist(a,b); s.t=((b[0]-a[0])/L,(b[1]-a[1])/L); m=s.p.interpolate(.5,normalized=True); s.m=(m.x,m.y); s.LP=L
         n=(-s.t[1],s.t[0]); s.n=n if s.g.contains(Point(m.x+n[0]*.6,m.y+n[1]*.6)) else (-n[0],-n[1]); s.box=box_; s.pc=[]; s.oc=[]; s.cut=[]
         s.livre=[Polygon([(m.x+s.t[0]*u*(L/2+.1)+s.n[0]*v,m.y+s.t[1]*u*(L/2+.1)+s.n[1]*v) for u,v in((-1,-.5),(1,-.5),(1,3.2 if s.anc else (1.3 if box_ else 1.9)),(-1,3.2 if s.anc else (1.3 if box_ else 1.9)))])]
         q=[(x-m.x)*s.n[0]+(y-m.y)*s.n[1] for x,y in s.g.exterior.coords]; s.prof=max(q); q=[(x-m.x)*s.t[0]+(y-m.y)*s.t[1] for x,y in s.g.exterior.coords]; s.u0,s.u1=min(q),max(q); s.int=s.g.buffer(-.1)
-        s.f=s.g.boundary.intersection(anda.buffer(.45))
+        s.f=apara(s.g.boundary.intersection(anda.buffer(.45)),s.t)
     def xy(s,u,v): return (s.m[0]+s.t[0]*u+s.n[0]*v,s.m[1]+s.t[1]*u+s.n[1]*v)
     def poe(s,nome,x,z,yaw,folga=.04,var=0,forca=0): # yaw em rad: frente da peça = (sin,cos)
         w,h,d=PEC[nome][:3]; c,q=math.cos(yaw),math.sin(yaw); r=Polygon([(x+a*w/2*c+b*d/2*q,z-a*w/2*q+b*d/2*c) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))])
@@ -146,14 +155,15 @@ def cinema(s): # hall de entrada e quatro salas com arquibancada plana
         s.muro.append(('tela',s.xy(a+2.5,s.prof-1.2),s.xy(b-2.5,s.prof-1.2)))
 def banheiro(s):
     s.parede('cabine',.0,1,var=0); s.filas('lavatorio',1.65,9,180,min(3.2,s.prof*.35),maxi=3); s.solta('lixeira',1,.1)
+LADO=[3,3,2,2]; ESCU=unary_union(ESC); ENTRA=unary_union([LineString([(e.bounds[0],e.bounds[1] if l==2 else e.bounds[3]),(e.bounds[2],e.bounds[1] if l==2 else e.bounds[3])]) for e,l in zip(ESC,LADO)]) # por onde se entra em cada escada
 REG=[]  # todas as regiões, para luz e visão
 for i,A in enumerate(AND):
     piso=unary_union([Polygon(p['fora'],p['furos']) for p in A['piso']]); vaos=[pol(v['fora']) for v in A['vao']]; vao=unary_union(vaos) if vaos else Polygon(); fora=pol(A['contorno'])
-    anda=unary_union([piso,vao]).buffer(.02).buffer(-.02); lj=[Loja(l,anda,i==2 and not l['ancora'] and l['tipo']!='restaurante') for l in A['loja']]; wc=[Loja(l,anda,i==2) for l in A['banheiro']]
+    anda=unary_union([piso,vao]).buffer(.02).buffer(-.02).difference(ESCU); piso=piso.difference(ESCU); lj=[Loja(l,anda,i==2 and not l['ancora'] and l['tipo']!='restaurante') for l in A['loja']]; wc=[Loja(l,anda,i==2) for l in A['banheiro']]
     todas=lj+wc; solo=unary_union([s.g for s in todas]).buffer(.12,join_style=2)
     # serviço: passagens, fundos e caixas de escada
     pas=unary_union([pol(p) for p in A['passagem']]+ESC); fun=unary_union([pol(p).buffer(.32,join_style=2) for p in A['servico']]) if A['servico'] else Polygon()
-    sv=unary_union([pas,fun]).difference(solo).difference(anda).intersection(fora.buffer(-.6)).buffer(-.45).buffer(.45,join_style=2); sv=[g for g in (sv.geoms if sv.geom_type=='MultiPolygon' else [sv]) if any(g.buffer(.3).intersects(e) for e in ESC)]; SV=unary_union(sv); print(A['nome'],'serviço',round(SV.area),'m²')
+    sv=unary_union([pas,fun]).difference(solo).difference(anda).intersection(fora.buffer(-.6)).buffer(-.45).buffer(.45,join_style=2); sv=[g for g in (sv.geoms if sv.geom_type=='MultiPolygon' else [sv]) if any(g.buffer(.3).intersects(e) for e in ESC)]; sv=[q for g in sv for q in (lambda k: k.geoms if hasattr(k,'geoms') else [k])(g.difference(ESCU)) if q.area>3]; sv=[k for q in sv for k in (lambda u: u.geoms if hasattr(u,'geoms') else [u])(q.buffer(-.4,join_style=2).buffer(.43,join_style=2).intersection(q)) if k.area>3]; SV=unary_union(sv); print(A['nome'],'serviço',round(SV.area),'m²')
     esc_livre=unary_union([e.buffer(-.3) for e in ESC])
     boca=[]
     for p in A['passagem']:
@@ -164,7 +174,9 @@ for i,A in enumerate(AND):
     for s in todas:
         q=[x for x in linhas(s.g.boundary.difference(s.f.buffer(1.)).intersection(SV.buffer(.6))) if x.length>1.8]
         if q and (s.anc or random.random()<.55):
-            l=max(q,key=lambda x:x.length)
+            ret=[LineString(c) for x in q for K in [list(x.simplify(.06).coords)] for c in zip(K,K[1:]) if math.dist(*c)>1.9] # porta só em trecho reto, longe das quinas
+            if not ret: continue
+            l=max(ret,key=lambda x:x.length)
             for k in ([.2,.8] if s.anc and l.length>30 else [.5]):
                 c=l.interpolate(k,normalized=True); a=l.interpolate(max(0,l.length*k-.3)); L_=math.dist((a.x,a.y),(c.x,c.y)); t=((c.x-a.x)/L_,(c.y-a.y)/L_); n=(-t[1],t[0])
                 cor=Polygon([(c.x+t[0]*u*.55+n[0]*v,c.y+t[1]*u*.55+n[1]*v) for u,v in((-1,-.8),(1,-.8),(1,.8),(-1,.8))])
@@ -174,15 +186,44 @@ for i,A in enumerate(AND):
     for s in wc: banheiro(s)
     # paredes
     entra=fora.boundary.buffer(.3) if i==0 else Polygon()
-    frente=unary_union([s.f.buffer(.5,cap_style=2) for s in todas]+[s.g.buffer(.5) for s in todas if s.box]); mc=anda.boundary.difference(frente).difference(boca).difference(entra); sai_=anda.boundary.intersection(entra)
-    fd=sentido(segs(unary_union([s.g for s in todas if s.box]).buffer(.3).boundary.intersection(unary_union([solo,anda]).buffer(.7).buffer(-.45).boundary.buffer(.5)).difference(anda.buffer(.2)) if any(s.box for s in todas) else Polygon(),1.),unary_union([solo,anda])); print('fundo',len(fd)); D=dict(nome=A['nome'],apelido=A['apelido'],fundo=fd,loja=[],muro=sentido(segs(mc),anda),saida=sentido(segs(sai_,1.),anda),servico=[],porta_fundos=fundos,peca=[],lamp=[],vao=[[[r2(x),r2(y)] for x,y in v.exterior.coords[:-1]] for v in vaos])
-    for g in sv: D['servico'].append(dict(forma=[[r2(x),r2(y)] for x,y in g.exterior.coords[:-1]],furos=[[[r2(x),r2(y)] for x,y in r.coords[:-1]] for r in g.interiors],muro=sentido(segs(g.boundary.difference(boca).difference(cf)),g)))
+    # Tudo que é aberto fecha por fora: vão da frente (P), corredor, loja e serviço dividem as mesmas linhas, então não sobra fresta.
+    EP=.012; caixas=[s for s in todas if s.box]; SG=unary_union([s.g for s in todas]); FR=unary_union([(s.p if s in wc else s.f) for s in todas if not s.box]) # por onde se passa ou se vê
+    ACH=dict(cap_style=2,join_style=2); limpo=lambda g,mn=.004: unary_union([q for q in (g.geoms if hasattr(g,'geoms') else [g]) if q.geom_type=='Polygon' and q.area>mn])
+    PF=limpo(unary_union([(s.p if s in wc else s.f).buffer(.47,**ACH) for s in todas if not s.box]).difference(SG).difference(anda).difference(ESCU).intersection(anda.buffer(.6)))
+    PS=limpo(SV.buffer(.46,join_style=2).intersection(anda.buffer(.46,join_style=2)).intersection(boca).difference(SV).difference(anda).difference(SG).difference(ESCU).difference(PF)) if not SV.is_empty else Polygon()
+    EN=unary_union([ENTRA]+([LineString([(e.bounds[2],e.bounds[1]),(e.bounds[2],e.bounds[3])]).intersection(boca.buffer(1.2)) for e in ESC] if i==2 else [])) # no último andar também se entra pelo lado, onde tem piso
+    PE=limpo(EN.buffer(.46,**ACH).intersection(anda.buffer(.46,join_style=2)).difference(SV).difference(anda).difference(SG).difference(ESCU).difference(unary_union([PF,PS])))
+    PU=unary_union([PF,PS,PE]); abre_e=EN.intersection(unary_union([anda,SV,PU]).buffer(EP)); pe_=abre_e.buffer(EP)
+    toca=(SV.boundary.intersection(boca).intersection(anda.buffer(EP)) if not SV.is_empty else Polygon()) # serviço que encosta direto no corredor
+    longe=lambda l: l.difference(unary_union([s.g for s in caixas]).buffer(.13)) if caixas else l
+    def atras(l): # corredor do labirinto: onde do outro lado tem caixa baixa, a parede é a da caixa
+        if not caixas: return l
+        cx=unary_union([s.g for s in caixas]); o=[]
+        for q in linhas(l):
+            n=max(1,int(q.length/.2)); pe=[]
+            for k in range(n):
+                a,b=q.interpolate(k/n,normalized=True),q.interpolate((k+1)/n,normalized=True)
+                L=math.dist((a.x,a.y),(b.x,b.y)) or 1; nx,nz=-(b.y-a.y)/L,(b.x-a.x)/L; m=((a.x+b.x)/2,(a.y+b.y)/2); lado=1 if not anda.contains(Point(m[0]+nx*.05,m[1]+nz*.05)) else -1
+                if not LineString([m,(m[0]+nx*lado*.6,m[1]+nz*lado*.6)]).intersects(cx): pe.append(LineString([a,b]))
+            o+=pe
+        return unary_union([l for l in linhas(linemerge(o)) if l.length>.7 or l.distance(cx)>.3]) if len(o)>1 else unary_union(o)
+    entra=fora.boundary.buffer(.02) if i==0 else Polygon(); sai_=anda.boundary.intersection(entra)
+    mc=atras(anda.boundary.difference(PU.buffer(EP)).difference(toca.buffer(EP*2)).difference(entra).difference(pe_))
+    lado_=PU.boundary.difference(FR.buffer(EP*2)).difference(pe_).difference(anda.buffer(EP)).difference(SV.buffer(EP) if not SV.is_empty else Polygon())
+    msv=lambda g: g.boundary.difference(PS.buffer(EP)).difference(toca.buffer(EP*2)).difference(cf).difference(pe_)
+    vg=unary_union([SV.boundary.intersection(PS.buffer(EP)),toca]) if not SV.is_empty else Polygon()
+    if caixas: # por cima das caixas do labirinto se vê longe: fecha até o teto tudo que não é corredor nem caixa
+        OA=unary_union([anda]+[s.g for s in caixas]).buffer(.36,join_style=2).buffer(-.36,join_style=2); fd=sentido(segs(OA.boundary.difference(mc.buffer(.02)).difference(abre_e.buffer(.6)).difference(PU.buffer(.05)).difference(FR.buffer(.3))),OA)
+    else: fd=[]
+    print('fundo',len(fd)); D=dict(nome=A['nome'],apelido=A['apelido'],fundo=fd,loja=[],muro=sentido(segs(mc,.02),anda)+sentido(segs(lado_,.02),PU),verga=[[*q[2:],*q[:2]] for q in sentido(segs(vg),SV)]+sentido(segs(unary_union([anda.boundary.intersection(pe_),abre_e.intersection(PU.buffer(EP)) if not PE.is_empty else Polygon()])),unary_union([anda,PU])),escada=sentido(segs(ESCU.boundary.difference(abre_e.buffer(EP*1.5)),.02),ESCU),saida=sentido(segs(sai_,1.),anda),servico=[],porta_fundos=fundos,peca=[],lamp=[],vao=[[[r2(x),r2(y)] for x,y in v.exterior.coords[:-1]] for v in vaos])
+    for g in sv: D['servico'].append(dict(forma=[[r2(x),r2(y)] for x,y in g.exterior.coords[:-1]],furos=[[[r2(x),r2(y)] for x,y in r.coords[:-1]] for r in g.interiors],muro=sentido(segs(msv(g),.02),g)))
     D['piso']=[dict(fora=[[r2(x),r2(y)] for x,y in g.exterior.coords[:-1]],furos=[[[r2(x),r2(y)] for x,y in r.coords[:-1]] for r in g.interiors]) for g in [anda.buffer(.45,join_style=2).difference(vao)] for g in (g.geoms if g.geom_type=='MultiPolygon' else [g])]
     ids=list(PEC)
     for k,s in enumerate(todas):
         vid=s.f.difference(s.p.buffer(.05,cap_style=2)) if not s.box else Polygon(); frente=s.f if not s.box else s.p.buffer(.05).intersection(s.g.boundary)
         par=s.g.boundary.difference(s.p.buffer(.06) if s.box or s in wc else s.f.buffer(.02)).difference(unary_union(s.cut) if s.cut else Polygon())
-        d=dict(t=s.tipo if s in lj else 'banheiro',f=[[r2(x),r2(y)] for x,y in s.g.exterior.coords[:-1]],p=[r2(v) for v in (*s.p.coords[0],*s.p.coords[-1])],n=[round(v,3) for v in s.n],a=s.anc,b=int(s.box),mu=sentido(segs(par),s.g),vi=sentido(segs(vid,.15),s.g) if s not in wc and not s.box else [])
+        d=dict(c=[[r2(x),r2(y)] for x,y in s.g.buffer(.07 if not s.box else .0,join_style=2).exterior.coords[:-1]],t=s.tipo if s in lj else 'banheiro',f=[[r2(x),r2(y)] for x,y in s.g.exterior.coords[:-1]],p=[r2(v) for v in (*s.p.coords[0],*s.p.coords[-1])],n=[round(v,3) for v in s.n],a=s.anc,b=int(s.box),mu=sentido(segs(par),s.g),vi=sentido(segs(vid,.15),s.g) if s not in wc and not s.box else [])
+        if s.box: K=s.g.buffer(.11,join_style=2); d['co']=[[*q[2:],*q[:2]] for q in sentido(segs(K.boundary.difference(LineString(s.p).buffer(.2,cap_style=2))),K)]
         if getattr(s,'muro',None): d['in']=[[r2(v) for v in (*m[-2],*m[-1])]+([1] if m[0]=='tela' else [0]) for m in s.muro]
         D['loja'].append(d)
         for n,x,z,y,v in s.pc: D['peca'].append([ids.index(n),r2(x),r2(z),r2(y%(2*math.pi)),k,v])
@@ -255,5 +296,61 @@ for a,r in enumerate(REG):
 from collections import Counter
 print(Counter(list(PEC)[p[0]] for D in SAI['andares'] for p in D['peca']))
 print('lojas quase vazias:',[(D['nome'],l['t'],sum(1 for p in D['peca'] if p[4]==k)) for D in SAI['andares'] for k,l in enumerate(D['loja']) if sum(1 for p in D['peca'] if p[4]==k)<3])
+# solda: ponta de parede que quase encosta em outra passa a encostar
+def solda(S,r=.09):
+    P=[(s,k) for s in S for k in(0,2)]; usado=[None]*len(P); n=0
+    for i,(s,k) in enumerate(P):
+        if usado[i]: continue
+        g=[i]+[j for j in range(i+1,len(P)) if not usado[j] and P[j][0] is not s and math.dist(P[j][0][P[j][1]:P[j][1]+2],s[k:k+2])<r]
+        if len(g)>1:
+            for j in g: usado[j]=1
+            for j in g[1:]:
+                t,m=P[j]
+                if t[m:m+2]!=s[k:k+2]: t[m:m+2]=s[k:k+2]; n+=1
+    return n
+for D in SAI['andares']: print(D['nome'],'pontas soldadas',sum(solda([l['p']]+l['vi']+l['mu']) for l in D['loja'] if not l['b']),solda(D['muro']+[m for g in D['servico'] for m in g['muro']]+D['escada'],.06))
+for D in SAI['andares']: # o que a solda encolheu até sumir
+    ok=lambda L: [m for m in L if math.dist(m[:2],m[2:4])>.004]; D['muro']=ok(D['muro']); D['escada']=ok(D['escada'])
+    for g in D['servico']: g['muro']=ok(g['muro'])
+    for l in D['loja']: l['mu']=ok(l['mu']); l['vi']=ok(l['vi'])
+# ponta de parede que ficou solta: fecha com um pedaço até a parede mais próxima
+def fecha(D):
+    from shapely.strtree import STRtree
+    M=D['muro']+[m for g in D['servico'] for m in g['muro']]+D['escada']; T=M+D['saida']+[m for l in D['loja'] for m in l['mu']+l['vi']]; G_=[LineString([m[:2],m[2:4]]) for m in T]; t=STRtree(G_); novo=[]
+    for i,m in enumerate(D['muro']+[m for g in D['servico'] for m in g['muro']]+D['escada']):
+        for k in(0,2):
+            p=Point(m[k:k+2]); viz=[j for j in t.query(p.buffer(.5)) if j!=i]; d=[(G_[j].distance(p),j) for j in viz]
+            if not d or min(d)[0]<=.002 or min(d)[0]>(.45 if i<len(D['muro']) else .08): continue
+            q=G_[min(d)[1]]; c=min([Point(q.coords[0]),Point(q.coords[-1])],key=p.distance); c=c if p.distance(c)<min(d)[0]+.05 else q.interpolate(q.project(p)); novo.append([*m[k:k+2],r2(c.x),r2(c.y)])
+    D['muro']+=novo; return len(novo)
+for D in SAI['andares']: print(D['nome'],'pontas fechadas',fecha(D))
+# fachada reta na frente de loja curva: a fatia entre as duas também é loja, com piso e forro dela
+from shapely.ops import polygonize
+for D in SAI['andares']:
+    for l in D['loja']:
+        if l['b']: continue
+        g=Polygon(l['f']).buffer(0); F_=[LineString([m[:2],m[2:4]]) for m in l['vi']+[l['p']]]; q=[k for k in polygonize(unary_union([g.boundary]+F_)) if k.area>.02 and k.difference(g).area>k.area*.5]
+        if q: c=unary_union([g]+q).buffer(.07,join_style=2); c=max(c.geoms,key=lambda k:k.area) if hasattr(c,'geoms') else c; l['c']=[[r2(x),r2(y)] for x,y in c.exterior.coords[:-1]]
+# móvel que ficou encravado na parede: puxa para fora, ou tira se não houver folga
+def desencrava(D):
+    from shapely.strtree import STRtree
+    nm=list(PEC); M=D['muro']+D['escada']+D['saida']+[m for g in D['servico'] for m in g['muro']]+[m for l in D['loja'] for m in l['mu']+l['vi']]; W=[LineString([m[:2],m[2:4]]) for m in M if math.dist(m[:2],m[2:4])>.004]; tw=STRtree(W)
+    def caixa(p,x,z,f):
+        w,_,d=PEC[nm[p[0]]][:3]; c,s=math.cos(p[3]),math.sin(p[3]); hx,hz=max(.02,w/2-f),max(.02,d/2-f); return Polygon([(x+a*hx*c+b*hz*s,z-a*hx*s+b*hz*c) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))])
+    G_=[caixa(p,p[1],p[2],.03) for p in D['peca']]; tp=STRtree(G_); bate=lambda g: any(W[j].intersects(g) for j in tw.query(g)); fora=[]; mexe=0
+    for i,p in enumerate(D['peca']):
+        if not bate(G_[i]): continue
+        vale=None
+        for r in(.04,.08,.12,.18,.25,.35,.5):
+            for k in range(16):
+                x,z=p[1]+r*math.cos(k*math.pi/8),p[2]+r*math.sin(k*math.pi/8); g=caixa(p,x,z,.03)
+                if any(W[j].intersects(LineString([(p[1],p[2]),(x,z)])) for j in tw.query(g)) or bate(g): continue
+                if any(j!=i and G_[j].intersection(g).area>G_[j].intersection(G_[i]).area+.01 for j in tp.query(g)): continue
+                vale=(x,z,g); break
+            if vale: break
+        if vale: p[1],p[2]=r2(vale[0]),r2(vale[1]); G_[i]=vale[2]; mexe+=1
+        else: fora.append(i)
+    D['peca']=[p for i,p in enumerate(D['peca']) if i not in set(fora)]; return mexe,len(fora)
+for D in SAI['andares']: print(D['nome'],'móveis desencravados e tirados',desencrava(D))
 import pickle; pickle.dump(dict(REG=[{k:v for k,v in r.items() if k not in('lojas','D')}|dict(lojas=[(s.g,s.p,s.box,s.cut,s.f,getattr(s,'muro',[])) for s in r['lojas']]) for r in REG],SAI=SAI),open('/tmp/reg.pkl','wb'))
 json.dump(SAI,open(AQ+'/../dados/mundo.json','w'),ensure_ascii=False,separators=(',',':')); print(os.path.getsize(AQ+'/../dados/mundo.json')//1024,'KB')

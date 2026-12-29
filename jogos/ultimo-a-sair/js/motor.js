@@ -81,7 +81,7 @@ void main(){
   // encardido grande, para nada se repetir igual
   { vec2 p = vP.xz * .9 + vP.y * vec2(1.3, .7); float a = ru(p * .16) * .6 + ru(p * .71) * .4; al *= mix(.70, 1.08, a); if (cam == 19.) { vec2 g = floor(vP.xz / .625); float w = ru(vP.xz * .23) * .62 + ru(vP.xz * 1.3 + 7.) * .28 + h2(g) * .06; al = mix(al, al * vec3(.62, .43, .24), clamp(exp(-pow((w - .70) / .014, 2.)) * .8 + smoothstep(.70, .76, w) * .5, 0., 1.)); if (h2(g + 3.) > .985) al *= .06; } }
   // luz calculada
-  float an = clamp(floor((vP.y + .25 - Ng.y * .3) / ${ALT}.), 0., 2.), h = vP.y - an * ${ALT}.; float on = ligada(vP.xz, an);
+  float an = clamp(floor((vP.y + .1 + Ng.y * .15) / ${ALT}.), 0., 2.), h = vP.y - an * ${ALT}.; float on = ligada(vP.xz, an);
   vec2 q = (vP.xz + N.xz * .62) / vec2(300., 180.); vec4 lm = texture(uLm, vec3(q, an)); vec3 l = lm.rgb * lm.rgb * 2.2; float up = N.y; float lado = up > 0. ? mix(.74, 1., up) : mix(.74, .40, -up);
   float ao = lm.a; float ap = 1.; if (h < 3.) { ap = texture(uPe, vec3(vP.xz / vec2(300., 180.), an)).r; ap = 1. - ap * (Ng.y > .5 && h < .05 ? .78 : .55 * exp(-h * 2.6)); }
   vec3 E = (uFria * l.r + uQuente * l.g) * on * lado + uCeu * l.b * 1.5 * lado; ao = Ng.y > .5 || Ng.y < -.5 ? ao : 1. - .45 * exp(-max(h, 0.) * 3.2) - .25 * exp(-abs(4.6 - h) * 4.); E *= ao * ap; E += vec3(.72, .9, 1.35) * uBreu * (.75 + .25 * up) * ao * ap;

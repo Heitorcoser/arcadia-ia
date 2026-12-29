@@ -13,7 +13,7 @@ def corta(L): # tira pedaço de parede que ficou dentro da caixa da escada
     for m in L:
         g=LineString([m[:2],m[2:4]]).difference(dentro)
         for q in (g.geoms if hasattr(g,'geoms') else [g]):
-            if q.length>.1: o.append([round(v,2) for v in (*q.coords[0],*q.coords[-1])]+m[4:])
+            if q.length>.1 or g.length>=math.dist(m[:2],m[2:4])-.001 and q.length>.004: o.append([round(v,2) for v in (*q.coords[0],*q.coords[-1])]+m[4:])
     return o
 for a,r in enumerate(REG):
     D=SAI['andares'][a]; I=np.full((NZ,NX),255,np.uint8); I[contains_xy(r['sv'].buffer(.05),X,Y)]=251; I[contains_xy(unary_union([r['piso'],r['vao']]).buffer(.3),X,Y)]=250
@@ -21,7 +21,7 @@ for a,r in enumerate(REG):
     D['muro']=corta(D['muro'])
     for g in D['servico']: g['muro']=corta(g['muro'])
     I[contains_xy(unary_union([box(*e) for e in esc]),X,Y)]=251
-    par=[LineString([m[:2],m[2:]]) for m in D['muro']+D['saida']]; baixo=[]
+    par=[LineString([m[:2],m[2:]]) for m in D['muro']+D['saida']+D['escada']]; baixo=[]
     for l in D['loja']:
         q=[LineString([m[:2],m[2:4]]) for m in l['mu']+l['vi']+l.get('in',[])]; (baixo if l['b'] else par).extend(q)
     for g in D['servico']: par+=[LineString([m[:2],m[2:]]) for m in g['muro']]
@@ -41,22 +41,24 @@ open(AQ+'/../dados/malha.bin','wb').write(gzip.compress(G.tobytes(),9)); Image.f
 json.dump(SAI,open(AQ+'/../dados/mundo.json','w'),ensure_ascii=False,separators=(',',':')); print({f:os.path.getsize(AQ+'/../dados/'+f)//1024 for f in os.listdir(AQ+'/../dados')})
 # ---------- pisos, forros e furos já recortados
 SAI['sobe']={'0':[-1,1],'1':[1,-1]}; ALT=SAI['alt']
+Pg2=lambda g: unary_union([g.buffer(0)])
 def lance2(n): x0,z0,x1,z1=esc[n]; return box(x0+.0,z0+1.15,x0+2.9,z1-1.15) # só o segundo lance precisa de furo no andar de cima
 rol1=unary_union([box(*q) for q in SAI['rolantes']['1']]); esL=unary_union([lance2(n) for n in range(4)]); ESCB=unary_union([box(*e) for e in esc])
 arr=lambda c: [[round(x,2),round(y,2)] for x,y in list(c)[:-1]]
 def lista(g,mn=.05):
     g=[g] if g.geom_type=='Polygon' else [q for q in getattr(g,'geoms',[]) if q.geom_type=='Polygon']
     return [dict(fora=arr(q.exterior.coords),furos=[arr(r.coords) for r in q.interiors]) for q in g if q.area>mn]
-furo=[None,REG[1]['vao'],unary_union([REG[2]['vao'],rol1])]
+furo=[None]+[Pg2(q.simplify(.02)) for q in (REG[1]['vao'],unary_union([REG[2]['vao'],rol1]))] # um contorno só para piso, teto e beirada
 for a,r in enumerate(REG):
     D=SAI['andares'][a]; from shapely.geometry import Polygon as Pg
     corr=unary_union([Pg(p['fora'],p['furos']) for p in D['piso']]+([r['vao']] if a else [])); sv=unary_union([Pg(g['forma'],g['furos']) for g in D['servico']]+[ESCB]).buffer(.02)
     lojas_=unary_union([g for g,*_ in r['lojas']]); corr=corr.difference(ESCB)
-    ch=corr if a==0 else corr.difference(furo[a]); D['chao']=lista(ch.simplify(.02)); s2=sv.difference(corr); D['chao_sv']=lista((s2 if a==0 else s2.difference(esL)).simplify(.02))
-    if a<2: D['forro']=lista(corr.difference(furo[a+1]).simplify(.02)); D['forro_sv']=lista(s2.difference(ESCB).simplify(.02))
+    cb=unary_union([corr.buffer(.03,join_style=2),unary_union([corr,lojas_]).buffer(.6).buffer(-.6).difference(lojas_.buffer(-.02)).intersection(corr.buffer(1.4)).difference(sv)]).buffer(0); # tapa o vãozinho entre a fachada reta e a curva do corredor
+    ch=cb if a==0 else cb.simplify(.01).difference(furo[a]); D['chao']=lista(ch); s2=sv.difference(corr); s3=unary_union([sv.buffer(.4,join_style=2)]).difference(corr); D['chao_sv']=lista((s3 if a==0 else s3.difference(esL)).simplify(.01),.0005)
+    if a<2: D['forro']=lista(cb.simplify(.01).difference(furo[a+1])); D['forro_sv']=lista(sv.buffer(.1,join_style=2).difference(ESCB).simplify(.01))
     else:
-        alto=Pg(D['alto']); tudo=unary_union([corr,lojas_,sv]).buffer(.3); D['forro']=lista(tudo.difference(alto).simplify(.03)); D['forro_sv']=lista(s2.difference(ESCB).simplify(.02)); D['alto']=arr(alto.simplify(.02).exterior.coords)
-    D['furo']=lista(furo[a].simplify(.02)) if a else []
+        alto=Pg(D['alto']); tudo=unary_union([corr,lojas_,sv]).buffer(.3); D['forro']=lista(tudo.difference(alto).simplify(.03)); D['forro_sv']=lista(sv.buffer(.1,join_style=2).difference(ESCB).simplify(.01)); D['alto']=arr(alto.simplify(.02).exterior.coords)
+    D['furo']=lista(furo[a]) if a else []
     if a<2: print('furo de cima sobre loja:',[(round(furo[a+1].intersection(g).area,2)) for g,*_ in r['lojas'] if furo[a+1].intersection(g).area>.05])
     print(D['nome'],{k:len(D[k]) for k in('chao','chao_sv','forro','forro_sv','furo')})
 for D in SAI['andares']:

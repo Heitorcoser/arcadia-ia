@@ -35,19 +35,19 @@ def ilumina(S,sol,LP,alc,esc,R):
                 else: a+=f
             O[j,i,0]=a; O[j,i,1]=b
     return O
-PAR=[]; SOLO=[]; saida=np.zeros((3*NZ,NX,3),np.float32); teto=np.zeros((3*NZ*2,NX*2,3),np.uint8)
+PAR=[]; ALTA=[]; SOLO=[]; saida=np.zeros((3*NZ,NX,3),np.float32); teto=np.zeros((3*NZ*2,NX*2,3),np.uint8)
 for a,r in enumerate(REG):
     par=[]; abre=[]
     lojas=r['lojas']
     linhas_=[LineString([p[:2],p[2:]]) for p in r['D']['muro']] if 'D' in r else []
     D=SAI['andares'][a]
-    W_=[LineString([m[:2],m[2:]]).buffer(.13) for m in D['muro']+D['saida']]
+    W_=[LineString([m[:2],m[2:]]).buffer(.13) for m in D['muro']+D['saida']+D['escada']]
     for l in D['loja']:
         W_+=[LineString([m[:2],m[2:]]).buffer(.13) for m in l['mu']]
         W_+=[LineString([m[:2],m[2:4]]).buffer(.13) for m in l.get('in',[])]
     for g in D['servico']: W_+=[LineString([m[:2],m[2:]]).buffer(.13) for m in g['muro']]
-    U=unary_union(W_); S=contains_xy(U,FX,FY); PAR.append(S)
-    chao=unary_union([r['piso'],r['vao'],r['sv']]+[g for g,*_ in lojas]).buffer(.4); sol=contains_xy(chao,X,Y); SOLO.append(sol)
+    U=unary_union(W_); S=contains_xy(U,FX,FY); PAR.append(S); W2=[LineString([m[:2],m[2:]]).buffer(.13) for m in D['muro']+D['saida']+D['escada']+[m for g in D['servico'] for m in g['muro']]+[[*m[:4]] for l in D['loja'] if not l['b'] for m in l['mu']+l.get('in',[])]]; ALTA.append(contains_xy(unary_union(W2),FX,FY) if a==2 else S) # por cima das caixas do labirinto se vê longe
+    chao=unary_union([r['piso'],r['vao'],r['sv']]+[box(*e) for e in SAI['escadas']]+[g for g,*_ in lojas]).buffer(.4); sol=contains_xy(chao,X,Y); SOLO.append(sol)
     LP=np.array([[l[0],l[1],l[3],l[4]*(1.0 if l[5]!=2 else .9),1. if l[5]==1 else 0.] for l in D['lamp'] if l[4]],np.float32)
     O=ilumina(S,sol,LP,11.,R and F/R,R)
     if a==0: # lâmpadas do teto do 1º andar que iluminam o térreo pelo vão
@@ -101,28 +101,28 @@ def ve(S,I,NB,CE,cx,cz,esc,R):
             x0=(c%cx+(s%4+.5)/4)*CE; z0=(c//cx+(s//4+.5)/4)*CE; i0=I[int(z0/R),int(x0/R)]
             if i0<0 or S[int(z0*esc),int(x0*esc)]: continue
             O[c,i0]=1
-            for k in range(720):
-                an=k*math.pi/360+s*.0005; dx=math.cos(an)*.12; dz=math.sin(an)*.12; x=x0; z=z0
-                for t in range(700):
+            for k in range(1440):
+                an=k*math.pi/720+s*.0003; dx=math.cos(an)*.12; dz=math.sin(an)*.12; x=x0; z=z0
+                for t in range(2600):
                     x+=dx; z+=dz
                     if x<0 or z<0 or x>=300 or z>=180: break
                     if S[int(z*esc),int(x*esc)]: break
                     b=I[int(z/R),int(x/R)]
                     if b>=0: O[c,b]=1
     return O
-V=[ve(PAR[a],ID[a],NB,CE,cx,cz,F/R,R) for a in range(3)]
+V=[ve(ALTA[a],ID[a],NB,CE,cx,cz,F/R,R) for a in range(3)]; BAIXA=ve(PAR[2],ID[2],NB,CE,cx,cz,F/R,R) # esta só serve para os móveis, que não passam das caixas
 # pelos vãos: quem enxerga o quadro do vão também enxerga o que se vê do vão no outro andar
 def cel(pg): M=contains_xy(pg.buffer(3),X,Y)[::10,::10] ; return np.array([contains_xy(pg.buffer(4),*np.meshgrid([(i+.5)*CE],[(j+.5)*CE]))[0,0] for j in range(cz) for i in range(cx)])
 v1=cel(REG[1]['vao']); v2=cel(REG[2]['vao']); hall=lambda a,m: V[a][m].max(0)
 O=np.zeros((3,cz*cx,3,NB),np.uint8)
 for a in range(3): O[a,:,a]=V[a]
 def abre_(a,b,m,larg): # do andar a para o b pelas células m
-    alvo=hall(b,m); perto=[]
+    alvo=hall(b,m); perto=[]; Q=np.unique(ID[a][contains_xy(larg,X,Y)]); Q=Q[Q>=0] # quadros por onde o vão passa
     for c in range(cx*cz):
         x,z=(c%cx+.5)*CE,(c//cx+.5)*CE
-        if V[a][c].any() and Point(x,z).distance(larg)<34 and (V[a][c]&V[a][m].max(0)).any(): O[a,c,b]|=alvo
+        if V[a][c].any() and Point(x,z).distance(larg)<(95 if abs(a-b)==1 else 60) and V[a][c][Q].any(): O[a,c,b]|=alvo
 abre_(0,1,v1,REG[1]['vao']); abre_(1,0,v1,REG[1]['vao']); abre_(1,2,v2,REG[2]['vao']); abre_(2,1,v2,REG[2]['vao']); abre_(0,2,v2,REG[2]['vao']); abre_(2,0,v2,REG[2]['vao'])
-bits=np.packbits(O.reshape(3*cz*cx,3*NB),axis=1,bitorder='little'); gz=gzip.compress(bits.tobytes(),9); open(AQ+'/../dados/ver.bin','wb').write(gz)
+bits=np.packbits(O.reshape(3*cz*cx,3*NB),axis=1,bitorder='little'); gz=gzip.compress(bits.tobytes()+np.packbits(BAIXA,axis=1,bitorder='little').tobytes(),9); open(AQ+'/../dados/ver.bin','wb').write(gz)
 SAI['ver']=dict(ce=CE,cx=cx,cz=cz,maxl=MAXL,nb=NB,q=QB,qx=qx,qz=qz,passo=bits.shape[1]); json.dump(SAI,open(AQ+'/../dados/mundo.json','w'),ensure_ascii=False,separators=(',',':'))
 n=O.reshape(-1,3*NB).sum(1); print('blocos vistos: média',n[n>0].mean().round(1),'máx',n.max(),'| ver.bin',len(gz)//1024,'KB')
 for f in('luz.png','teto.png'): print(f,os.path.getsize(AQ+'/../dados/'+f)//1024,'KB')
