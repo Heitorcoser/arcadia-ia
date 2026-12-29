@@ -52,7 +52,7 @@
 .ch-op{display:flex;gap:9px;align-items:center;cursor:pointer;padding:7px 0} .ch-op input{width:18px;height:18px;accent-color:#8b5cf6;flex:none}
 .ch-tr{border-left:3px solid var(--line2,#33334a);padding-left:10px;display:flex;flex-direction:column;gap:3px;font-size:13px} .ch-tr .aq{background:rgba(239,68,68,.16);border-radius:6px;padding:2px 6px}
 @media (min-width:1000px){.ch-lado .player{right:360px}}
-@media (max-width:640px){.ch{top:auto;left:0;width:100%;height:min(62vh,560px);border-left:0;border-top:1px solid var(--line2,#33334a);border-radius:16px 16px 0 0;padding-top:0} .ch.cheio{height:88vh} .top .ch-abre span{display:none} .player-bar .ch-abre span{display:none}}
+@media (max-width:640px){.ch{top:auto;left:0;width:100%;height:min(62vh,560px);border-left:0;border-top:1px solid var(--line2,#33334a);border-radius:16px 16px 0 0;padding-top:0} .ch.cheio{height:88vh} .top .ch-abre span,.player-bar .ch-abre span{display:none} .player-bar .btn.small{padding:0 8px;font-size:12px;line-height:1.15} .player-bar .ch-abre{min-width:34px;padding:0 8px;margin-right:4px}}
 @media (max-height:480px) and (min-width:641px){.ch-frases{max-height:88px}}`;
 
   function fotoHtml(u, g) {
