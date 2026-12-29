@@ -52,6 +52,12 @@
 #  Não precisa mudar a versão do site para publicar só um texto.
 # ======================================================================
 
+[2026-12-29 03:01]
+tipo: novo
+jogo: kyonara
+titulo: Kyonara: o menino que anda em linha reta
+texto: Ele foi riscado à mão, em preto e branco, e não para de andar. São 7 lugares, do quintal das galinhas até a Lua e a Noite, com um minigame em cada um. No fim está a Borracha, que apaga o chão. Jogue sozinho ou online, com até 4 pessoas.
+
 [2026-12-29 02:04]
 tipo: site
 titulo: Grupos de jogos
