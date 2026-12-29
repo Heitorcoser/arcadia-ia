@@ -38,7 +38,7 @@ export const uni = {
 const LIGADA = `uniform float uLuz, uPisca, uTempo; uniform vec4 uAcesa;
 float ligada(vec2 q, float an){ vec2 b = floor(q / vec2(25., 30.)); if (uAcesa.w == an && abs(q.x - uAcesa.x) < uAcesa.z && abs(q.y - uAcesa.y) < uAcesa.z) return .92; float h = fract(sin(dot(b, vec2(12.71, 78.23)) + an * 37.7) * 4375.85); h = h * .93 + .035; float d = uLuz - h; float p = step(.35, fract(sin(floor(uTempo * 17.) * 1.7 + h * 91.) * 43.7)); return d > .035 ? 1. - uPisca * (1. - p) * .8 : d > 0. ? p * .8 : 0.; }`;
 const VERT = `
-precision highp float; attribute vec4 aCor, aEx; varying vec3 vP, vN; varying vec2 vUv; varying vec4 vC, vX; uniform float uTempo, uRol;
+precision highp float; attribute vec4 aCor, aEx; varying vec3 vP, vN; varying vec2 vUv; varying vec4 vC, vX; uniform float uTempo, uRol; uniform vec3 uCorA;
 #ifdef USE_INSTANCING
 attribute vec4 iCor, iEx;
 #endif
@@ -53,6 +53,7 @@ void main(){
     mm = modelMatrix * instanceMatrix; float tp = aEx.y; if (tp >= 8. && tp < 12.) vC.rgb *= tp == 9. ? iCor.rgb * .55 + .12 : iCor.rgb;
     if (vC.a > 249.) { if (aEx.w / 255. > iEx.y) transformed *= 0.; vC.a = iEx.x; }
   #else
+    if (aEx.y == 8.) vC.rgb *= uCorA;
     if (aEx.y == 20.) { float s = aEx.w > 127. ? fract(uRol) : 1. - fract(uRol); transformed += vec3(aEx.z > 127. ? .42 : -.42, .42 * 6. / 13., 0.) * s; vX.z = 0.; }
   #endif
   vec4 m = mm * vec4(transformed, 1.); vP = m.xyz; vN = normalize(mat3(mm) * objectNormal); gl_Position = projectionMatrix * viewMatrix * m;
@@ -73,9 +74,9 @@ void main(){
   #ifdef FANTASMA
     if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) > .5) discard;
   #endif
-  vec3 al = t.rgb * vC.rgb * vC.rgb * uTinta; vec3 V = uOlho - vP; float dist = length(V); V /= dist; vec3 Ng = normalize(vN); if (!gl_FrontFacing) Ng = -Ng;
+  vec3 al = t.rgb * pow(max(vC.rgb, 0.), vec3(1.45)) * uTinta; vec3 V = uOlho - vP; float dist = length(V); V /= dist; vec3 Ng = normalize(vN + 1e-6); if (!gl_FrontFacing) Ng = -Ng;
   vec3 px = dFdx(vP), py = dFdy(vP); vec3 p1 = cross(py, Ng), p2 = cross(Ng, px); vec3 Tt = p1 * dx.x + p2 * dy.x, B = p1 * dx.y + p2 * dy.y; float inv = inversesqrt(max(max(dot(Tt,Tt), dot(B,B)), 1e-20)); vec2 rn = (r.xy * 2. - 1.) * smoothstep(16., 3., dist); vec3 N = normalize(Tt * inv * rn.x - B * inv * rn.y + Ng * sqrt(max(.1, 1. - dot(rn, rn))));
-  float lus = clamp(r.z * vX.x, 0., 1.), g2 = lus * lus, ex = mix(6., 220., g2), NV = max(dot(N, V), 0.), fr = pow(1. - NV, 5.);
+  float lus = clamp(r.z * vX.x, 0., 1.), g2 = lus * lus, ex = mix(6., 220., g2), NV = clamp(dot(N, V), 0., 1.), fr = pow(1. - NV, 5.);
   // encardido grande, para nada se repetir igual
   { vec2 p = vP.xz * .9 + vP.y * vec2(1.3, .7); float a = ru(p * .16) * .6 + ru(p * .71) * .4; al *= mix(.70, 1.08, a); if (cam == 19.) { vec2 g = floor(vP.xz / .625); float w = ru(vP.xz * .23) * .62 + ru(vP.xz * 1.3 + 7.) * .28 + h2(g) * .06; al = mix(al, al * vec3(.62, .43, .24), clamp(exp(-pow((w - .70) / .014, 2.)) * .8 + smoothstep(.70, .76, w) * .5, 0., 1.)); if (h2(g + 3.) > .985) al *= .06; } }
   // luz calculada
@@ -85,9 +86,9 @@ void main(){
   vec3 E = (uFria * l.r + uQuente * l.g) * on * lado + uCeu * l.b * 1.5 * lado; ao = Ng.y > .5 || Ng.y < -.5 ? ao : 1. - .45 * exp(-max(h, 0.) * 3.2) - .25 * exp(-abs(4.6 - h) * 4.); E *= ao * ap; E += vec3(.72, .9, 1.35) * uBreu * (.75 + .25 * up) * ao * ap;
   vec3 c = al * E; c += E * (pow(max(dot(N, normalize(vec3(.12, 1., .08) + V)), 0.), ex) * g2 * .5 + fr * g2 * .12);
   // teto refletido no piso encerado
-  if (Ng.y > .7 && g2 > .02) { vec3 R = reflect(-V, normalize(mix(Ng, N, .35))); float tk = (h > 5. ? 4.5 : 4.55 - h) / max(R.y, .05); vec2 s = vP.xz + R.xz * min(tk, 40.); vec3 e = textureLod(uTe, vec3(s / vec2(300., 180.), an), 1.2 + (1. - lus) * 4.2 + min(tk, 24.) * .07).rgb; float k = (.10 + .75 * pow(1. - max(dot(Ng, V), 0.), 3.)) * g2 * ap; float o2 = ligada(s, an); c += ((uFria * e.r + uQuente * e.g) * o2 * 2.6 + uCeu * e.b * 1.5) * k; }
+  if (Ng.y > .7 && g2 > .02) { vec3 R = reflect(-V, normalize(mix(Ng, N, .35))); float tk = (h > 5. ? 4.5 : 4.55 - h) / max(R.y, .05); vec2 s = vP.xz + R.xz * min(tk, 40.); vec3 e = textureLod(uTe, vec3(s / vec2(300., 180.), an), 1.2 + (1. - lus) * 4.2 + min(tk, 24.) * .07).rgb; float k = (.10 + .75 * pow(1. - clamp(dot(Ng, V), 0., 1.), 3.)) * g2 * ap; float o2 = ligada(s, an); c += ((uFria * e.r + uQuente * e.g) * o2 * 2.6 + uCeu * e.b * 1.5) * k; }
   // lanterna de quem joga
-  if (uFk > .001) { vec3 L = uFp - vP; float d = length(L); L /= d; float a = dot(-L, uFd); if (a > .70) { float s = 1.; if (uSomb > .5) { vec4 w = uFm * vec4(vP + Ng * (.02 + d * .006), 1.); vec3 pr = w.xyz / w.w * .5 + .5; if (pr.x > 0. && pr.x < 1. && pr.y > 0. && pr.y < 1.) { vec2 o = vec2(1.3 / 1024.); s = (texture(uFs, vec3(pr.xy + o * vec2(-.7, -.3), pr.z - .0004)) + texture(uFs, vec3(pr.xy + o * vec2(.7, -.5), pr.z - .0004)) + texture(uFs, vec3(pr.xy + o * vec2(.2, .8), pr.z - .0004)) + texture(uFs, vec3(pr.xy + o * vec2(-.3, .5), pr.z - .0004))) * .25; } } float k = smoothstep(.74, .955, a); k = k * k * .8 + smoothstep(.93, .975, a) * .55 + .07 * sin(a * 330.) * smoothstep(.9, .97, a); float f = k * s / (1. + d * d * .042); float ab = .06 * smoothstep(.70, .9, a) / (1. + d * .5); c += uFc * (f * (al * max(dot(N, L), 0.) + pow(max(dot(N, normalize(L + V)), 0.), ex) * g2 * 1.1) + al * ab); } }
+  if (uFk > .001) { vec3 L = uFp - vP; float d = length(L); L /= d; float a = dot(-L, uFd); if (a > .70) { float s = 1.; if (uSomb > .5) { vec4 w = uFm * vec4(vP + Ng * (.02 + d * .006), 1.); vec3 pr = w.xyz / w.w * .5 + .5; if (pr.x > 0. && pr.x < 1. && pr.y > 0. && pr.y < 1.) { vec2 o = vec2(1.3 / 1024.); s = (texture(uFs, vec3(pr.xy + o * vec2(-.7, -.3), pr.z - .0004)) + texture(uFs, vec3(pr.xy + o * vec2(.7, -.5), pr.z - .0004)) + texture(uFs, vec3(pr.xy + o * vec2(.2, .8), pr.z - .0004)) + texture(uFs, vec3(pr.xy + o * vec2(-.3, .5), pr.z - .0004))) * .25; } } float k = smoothstep(.74, .955, a); k = k * k * .8 + smoothstep(.93, .975, a) * .55 + .07 * sin(a * 330.) * smoothstep(.9, .97, a); float f = k * s / (1.35 + d * d * .034); float ab = .06 * smoothstep(.70, .9, a) / (1. + d * .5); c += uFc * (f * (al * max(dot(N, L), 0.) + pow(max(dot(N, normalize(L + V)), 0.), ex) * g2 * 1.1) + al * ab); } }
   for (int i = 0; i < ${NF}; i++) { if (uGp[i].w < .01) continue; vec3 L = uGp[i].xyz - vP; float d = length(L); if (d > 30.) continue; L /= d; float a = dot(-L, uGd[i]); float f = uGp[i].w * smoothstep(.78, .96, a) / (1. + d * d * .06) * smoothstep(30., 18., d); c += uGc[i] * f * (al * max(dot(N, L), 0.) + pow(max(dot(N, normalize(L + V)), 0.), ex) * g2); }
   for (int i = 0; i < ${NPT}; i++) { vec3 L = uPp[i].xyz - vP; float d = length(L), w = uPp[i].w; if (d > w || w < .01) continue; L /= d; float f = pow(1. - d / w, 2.) / (.3 + d * d * .7); c += uPc[i] * f * (al * (max(dot(N, L), 0.) * .8 + .2) + pow(max(dot(N, normalize(L + V)), 0.), ex) * g2); }
   // o que brilha sozinho: 1 lâmpada fria, 2 quente, 3 tela, 4 letreiro, 5 claraboia, 6 sempre
@@ -96,7 +97,7 @@ void main(){
     c += al * vec3(1., .42, .3) * E * .25 * pow(1. - NV, 1.5);
   #endif
   if (uOnda > 0. && dist < 60.) { }
-  if (uBorda > 0.) c += vec3(1., .78, .36) * (pow(1. - max(dot(Ng, V), 0.), 2.) * uBorda + uBorda * .06);
+  if (uBorda > 0.) c += vec3(1., .78, .36) * (pow(1. - clamp(dot(Ng, V), 0., 1.), 2.) * uBorda + uBorda * .06);
   #ifdef FANTASMA
     c = mix(c, uTinta, .6) + uTinta * .12;
   #endif
@@ -104,7 +105,7 @@ void main(){
 }`;
 export function material(op = {}) { // op: recorte, pele, fantasma, dupla
   const d = {}; for (const k of ['recorte', 'pele', 'fantasma']) if (op[k]) d[k.toUpperCase()] = 1;
-  const u = { ...uni, uTinta: { value: new T.Color(1, 1, 1) }, uBorda: { value: 0 }, uFant: { value: 0 } }; const m = new T.ShaderMaterial({ uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: op.recorte || op.dupla ? T.DoubleSide : T.FrontSide }); m.u = u; return m;
+  const u = { ...uni, uTinta: { value: new T.Color(1, 1, 1) }, uCorA: { value: new T.Color(1, 1, 1) }, uBorda: { value: 0 }, uFant: { value: 0 } }; const m = new T.ShaderMaterial({ uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: op.recorte || op.dupla ? T.DoubleSide : T.FrontSide }); m.u = u; return m;
 }
 export const matVidro = () => new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying vec3 vP, vN; void main(){ vP = position; vN = normal.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
   fragmentShader: `precision highp float; precision highp sampler2DArray; varying vec3 vP, vN; uniform vec3 uOlho, uCeu, uFria, uQuente, uFp, uFd, uFc; uniform float uFk, uBreu; uniform sampler2DArray uTe, uLm; ${LIGADA}

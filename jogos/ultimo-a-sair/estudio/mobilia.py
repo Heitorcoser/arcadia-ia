@@ -96,7 +96,7 @@ def mobilia(s):
     elif t=='bebidas': s.parede('geladeira',.04,.75,var=1); s.filas('gondola',2.6,2.9,0,3,var=2); s.solta('papelao',10,.1); b()
     elif t=='restaurante': [s.uv('balcao',u,1.6,180,forca=0) for u in np.arange(s.u0+1.3,s.u1-.9,1.85)] or 0; s.parede(['fogao','pia','geladeira','estante_metal','fogao'],.05,var=1); s.solta('estante_metal',1); s.solta('caixote',2,.1)
     elif t=='móveis':
-        s.parede(['guarda_roupa','estante','guarda_roupa','rack'],.5,.8,var=3); n=int(A/26)
+        s.parede(['guarda_roupa','estante','guarda_roupa','rack'],.5,.8,var=3); n=int(A/11)
         for _ in range(n):
             u,v=random.uniform(s.u0+1.6,s.u1-1.6),random.uniform(2.4,s.prof-1.8); g=random.choice([0,90,180,270]); q=random.random(); R=math.radians(g); L=lambda a,b_: (u+a*math.cos(R)-b_*math.sin(R),v-a*math.sin(R)-b_*math.cos(R)) # local -> loja
             if q<.45:
