@@ -172,8 +172,9 @@
     if (!C()) return setTimeout(() => abrir(id), 300); // conta.js ainda carregando
     montar(); fecharEditor(true);
     fundo.classList.add('on'); document.body.style.overflow = 'hidden';
+    if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); // o voltar do celular fecha o perfil
     fundo.innerHTML = `<div class="pf-pag" style="background:${FUNDOS.noite[1]}"><div class="pf-topo"><button class="pf-btn" data-pf="fechar">← Voltar</button><b></b></div><div class="pf-carregando"><span>Carregando perfil…</span></div></div>`;
-    try { history.replaceState(null, '', location.pathname + location.search + '#perfil=' + encodeURIComponent(id)); } catch (e) {}
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#perfil=' + encodeURIComponent(id)); } catch (e) {}
     try {
       const r = await C().api('verPerfil', { id });
       if (!fundo.classList.contains('on')) return;
@@ -183,11 +184,13 @@
     }
   }
   function fechar() {
-    if (rascunho && mudou() && !confirm('Sair sem salvar o que você mudou no perfil?')) return;
+    if (rascunho && mudou() && !confirm('Sair sem salvar o que você mudou no perfil?')) { if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); return; }
     fecharEditor(true);
     fundo.classList.remove('on'); fundo.innerHTML = ''; atual = null;
-    if (!$('#ct-fundo.on')) document.body.style.overflow = '';
-    if (/^#perfil=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    const grupo = window.ArcadiaGrupos && ArcadiaGrupos.aberto(); // o perfil foi aberto por cima de um grupo: volta para ele
+    if (!$('#ct-fundo.on') && !grupo) document.body.style.overflow = '';
+    if (/^#perfil=/.test(location.hash)) { try { history.replaceState(history.state, '', location.pathname + location.search + (grupo ? '#grupo=' + grupo : window.ArcadiaMenu ? ArcadiaMenu.endereco() : '')); } catch (e) {} }
+    if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(fechar);
   }
 
   /* ---------------- desenho do perfil ---------------- */
@@ -226,7 +229,8 @@
     const chips = [];
     if (u.online) chips.push(`<span class="pf-chip on">🟢 ${u.jogo ? 'Jogando ' + esc(u.jogo) : 'On-line agora'}</span>`);
     else if (u.vistoEm) chips.push(`<span class="pf-chip">Visto ${tempoAtras(u.vistoEm)}</span>`);
-    chips.push(`<span class="pf-chip">#${esc(u.codigo)}</span>`, `<span class="pf-chip">Desde ${new Date(u.membroDesde).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}</span>`, `<span class="pf-chip">👥 ${nf(u.amigos)} amigo${u.amigos === 1 ? '' : 's'}</span>`);
+    if (u.codigo) chips.push(`<span class="pf-chip">#${esc(u.codigo)}</span>`);
+    chips.push(`<span class="pf-chip">Desde ${new Date(u.membroDesde).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}</span>`, `<span class="pf-chip">👥 ${nf(u.amigos)} amigo${u.amigos === 1 ? '' : 's'}</span>`);
     let acoes = '';
     if (d.dono) {
       acoes = `<button class="pf-btn pri" data-pf="editar">🎨 Personalizar perfil</button><button class="pf-btn" data-pf="link">🔗 Copiar link</button>`;
@@ -237,7 +241,7 @@
       const rel = u.relacao;
       const amg = !logado ? '<button class="pf-btn pri" data-pf="entrar">＋ Entrar para adicionar</button>'
         : rel === 'amigo' ? '<button class="pf-btn" disabled>Amigos ✓</button>' : rel === 'enviado' ? '<button class="pf-btn" disabled>Pedido enviado</button>'
-        : rel === 'recebido' ? '<button class="pf-btn ok" data-pf="aceitar">Aceitar pedido</button>' : '<button class="pf-btn pri" data-pf="pedir">＋ Adicionar amigo</button>';
+        : rel === 'recebido' ? '<button class="pf-btn ok" data-pf="aceitar">Aceitar pedido</button>' : u.outraFaixa ? '' : '<button class="pf-btn pri" data-pf="pedir">＋ Adicionar amigo</button>';
       acoes = amg + '<button class="pf-btn" data-pf="link">🔗 Copiar link</button>' + (logado ? '<button class="pf-btn" data-pf="denunciar">🚩 Denunciar</button>' : '');
       if (d.podeModerar) acoes += '<button class="pf-btn" data-pf="moderar-ocultar">🛡️ Esconder perfil</button><button class="pf-btn" data-pf="moderar-remover">🛡️ Apagar personalização</button>';
     }
@@ -251,7 +255,7 @@
         <div class="pf-banner" style="--b1:${esc(p.banner.cor1)};--b2:${esc(p.banner.cor2)}">${mid ? '<span class="pf-tag" id="pf-carrega-midia">Carregando banner…</span>' : ''}${efeitoHTML(p.efeito)}${pend ? '<span class="pf-tag" style="left:auto;right:12px">🛡️ Só você vê: em verificação</span>' : ''}</div>
         <div class="pf-cab"><span class="pf-avw"><span class="pf-av m-${esc(p.moldura)} e-${esc(p.molduraCores.estilo)} ${f.cls}" style="${f.estilo};--m1:${esc(p.molduraCores.cor1)};--m2:${esc(p.molduraCores.cor2)};--me:${Number(p.molduraCores.espessura) || 6}px">${esc(f.txt)}</span></span>
           <div class="pf-nome"><h1>${esc(u.nome)} ${u.selos && u.selos.length && C() && C().selos ? C().selos(u.selos, 24) : selo(u.selo, 24)}</h1>${p.frase ? `<p class="pf-frase">${esc(p.frase)}</p>` : ''}<div class="pf-chips">${chips.join('')}</div></div></div>
-        <div class="pf-acoes">${acoes}</div>${avisos}${secoes || (d.dono ? '<div class="pf-sec"><p class="pf-vazio">Todas as seções estão escondidas. Mostre alguma em Personalizar → Seções.</p></div>' : '')}
+        <div class="pf-acoes">${acoes}</div>${avisos}${window.ArcadiaGrupos && !rascunho ? ArcadiaGrupos.doPerfil(d.grupos) : ''}${secoes || (d.dono ? '<div class="pf-sec"><p class="pf-vazio">Todas as seções estão escondidas. Mostre alguma em Personalizar → Seções.</p></div>' : '')}
       </div></div>`;
     if (mid && antigo && antigo.dataset.chave === chaveMidia(mid)) { const ban = fundo.querySelector('.pf-banner'); ban.insertBefore(antigo, ban.firstChild); const t = fundo.querySelector('#pf-carrega-midia'); if (t) t.remove(); if (antigo.tagName === 'VIDEO') antigo.play().catch(() => {}); }
     else if (mid) mostrarMidia(mid);
@@ -658,7 +662,9 @@
   }
 
   /* ---------------- ligações com o resto do site ---------------- */
-  window.ArcadiaPerfil = { abrir, meu: () => { const u = C() && C().usuario(); if (u) abrir(u.id); else C() && C().abrir('entrar'); } };
+  // o que a página de grupos (grupos.js) usa igual ao perfil
+  const pecas = { FUNDOS, FONTES, EFEITOS, CORES, MOTIVOS, fotoDe, efeitoHTML, carregarImagem };
+  window.ArcadiaPerfil = { abrir, fechar, pecas, meu: () => { const u = C() && C().usuario(); if (u) abrir(u.id); else C() && C().abrir('entrar'); } };
   function peloLink() { const m = /^#perfil=([\w-]+)/.exec(location.hash); if (m && !(fundo && fundo.classList.contains('on'))) abrir(decodeURIComponent(m[1])); }
   addEventListener('hashchange', peloLink);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', peloLink); else peloLink();

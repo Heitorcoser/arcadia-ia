@@ -1120,7 +1120,21 @@ end
       const log_ = document.createElement('div'); log_.className = 'as-chat'; container.appendChild(log_);
       const caixa = document.createElement('div'); caixa.className = 'as-chat-in'; caixa.innerHTML = '<input maxlength="160" placeholder="Escreva e aperte Enter (Esc fecha)">'; container.appendChild(caixa);
       const entrada = caixa.querySelector('input');
-      const abrirChat = () => { for (const k in teclas) teclas[k] = false; caixa.style.display = 'block'; entrada.focus(); };
+      // Fora do teste do Studio, quem conversa é o chat da Arcádia (chat.js, separado por idade): o jogo só mostra
+      // as mensagens da sala que a página de fora manda. "antigo" só vale enquanto o servidor ainda não tem o chat novo.
+      let chatAntigo = !!opcoes.studio;
+      const paraFora = d => { try { parent.postMessage({ fonte: 'arcadia-chat', ...d }, '*'); } catch (e) {} };
+      const chatDeFora = e => {
+        const d = e.data; if (opcoes.studio || !d || d.fonte !== 'arcadia-chat' || e.source !== parent) return;
+        if (d.tipo === 'estado') { chatAntigo = d.chat === false; barra.querySelector('button').style.display = d.chat == null ? 'none' : ''; }
+        if (d.tipo === 'msg') {
+          const txt = filtrar(d.txt); mostrarChat(d.nome, txt, d.eu);
+          if (d.eu) { balao(avatarObj ? avatarObj.grupo : null, txt); jogador.sinal('Chatted').Fire(txt); }
+          else for (const r of remotos.values()) if (r.inst.Name === d.nome) { balao(r.grupo, txt); r.inst.sinal('Chatted').Fire(txt); break; }
+        }
+      };
+      addEventListener('message', chatDeFora); if (!opcoes.studio) { barra.querySelector('button').style.display = 'none'; paraFora({ tipo: 'pronto' }); }
+      const abrirChat = () => { if (!chatAntigo) { for (const k in teclas) teclas[k] = false; paraFora({ tipo: 'abrir' }); return; } for (const k in teclas) teclas[k] = false; caixa.style.display = 'block'; entrada.focus(); };
       const fecharChat = () => { caixa.style.display = 'none'; entrada.value = ''; entrada.blur(); };
       barra.querySelector('button').addEventListener('click', e => { e.stopPropagation(); caixa.style.display === 'block' ? fecharChat() : abrirChat(); });
       entrada.addEventListener('keydown', e => {
@@ -1145,7 +1159,7 @@ end
       rede.on('saiu', id => { const r = remotos.get(id); if (r) sistema(`🚪 ${r.inst.Name} saiu`); removerRemoto(id); });
       rede.on('pos', (id, d) => { const r = remotos.get(id); if (!r || !d || !Array.isArray(d.p)) return; r.alvo.set(+d.p[0] || 0, +d.p[1] || 0, +d.p[2] || 0); r.alvoYaw = +d.y || 0; r.a = d.a || 'parado'; r.vel = +d.v || 0; r.morto = !!d.m; if (!r.temPos) { r.temPos = true; r.pos.copy(r.alvo); r.yaw = r.alvoYaw; } });
       rede.on('ls', (id, v) => { const r = remotos.get(id); if (r && v && typeof v === 'object') aplicarLs(r.inst, v); });
-      rede.on('chat', (id, txt) => { const r = remotos.get(id); if (!r) return; txt = filtrar(txt); mostrarChat(r.inst.Name, txt); balao(r.grupo, txt); r.inst.sinal('Chatted').Fire(txt); });
+      rede.on('chat', (id, txt) => { const r = remotos.get(id); if (!r || !chatAntigo) return; txt = filtrar(txt); mostrarChat(r.inst.Name, txt); balao(r.grupo, txt); r.inst.sinal('Chatted').Fire(txt); });
       rede.on('re', (tipo, caminho, de, args) => {
         const t = porCaminho(caminho); if (!t || t.ClassName !== 'RemoteEvent') return;
         const a = (Array.isArray(args) ? args : []).map(desArg);

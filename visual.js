@@ -32,7 +32,7 @@
   const FONTE_URL = { pixel: 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap', arredondada: 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap' };
   // pacotes de ícones: logo, botão de criar, botão de conta e os títulos das seções
   const ICONES = {
-    padrao: { nome: 'Padrão', criar: '🛠️', conta: '👤', secoes: {} },
+    padrao: { nome: 'Padrão', criar: '', conta: '👤', secoes: {} },
     neon: { nome: 'Neon', criar: '⚡', conta: '🟣', secoes: { Biblioteca: '🕹️', 'Jogos de Players': '👾', Marketplace: '💠' }, logo: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>' },
     retro: { nome: 'Retrô', criar: '🕹️', conta: '👾', secoes: { Biblioteca: '📼', 'Jogos de Players': '🎮', Marketplace: '🏪' }, logo: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 8h2V6h2v2h8V6h2v2h2v4h-2v2h-2v2h-2v-2H8v2H6v-2H4zm4 2v2h2v-2zm6 0v2h2v-2z"/></svg>' },
     fofo: { nome: 'Fofo', criar: '🧸', conta: '🐱', secoes: { Biblioteca: '🍭', 'Jogos de Players': '🌈', Marketplace: '🎀' }, logo: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>' },
@@ -159,7 +159,7 @@
   function aplicarIcones(ic) {
     const pack = ICONES[ic.pack] || ICONES.padrao, mark = $('.logo-mark');
     if (mark) { if (!('html' in logoOriginal)) logoOriginal.html = mark.innerHTML; mark.innerHTML = ic.logo ? `<img src="${ic.logo}" alt="" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">` : pack.logo || logoOriginal.html; }
-    const criar = $('a.criar'); if (criar && criar.firstChild && criar.firstChild.nodeType === 3) criar.firstChild.nodeValue = pack.criar;
+    const criar = $('a.criar'); if (criar) { if (!criar.firstChild || criar.firstChild.nodeType !== 3) criar.prepend(document.createTextNode('')); criar.firstChild.nodeValue = pack.criar; criar.classList.toggle('com-emoji', !!pack.criar); }
     document.querySelectorAll('.section-head h2').forEach(h => {
       if (!h.dataset.avOriginal) h.dataset.avOriginal = h.textContent.trim();
       const o = h.dataset.avOriginal, base = o.replace(/^[^\p{L}]+/u, ''), e = pack.secoes[base]; h.textContent = e ? e + ' ' + base : o;
@@ -492,7 +492,7 @@
     const lugar = document.querySelector('header .top'); if (!lugar) return;
     let b = $('#av-botao');
     if (!temPro()) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('button'); b.id = 'av-botao'; b.className = 'av-botao'; b.type = 'button'; b.title = 'Studio de customização'; b.innerHTML = '🎨<span class="nm">Visual</span>'; b.onclick = () => abrirStudio(); const criar = lugar.querySelector('a.criar'); criar ? lugar.insertBefore(b, criar) : lugar.appendChild(b); }
+    if (!b) { b = document.createElement('button'); b.id = 'av-botao'; b.className = 'av-botao'; b.type = 'button'; b.title = 'Studio de customização'; b.innerHTML = '<svg class="mn-i" aria-hidden="true"><use href="#i-pincel"/></svg><span class="nm">Visual</span>'; b.onclick = () => abrirStudio(); const criar = lugar.querySelector('a.criar'); criar ? lugar.insertBefore(b, criar) : lugar.appendChild(b); }
   }
   let nuvemLida = false;
   async function lerNuvem() {
