@@ -1,15 +1,15 @@
 /* =========================================================================
    ARCÁDIA IA · menu, telas da página inicial e amigos
    - A página é uma só (index.html). Cada parte diz em que tela aparece com data-em
-     ("inicio", "jogos", "players", "marketplace", "amigos", "mensagens" ou "busca").
+     ("inicio", "jogos", "players", "marketplace", "grupos", "amigos", "mensagens" ou "busca").
      O endereço acompanha (#jogos, #amigos...), então o botão voltar funciona.
    - Para pôr uma área nova: um <a data-ir-tela="..."> no menu do index.html, uma <section data-em="...">
-     e o nome em TELAS. Grupos e chat entram assim quando existirem.
+     e o nome em TELAS. Os grupos entram assim (grupos.js); o chat, quando existir.
    - Os desenhos dos ícones ficam no começo do index.html (#i-nome).
    ========================================================================= */
 (function () {
   'use strict';
-  const TELAS = { inicio: 'Início', jogos: 'Biblioteca', players: 'Jogos de Players', marketplace: 'Marketplace', amigos: 'Amigos', mensagens: 'Mensagens' };
+  const TELAS = { inicio: 'Início', jogos: 'Biblioteca', players: 'Jogos de Players', grupos: 'Grupos', marketplace: 'Marketplace', amigos: 'Amigos', mensagens: 'Mensagens' };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => `<svg class="mn-i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -30,6 +30,7 @@
     if (t !== 'busca') scrollTo({ top: voltar ? rolagem[t] || 0 : 0 });
     document.title = (t === 'inicio' || t === 'busca' ? '' : TELAS[t] + ' · ') + 'Arcádia IA' + (t === 'inicio' ? ' — Jogos criados por IA' : '');
     if (t === 'amigos') { desenharAmigos(); carregarAmizades(); if (perfis.lista === null && eu()) buscarPerfis(''); }
+    if (t === 'grupos') window.ArcadiaGrupos && ArcadiaGrupos.mostrarLista();
     if (t === 'mensagens') window.ArcadiaMensagens && ArcadiaMensagens.abrir();
     if (t === 'inicio') carregarAmizades();
   }
@@ -80,7 +81,7 @@
       <div class="mn-g-topo">${u ? `<button type="button" class="mn-g-eu" data-meu-perfil>${C().avatar(u, '')}<span><b>${esc(u.nome)}${C().selos(u.selos && u.selos.length ? u.selos : u.selo)}</b><small>Ver meu perfil</small></span></button>` : '<b class="mn-g-tit">Arcádia IA</b>'}<button type="button" class="mn-x" data-fechar-gaveta aria-label="Fechar o menu">${ic('x')}</button></div>
       ${u ? `<div class="mn-g-saldo">${ic('moeda')}<span><b>${u.dono ? 'Sem limite' : Number(u.arcatix || 0).toLocaleString('pt-BR')}</b> Arcatix</span><button type="button" class="btn small" data-arc-planos="loja">Ver planos</button></div>` : '<div class="mn-g-entrar"><button type="button" class="btn primary" data-entrar="entrar">Entrar</button><button type="button" class="btn" data-entrar="criar">Criar conta</button></div>'}
       <div class="mn-g-lista">
-        ${linha('inicio', 'Início', 'data-ir-tela="inicio"')}${linha('jogos', 'Biblioteca', 'data-ir-tela="jogos"')}${linha('players', 'Jogos de Players', 'data-ir-tela="players"')}${linha('market', 'Marketplace', 'data-ir-tela="marketplace"')}
+        ${linha('inicio', 'Início', 'data-ir-tela="inicio"')}${linha('jogos', 'Biblioteca', 'data-ir-tela="jogos"')}${linha('players', 'Jogos de Players', 'data-ir-tela="players"')}${linha('grupos', 'Grupos', 'data-ir-tela="grupos"')}${linha('market', 'Marketplace', 'data-ir-tela="marketplace"')}
         <hr>${linha('amigos', 'Amigos', 'data-ir-tela="amigos"', 'amigos')}${linha('mensagens', 'Mensagens', 'data-ir-tela="mensagens"', 'mensagens')}${linha('novidades', 'Novidades', 'data-novidades', 'novidades')}
         <hr><h2>Criar</h2>${linha('criar', 'Criar jogo no Studio', 'data-link="studio/index.html"')}${linha('boneco', 'Meu personagem', 'data-link="studio/index.html#personagem"')}${linha('moldura', 'Molduras de perfil', 'data-link="studio/molduras.html"')}${pro ? linha('pincel', 'Visual da Arcádia', 'data-visual') : ''}
         <hr><h2>Conta</h2>${u ? linha('ajustes', 'Minha conta', 'data-entrar="minha"') + linha('trocar', 'Trocar de conta', 'data-entrar="trocar"') : ''}${linha('planos', 'Planos e Arcatix', 'data-arc-planos="loja"')}${app ? '' : linha('baixar', 'Baixar o app', 'data-baixar')}${linha('ajuda', 'Termos de uso', 'data-link="termos.html"')}${linha('ajuda', 'Privacidade', 'data-link="privacidade.html"')}

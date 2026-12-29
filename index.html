@@ -249,6 +249,7 @@
   <symbol id="i-amigos" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2"/><path d="M3 19.5c.4-3.7 2.7-5.7 6-5.7s5.6 2 6 5.7M15.6 5.6a2.9 2.9 0 0 1 .3 5.6M17.6 14.4c2 .7 3.1 2.4 3.4 5.1"/></symbol>
   <symbol id="i-mensagens" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13.5" rx="2"/><path d="m4.2 7.2 7.8 6 7.8-6"/></symbol>
   <symbol id="i-players" viewBox="0 0 24 24"><path d="m12 3.5 7.6 4.2v8.6L12 20.5l-7.6-4.2V7.7zM4.6 7.8 12 12l7.4-4.2M12 12v8.3"/></symbol>
+  <symbol id="i-grupos" viewBox="0 0 24 24"><path d="M12 3.5 19.5 6v6c0 4-3 6.9-7.5 8.5C7.5 18.9 4.5 16 4.5 12V6z"/><path d="M8.8 12.2h3.4M10.5 10.5v3.4M14.7 11.2v.1M15.9 13.2v.1"/></symbol>
   <symbol id="i-market" viewBox="0 0 24 24"><path d="M8.6 4 3.8 6.6 5.4 11l2.6-.8V20h8v-9.8l2.6.8 1.6-4.4L15.4 4c-.5 1.5-1.7 2.3-3.4 2.3S9.1 5.5 8.6 4z"/></symbol>
   <symbol id="i-novidades" viewBox="0 0 24 24"><path d="M4 10v4.5h3L16 19V5.5L7 10zM19 9.5c.9 1.6.9 3.9 0 5.5M7.5 14.5 9 20h2.5l-1.3-4.2"/></symbol>
   <symbol id="i-criar" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -294,10 +295,11 @@
 <!-- áreas da Arcádia: na lateral no computador, embaixo no celular -->
 <nav class="mn-lado" aria-label="Áreas da Arcádia">
   <a href="#inicio" data-ir-tela="inicio"><svg class="mn-i" aria-hidden="true"><use href="#i-inicio"/></svg><span>Início</span></a>
-  <a href="#jogos" data-ir-tela="jogos" data-tambem="players marketplace"><svg class="mn-i" aria-hidden="true"><use href="#i-jogos"/></svg><span>Jogos</span></a>
+  <a href="#jogos" data-ir-tela="jogos" data-tambem="players marketplace grupos"><svg class="mn-i" aria-hidden="true"><use href="#i-jogos"/></svg><span>Jogos</span></a>
   <a href="#amigos" data-ir-tela="amigos"><svg class="mn-i" aria-hidden="true"><use href="#i-amigos"/></svg><span>Amigos</span><b class="mn-num" data-num="amigos" hidden></b></a>
   <a href="#mensagens" data-ir-tela="mensagens"><svg class="mn-i" aria-hidden="true"><use href="#i-mensagens"/></svg><span>Mensagens</span><b class="mn-num" data-num="mensagens" hidden></b></a>
   <a class="so-pc" href="#players" data-ir-tela="players"><svg class="mn-i" aria-hidden="true"><use href="#i-players"/></svg><span>Players</span></a>
+  <a class="so-pc" href="#grupos" data-ir-tela="grupos"><svg class="mn-i" aria-hidden="true"><use href="#i-grupos"/></svg><span>Grupos</span></a>
   <a class="so-pc" href="#marketplace" data-ir-tela="marketplace"><svg class="mn-i" aria-hidden="true"><use href="#i-market"/></svg><span>Marketplace</span></a>
   <button type="button" class="so-pc" data-novidades><svg class="mn-i" aria-hidden="true"><use href="#i-novidades"/></svg><span>Novidades</span><b class="mn-num nv-num" hidden></b></button>
   <button type="button" data-eu><i class="mn-eu"><svg class="mn-i" aria-hidden="true"><use href="#i-pessoa"/></svg></i><span>Eu</span></button>
@@ -308,8 +310,8 @@
   <section class="mn-faixa" id="faixa-amigos" data-em="inicio" aria-label="Amigos"></section>
   <section class="hero" id="hero" data-em="inicio"></section>
 
-  <nav class="mn-abas" data-em="jogos players marketplace" aria-label="Jogos">
-    <a href="#jogos" data-ir-tela="jogos">Biblioteca</a><a href="#players" data-ir-tela="players">Players</a><a href="#marketplace" data-ir-tela="marketplace">Marketplace</a>
+  <nav class="mn-abas" data-em="jogos players grupos marketplace" aria-label="Jogos">
+    <a href="#jogos" data-ir-tela="jogos">Biblioteca</a><a href="#players" data-ir-tela="players">Players</a><a href="#grupos" data-ir-tela="grupos">Grupos</a><a href="#marketplace" data-ir-tela="marketplace">Marketplace</a>
   </nav>
 
   <section id="biblioteca" data-em="inicio jogos busca">
@@ -391,6 +393,7 @@
 
   <section class="mn-pagina" id="tela-amigos" data-em="amigos"></section>
   <section class="mn-pagina" id="tela-mensagens" data-em="mensagens"></section>
+  <section class="mn-pagina" id="tela-grupos" data-em="grupos"></section>
 </main>
 
 <footer>
@@ -1016,5 +1019,6 @@ window.ARCADIA_INICIAR = () => {
 <script src="moderacao.js?v=1.73.0" defer></script>
 <script src="chat.js?v=1.73.0" defer></script>
 <script src="perfil.js?v=1.73.0" defer></script>
+<script src="grupos.js?v=1.73.0" defer></script>
 </body>
 </html>

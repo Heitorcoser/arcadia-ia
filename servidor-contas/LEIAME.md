@@ -152,6 +152,17 @@ O site mostra em **Mensagens** o que antes só chegava por e-mail (os e-mails co
 - Aba nova na planilha: `Avisos` (criada sozinha, limpa depois de 90 dias). Os textos ficam no site, em `mensagens.js`.
 - Um aviso que falha não atrapalha o pedido que o gerou.
 
+## Grupos de jogos
+
+- Abas novas na planilha, criadas sozinhas: `Grupos`, `GrupoMembros` e `GrupoJogos`. As imagens ficam em `Blobs`, como as do perfil.
+- Nome e textos passam pelo filtro de palavras e não aceitam link, telefone, e-mail nem @. O nome é único, e nomes como "Arcádia" ou "suporte" são só do dono do site.
+- Foto e banner entram na fila do verificador (`grupo:ID:foto` e `grupo:ID:banner`). Até passar, só o dono do grupo vê, inclusive quando o dono do grupo é o dono do site.
+- 3 denúncias escondem o grupo (1 basta se for sobre criança). Ele aparece no painel de Moderação, para restaurar ou apagar.
+- Membros: cada um vê gente da própria faixa de idade. O dono do grupo e o do site veem todos.
+- Avisos em Mensagens: pedido para entrar, pedido aceito, entrada na equipe, imagem liberada ou barrada, grupo escondido, de volta ou apagado.
+
+**Para ligar:** cole o `Code.gs` novo e publique em Implantar > Gerenciar implantações > lápis > Nova versão.
+
 ## Pessoas por faixa de idade
 
 - Faixas: até 12, 13 a 17 e 18 ou mais. `buscarAmigos` e `listarPerfis` só devolvem a própria faixa e dizem `porIdade: true`. Conta sem data de nascimento não aparece para ninguém.
