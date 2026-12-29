@@ -19,6 +19,10 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 > **Por que o iPhone não tem arquivo para baixar?** A Apple só deixa instalar apps pela App Store. Por isso, no iPhone a Arcádia é um *app web instalável* (PWA): mesmo ícone, tela cheia e atualização automática, sem loja.
 
+## Novidades
+
+Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no começo do arquivo). Jogos novos e a atualização atual de cada jogo já entram sozinhos, a partir de `jogos.js`. Para conferir antes de publicar: `node novidades.js`.
+
 ## Jogos
 
 | Jogo | Gênero | Subgênero | Duração |
