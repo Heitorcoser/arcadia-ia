@@ -1,0 +1,54 @@
+# Varredura SÓ DE LEITURA dos jogos e itens já públicos com o verificador novo. Não usa segredo,
+# não muda nada no servidor e não esconde nada: só mostra no registro id, tipo e motivo do que achar.
+name: Varredura só de leitura
+
+on:
+  push:
+    branches: [claude/varredura-leitura]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  varrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: verificador
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Módulos e modelos guardados (só leitura)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            verificador/.modelos
+            verificador/node_modules
+          key: verificador-${{ hashFiles('verificador/package.json') }}
+      - name: Instalar
+        run: npm install --no-audit --no-fund
+      - name: Conferir o ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Usuário separado para os jogos (sem chave, sem sudo, só leitura nos arquivos)
+        working-directory: .
+        run: |
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin jogos
+          sudo mkdir -p /srv/arcadia
+          sudo rsync -a --delete --exclude .git --exclude verificador/.modelos ./ /srv/arcadia/
+          sudo chown -R root:root /srv/arcadia && sudo chmod -R a+rX,go-w /srv/arcadia
+          # o Chrome com a proteção ligada precisa disso no Ubuntu 24 (vale só para esta máquina do GitHub, que é apagada no fim)
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Varrer (só leitura)
+        env:
+          ARCADIA_SERVIDOR_PUBLICO: https://script.google.com/macros/s/AKfycbyIWeeBdIRzWCH6vUNYJEhMcqHQtU_uzD4FpvRHJyuYUlwUydrcdUTp3N_9FCu7N6d6/exec
+          MODELOS_CACHE: .modelos
+          ARCADIA_USUARIO_JOGOS: jogos
+          ARCADIA_RAIZ_JOGOS: /srv/arcadia
+          ARCADIA_CLI_NAVEGADOR: /srv/arcadia/verificador/navegador-cli.mjs
+        run: node varredura.mjs
