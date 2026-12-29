@@ -40,6 +40,7 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Não É Que Eu Goste de Você!** (12+) | Romance | História com escolhas e minijogos | 14 dias de história |
 | **Último a Sair** | Terror | Sobrevivência num shopping gigante, em primeira pessoa | Sem fim (dias de 15 min) |
 | **Kyonara** | Plataforma | Fases, minijogos e boss em preto e branco | Uns 15 min |
 | **Maré Dourada** | Esporte | Surfe em 3D, com tubos e ondas gigantes | Livre (sem fim) |
@@ -73,6 +74,15 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Não É Que Eu Goste de Você!
+Catorze dias morando com a Shizuka, 25 anos, mecânica de motos e tsundere. Ideia de Heitorcoser.
+
+- **Traduza o que ela diz:** as respostas mostram se você entendeu o que ela quis dizer, e o Dicionário guarda as falas
+- **12 minijogos e 5 finais**, com noites livres para escolher o que fazer
+- **Falas em japonês** com legenda em português. Voz テスト女性3, de kay, feita no Fish Audio. Fala sem áudio aparece só em texto
+- **Pôr ou trocar vozes:** arquivos em `som/voz/` e a lista em `js/gravadas.js` (passo a passo em `estudio/LEIAME.md`)
+- **Como foi feito:** `js/roteiro.js` é a história, `js/motor.js` a conversa, `js/palco.js` a personagem e os cenários, `js/minis2.js` e `js/minis3.js` os minijogos
 
 ### Kyonara
 Um menino de palito que anda sempre reto, do quintal até a lua, em preto e branco. Ideia de Heitorcoser.
@@ -476,6 +486,7 @@ Jogo `"Livre"` abre para todos. Jogo com idade só abre numa conta com data de n
 - Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Noite em Claro: nomes em `jogos/noite-em-claro/som/creditos.json`
 - Letras Barlow Semi Condensed, Bowlby One, National Park, Shrikhand e Special Elite (licença OFL), em Último a Sair
 - Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Último a Sair: nomes em `jogos/ultimo-a-sair/som/creditos.json`
+- Letra Zen Maru Gothic (licença OFL) e voz テスト女性3, de kay, feita no Fish Audio, em Não É Que Eu Goste de Você!
 - Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão
 - Letras Bowlby One, Patrick Hand e Gochi Hand (licença OFL), em Floppa: Último Sinal
 - Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
