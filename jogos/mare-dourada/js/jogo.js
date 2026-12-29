@@ -1020,55 +1020,163 @@ for (let i = 0; i < 7; i++) {
 }
 
 /* ---------- Prancha e personagem ---------- */
-function makeBoard() {
-  const g = new THREE.Group();
-  const mats = { deck: new THREE.MeshStandardMaterial({ color: 0xfdf3df, roughness: 0.45 }), stripe: new THREE.MeshStandardMaterial({ color: 0xff7a59, roughness: 0.45 }), rail: new THREE.MeshStandardMaterial({ color: 0x2fa894, roughness: 0.5 }) };
-  g.userData.mats = mats;
-  const deck = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12), mats.deck);
-  deck.scale.set(0.29, 0.045, 1.06); deck.castShadow = true; g.add(deck);
-  const stripe = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8), mats.stripe);
-  stripe.scale.set(0.05, 0.047, 1.0); g.add(stripe);
-  const rail = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 8), mats.rail);
-  rail.scale.set(0.295, 0.03, 1.065); rail.position.y = -0.012; g.add(rail);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.16), M(0x23394a)); fin.position.set(0, -0.09, -0.85); g.add(fin);
-  return g;
+/* Pranchas de verdade: contorno, curva de fundo (rocker), borda, rabeta e quilhas próprias de cada tipo.
+   w: meia largura ao longo da prancha, da rabeta (0) ao bico (1). */
+const FORMAS = {
+  short: { L: 1.92, w: [[0, 0.135], [0.012, 0.158], [0.08, 0.186], [0.25, 0.232], [0.5, 0.25], [0.7, 0.222], [0.85, 0.148], [0.94, 0.078], [0.985, 0.028], [1, 0]], esp: 0.062, bico: 0.15, rab: 0.045, conc: 0.007, quilhas: [[0, -0.86, 0.1, 0], [0.155, -0.66, 0.112, 0.1], [-0.155, -0.66, 0.112, -0.1]], pad: 1 },
+  long: { L: 2.8, w: [[0, 0.13], [0.01, 0.165], [0.06, 0.205], [0.22, 0.262], [0.5, 0.285], [0.75, 0.268], [0.88, 0.222], [0.95, 0.152], [0.985, 0.084], [1, 0]], esp: 0.076, bico: 0.13, rab: 0.05, conc: 0.004, quilhas: [[0, -1.12, 0.21, 0], [0.16, -0.92, 0.075, 0.08], [-0.16, -0.92, 0.075, -0.08]], pad: 0 },
+  gun: { L: 2.6, w: [[0, 0], [0.012, 0.028], [0.06, 0.078], [0.18, 0.152], [0.36, 0.212], [0.56, 0.235], [0.74, 0.2], [0.88, 0.12], [0.96, 0.05], [1, 0]], esp: 0.074, bico: 0.2, rab: 0.05, conc: 0.004, quilhas: [[0, -1.12, 0.125, 0], [0.105, -0.86, 0.125, 0.09], [-0.105, -0.86, 0.125, -0.09]], pad: 1 },
+  body: { L: 1.08, w: [[0, 0.235], [0.03, 0.248], [0.3, 0.278], [0.6, 0.285], [0.82, 0.25], [0.95, 0.188], [0.985, 0.165], [1, 0.15]], esp: 0.058, bico: 0.05, rab: 0.0, conc: 0, quilhas: [], pad: 0, quadrada: 1 }
+};
+const geoPrancha = {};
+function curvaW(f, t) {   // interpolação suave dos pontos do contorno
+  const w = f.w; let i = 0; while (i < w.length - 2 && t > w[i + 1][0]) i++;
+  const a = w[Math.max(i - 1, 0)], b = w[i], c = w[i + 1], d = w[Math.min(i + 2, w.length - 1)], h = c[0] - b[0], k = clamp((t - b[0]) / h, 0, 1);
+  const mb = (c[1] - a[1]) / Math.max(c[0] - a[0], 1e-4), mc = (d[1] - b[1]) / Math.max(d[0] - b[0], 1e-4), k2 = k * k, k3 = k2 * k;
+  return Math.max(0, (2 * k3 - 3 * k2 + 1) * b[1] + (k3 - 2 * k2 + k) * h * clamp(mb, -6, 6) + (-2 * k3 + 3 * k2) * c[1] + (k3 - k2) * h * clamp(mc, -6, 6));
 }
-function makeChar(shortsCol = 0xff6f4f, shorts2Col = 0xffd166) {
-  const skin = M(0xc28456, { flatShading: false, roughness: 0.7 }), shorts = M(shortsCol, { flatShading: false }), shorts2 = M(shorts2Col, { flatShading: false }), hair = M(0x2a1b12, { flatShading: false });
-  const root = new THREE.Group();
-  const J = {};
-  const hips = new THREE.Group(); hips.position.y = 0.95; root.add(hips); J.hips = hips;
-  mesh(new THREE.BoxGeometry(0.34, 0.2, 0.21), shorts, 0, 0.02, 0, hips);
-  mesh(new THREE.BoxGeometry(0.35, 0.04, 0.215), shorts2, 0, 0.1, 0, hips);
-  const spine = new THREE.Group(); spine.position.y = 0.1; hips.add(spine); J.spine = spine;
-  mesh(new THREE.BoxGeometry(0.31, 0.3, 0.19), skin, 0, 0.15, 0, spine);
-  mesh(new THREE.BoxGeometry(0.38, 0.24, 0.21), skin, 0, 0.38, 0, spine);
-  const head = new THREE.Group(); head.position.y = 0.52; spine.add(head); J.head = head;
-  mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 8), skin, 0, 0.03, 0, head);
-  mesh(new THREE.SphereGeometry(0.12, 16, 12), skin, 0, 0.17, 0.01, head);
-  const hr = mesh(new THREE.SphereGeometry(0.128, 16, 10, 0, TAU, 0, Math.PI * 0.55), hair, 0, 0.19, -0.01, head); hr.rotation.x = -0.25;
-  mesh(new THREE.BoxGeometry(0.02, 0.02, 0.02), M(0x1a1a1a), 0.045, 0.19, 0.115, head, false); mesh(new THREE.BoxGeometry(0.02, 0.02, 0.02), M(0x1a1a1a), -0.045, 0.19, 0.115, head, false);
-  function arm(side) {
-    const sh = new THREE.Group(); sh.position.set(0.235 * side, 0.45, 0); spine.add(sh);
-    mesh(new THREE.BoxGeometry(0.095, 0.3, 0.095), skin, 0, -0.15, 0, sh);
-    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
-    mesh(new THREE.BoxGeometry(0.08, 0.27, 0.08), skin, 0, -0.135, 0, el);
-    mesh(new THREE.SphereGeometry(0.05, 8, 6), skin, 0, -0.3, 0, el);
-    return [sh, el];
+function perfilPrancha(f, t) {   // altura do deck no meio e espessura
+  const nz = Math.max(0, (t - 0.42) / 0.58), tz = Math.max(0, (0.3 - t) / 0.3), rk = f.bico * Math.pow(nz, 2.7) + f.rab * tz * tz;
+  const e = f.quadrada ? f.esp : f.esp * Math.pow(clamp(1 - Math.pow(Math.abs(t - 0.5) / 0.5, 3.2), 0, 1), 0.55) + 0.012;
+  return [rk, e];
+}
+function geoDaPrancha(tipo) {
+  if (geoPrancha[tipo]) return geoPrancha[tipo];
+  const f = FORMAS[tipo], NT = 54, NS = 12, P = [], U = [], F = [];
+  const lado = (cima) => {
+    const o = P.length / 3;
+    for (let i = 0; i <= NT; i++) {
+      let t = i / NT; t = 0.5 - 0.5 * Math.cos(Math.PI * t); t = lerp(i / NT, t, 0.85);
+      const w = Math.max(curvaW(f, t), 0.0012), [rk, e] = perfilPrancha(f, t), z = (t - 0.5) * f.L, cre = f.quadrada && t < 0.12 ? (1 - t / 0.12) : 0;
+      for (let k = 0; k <= NS; k++) {
+        const s = -1 + 2 * k / NS, a = Math.sin(s * Math.PI / 2), x = a * w, q = Math.abs(a);
+        // deck abaulado, borda redonda um pouco abaixo do meio, fundo reto com leve concavidade
+        const top = f.quadrada ? 1 - Math.pow(q, 26) : Math.pow(1 - Math.pow(q, 2.6), 0.62), fun = f.quadrada ? Math.pow(q, 26) * 0.9 : Math.pow(q, 5);
+        const yc = rk + 0.045, borda = yc - e * 0.66;
+        const y = cima ? borda + (yc - borda) * top : borda - (e * 0.34) * (1 - fun) + (f.conc * (1 - q * q) * smooth(0.05, 0.3, t) * smooth(1, 0.7, t));
+        P.push(x, y, z + cre * 0.05 * (1 - Math.pow(a, 2)) * 1.0); U.push((cima ? 0 : 0.5) + 0.25 * (1 + (cima ? a : -a) * w / 0.3), t);
+      }
+    }
+    for (let i = 0; i < NT; i++) for (let k = 0; k < NS; k++) { const a = o + i * (NS + 1) + k, b = a + NS + 1; if (cima) F.push(a, b, a + 1, a + 1, b, b + 1); else F.push(a, a + 1, b, a + 1, b + 1, b); }
+  };
+  lado(true); lado(false);
+  const n1 = P.length / 3 / 2, g = new THREE.BufferGeometry();
+  if (tipo === 'body' || tipo === 'short' || tipo === 'long') { // rabeta reta: fecha a parede de trás
+    for (let k = 0; k < NS; k++) F.push(k, k + 1, n1 + k, k + 1, n1 + k + 1, n1 + k); for (let k = 0; k < NS; k++) { const a = NT * (NS + 1) + k; if (tipo === 'body') F.push(a, n1 + a, a + 1, a + 1, n1 + a, n1 + a + 1); }
   }
-  [J.shL, J.elL] = arm(1); [J.shR, J.elR] = arm(-1);
-  function leg(side) {
-    const hp = new THREE.Group(); hp.position.set(0.095 * side, -0.03, 0); hips.add(hp);
-    mesh(new THREE.BoxGeometry(0.16, 0.24, 0.16), shorts, 0, -0.12, 0, hp);
-    mesh(new THREE.BoxGeometry(0.13, 0.23, 0.13), skin, 0, -0.33, 0, hp);
-    const kn = new THREE.Group(); kn.position.y = -0.44; hp.add(kn);
-    mesh(new THREE.BoxGeometry(0.115, 0.44, 0.115), skin, 0, -0.22, 0, kn);
-    mesh(new THREE.BoxGeometry(0.1, 0.06, 0.24), skin, 0, -0.45, 0.05, kn);
-    return [hp, kn];
+  // quilhas: lâmina inclinada para trás, com a ponta virada
+  for (const [qx, qz, qh, inc] of f.quilhas) {
+    const [rk] = perfilPrancha(f, qz / f.L + 0.5), y0 = rk + 0.045 - f.esp + 0.012, M = 7, o = P.length / 3;
+    for (let sd = 0; sd < 2; sd++) for (let i = 0; i <= M; i++) { const h = i / M, bz = qz + qh * 0.62 - qh * 1.05 * Math.pow(h, 1.5) * 0.9, fz = qz - qh * 0.42 - qh * (0.75 * h * h - 0.18 * Math.sin(h * Math.PI)); const esp = 0.0055 * (1 - h * 0.8), x = qx + inc * h * qh * 1.1;
+      P.push(x, y0 - h * qh, bz - (h > 0.98 ? qh * 0.1 : 0), x + (sd ? esp : -esp), y0 - h * qh, lerp(bz, fz, 0.35), x, y0 - h * qh, fz); for (let q = 0; q < 3; q++) U.push(0.985, 0.02); }
+    for (let sd = 0; sd < 2; sd++) for (let i = 0; i < M; i++) for (let q = 0; q < 2; q++) { const a = o + sd * (M + 1) * 3 + i * 3 + q, b = a + 3; if (sd) F.push(a, a + 1, b, a + 1, b + 1, b); else F.push(a, b, a + 1, a + 1, b, b + 1); }
   }
-  [J.hipL, J.knL] = leg(1); [J.hipR, J.knR] = leg(-1);
-  root.userData.J = J;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(F); g.computeVertexNormals();
+  return geoPrancha[tipo] = g;
+}
+/* A pintura é desenhada num canvas: deck de um lado, fundo do outro, com longarina, faixas à mão, parafina, antiderrapante e assinatura. */
+const texPrancha = {};
+function pinturaPrancha(tipo, pk) {
+  const key = tipo + pk; if (texPrancha[key]) return texPrancha[key];
+  const P = paintDef(pk), f = FORMAS[tipo], cv = document.createElement('canvas'), W_ = 512, H_ = 1024; cv.width = W_; cv.height = H_; const c = cv.getContext('2d'), hx = v => '#' + v.toString(16).padStart(6, '0');
+  const rnd = (() => { let q = hashStr(key) >>> 0; return () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+  const X = (m, lado) => (lado ? W_ * 0.75 - m / 0.3 * W_ * 0.25 : W_ * 0.25 + m / 0.3 * W_ * 0.25), Y = t => H_ * (1 - t);   // a textura da three é virada: v=1 em cima
+  for (const lado of [0, 1]) {
+    c.save(); c.beginPath(); c.rect(lado * W_ / 2, 0, W_ / 2, H_); c.clip();
+    c.fillStyle = hx(P.deck); c.fillRect(lado * W_ / 2, 0, W_ / 2, H_);
+    const faixa = (m0, m1, cor, t0 = 0, t1 = 1, bal = 0.004) => { c.fillStyle = cor; c.beginPath(); const N = 40; for (let i = 0; i <= N; i++) { const t = lerp(t0, t1, i / N); c.lineTo(X(m0(t) + Math.sin(t * 23 + m0(0) * 90) * bal, lado), Y(t)); } for (let i = N; i >= 0; i--) { const t = lerp(t0, t1, i / N); c.lineTo(X(m1(t) + Math.sin(t * 19 + 2) * bal, lado), Y(t)); } c.fill(); };
+    const w = t => curvaW(f, clamp(t, 0, 1));
+    if (tipo === 'body') { faixa(() => -0.3, () => 0.3, hx(P.rail)); faixa(t => -w(t) + 0.03, t => w(t) - 0.03, hx(P.deck), 0.03, 0.97); if (lado) { faixa(() => -0.3, () => 0.3, hx(P.stripe)); faixa(() => -0.09, () => -0.05, hx(P.deck)); faixa(() => 0.05, () => 0.09, hx(P.deck)); } }
+    else if (tipo === 'long') { faixa(t => w(t) - 0.062, () => 0.32, hx(P.rail)); faixa(() => -0.32, t => -w(t) + 0.062, hx(P.rail)); faixa(t => w(t) - 0.074, t => w(t) - 0.068, hx(P.stripe)); faixa(t => -w(t) + 0.068, t => -w(t) + 0.074, hx(P.stripe)); faixa(() => -0.045, () => -0.012, hx(P.stripe)); faixa(() => 0.012, () => 0.045, hx(P.stripe)); }
+    else if (tipo === 'gun') { faixa(() => -0.32, () => 0.32, hx(P.rail), 0.66, 1); faixa(() => -0.32, () => 0.32, hx(P.stripe), 0.62, 0.65); faixa(() => -0.32, () => 0.32, hx(P.rail), 0, 0.2); faixa(() => -0.32, () => 0.32, hx(P.stripe), 0.21, 0.24); }
+    else { faixa(t => lerp(-0.34, 0.12, t) + 0.05 * Math.sin(t * 5), t => lerp(-0.2, 0.34, t) + 0.05 * Math.sin(t * 5 + 0.4), hx(P.rail), lado ? 0.05 : 0.42, 1); faixa(t => lerp(-0.4, 0.07, t) + 0.05 * Math.sin(t * 5), t => lerp(-0.365, 0.1, t) + 0.05 * Math.sin(t * 5), hx(P.stripe), lado ? 0.05 : 0.42, 1); faixa(() => -0.32, () => 0.32, hx(P.stripe), 0.93, 1); }
+    if (tipo !== 'body') { c.fillStyle = 'rgba(96,62,34,.55)'; c.fillRect(X(-0.0028, lado) - (lado ? 2 : 0), 0, 2.4, H_); }
+    // assinatura
+    c.save(); c.translate(X(tipo === 'long' ? 0.12 : 0.09, lado), Y(lado ? 0.42 : tipo === 'body' ? 0.7 : 0.6)); c.rotate(-Math.PI / 2); c.scale(lado ? 1 : 1, 1.7 * 1.92 / f.L); c.font = 'italic 700 23px Georgia, serif'; c.textAlign = 'center'; c.fillStyle = pk === 'noite' ? '#ffd166' : '#23394a'; c.globalAlpha = 0.85; c.fillText('Maré Dourada', 0, 0); c.restore();
+    if (!lado) {
+      if (f.pad) { const y0 = Y(0.27), y1 = Y(0.085), x0 = X(-0.125, 0), x1 = X(0.125, 0); c.fillStyle = '#20272c'; c.beginPath(); c.moveTo(x0 + 6, y0); c.quadraticCurveTo((x0 + x1) / 2, y0 - 14, x1 - 6, y0); c.lineTo(x1, y1); c.lineTo(x0, y1); c.fill(); c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1.5; for (let i = 0; i < 34; i++) { c.beginPath(); c.moveTo(x0, y0 + i * 7 - 40); c.lineTo(x1, y0 + i * 7); c.moveTo(x1, y0 + i * 7 - 40); c.lineTo(x0, y0 + i * 7); if (y0 + i * 7 - 40 > y0 - 4 && y0 + i * 7 < y1) c.stroke(); } c.fillStyle = '#20272c'; c.fillRect(X(-0.006, 0), y0 - 8, 3, y1 - y0 + 8); c.fillStyle = '#12171b'; c.fillRect(x0, y1 - 10, x1 - x0, 10); }
+      if (tipo !== 'body') for (let i = 0; i < 900; i++) { const t = f.pad ? 0.3 + rnd() * 0.42 : 0.12 + rnd() * 0.78, m = (rnd() * 2 - 1) * w(t) * 0.72; c.fillStyle = `rgba(${pk === 'noite' ? '210,220,225' : '255,255,255'},${0.12 + rnd() * 0.35})`; c.beginPath(); c.ellipse(X(m, 0), Y(t), 1.2 + rnd() * 2, 1 + rnd() * 1.4, 0, 0, 7); c.fill(); }   // parafina
+      c.fillStyle = '#15191c'; c.beginPath(); c.ellipse(X(0, 0), Y(0.055), 4, 5, 0, 0, 7); c.fill();                                        // copinho da cordinha
+    }
+    c.restore();
+  }
+  c.fillStyle = '#1c2a33'; c.fillRect(W_ - 20, H_ - 60, 20, 60);                                    // cor das quilhas
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return texPrancha[key] = t;
+}
+function makeBoard() {
+  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0 });
+  const m = new THREE.Mesh(geoDaPrancha('short'), mat); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  g.userData.malha = m; g.userData.mat = mat; return g;
+}
+/* ---------- Surfista ----------
+   O corpo é esculpido em barro digital (estudio/surfista.py) e veste as juntas do jogo como uma pele só. Além das 11
+   juntas da pose, há juntas de apoio que dobram pela metade (cintura, pescoço, ombros, quadris, joelhos, cotovelos),
+   para a pele não amassar, e os tornozelos, que deixam o pé chapado na prancha. */
+const SF = window.SURFISTA, geoSurf = {};
+const VISUAIS = [
+  { quem: 'ele', pele: 0xc68a5e, cabelo: 0xa87840 }, { quem: 'ela', pele: 0xb87750, cabelo: 0x3a2216 }, { quem: 'ele', pele: 0x7d4e32, cabelo: 0x1c120d },
+  { quem: 'ela', pele: 0xe0ab84, cabelo: 0xb98a4a }, { quem: 'ele', pele: 0xdba27a, cabelo: 0x5a3820 }, { quem: 'ela', pele: 0x8a5638, cabelo: 0x1e1410 }
+];
+function geoDoSurfista(q) {
+  if (geoSurf[q]) return geoSurf[q];
+  const d = SF[q], P = b64(d.P, Uint16Array), pos = new Float32Array(d.n * 3); for (let i = 0; i < pos.length; i++) pos[i] = P[i] * d.e[i % 3] + d.lo[i % 3];
+  const g = new THREE.BufferGeometry(), N = b64(d.N, Int8Array), C_ = b64(d.C), nor = new Float32Array(d.n * 3), col = new Float32Array(d.n * 3), tin = new Float32Array(d.n);
+  for (let i = 0; i < d.n; i++) { for (let k = 0; k < 3; k++) { nor[i * 3 + k] = N[i * 3 + k] / 127; col[i * 3 + k] = C_[i * 4 + k] / 255; } tin[i] = C_[i * 4 + 3]; }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('tinta', new THREE.BufferAttribute(tin, 1));
+  const w = b64(d.W), W_ = new Float32Array(w.length); for (let i = 0; i < w.length; i++) W_[i] = w[i] / 255;
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(b64(d.I)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W_, 4)); g.setIndex(new THREE.BufferAttribute(b64(d.F, Uint16Array), 1));
+  return geoSurf[q] = g;
+}
+function matDoSurfista(cores) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, skinning: true, roughness: 0.62, metalness: 0 }), u = m.userData.u = { uTinta: { value: [new THREE.Color(0xffffff), ...cores.map(c => new THREE.Color(c))] }, uMolhado: { value: 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'attribute float tinta; varying float vTinta;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTinta=tinta;');
+    sh.fragmentShader = 'uniform vec3 uTinta[5]; uniform float uMolhado; varying float vTinta;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n int ti=int(vTinta+0.5); vec3 tc=ti==0?uTinta[0]:ti==1?uTinta[1]:ti==2?uTinta[2]:ti==3?uTinta[3]:uTinta[4]; diffuseColor.rgb*=tc; if(ti!=0&&ti!=3) diffuseColor.rgb*=1.0-0.32*uMolhado;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(vTinta<0.5?0.3:vTinta<2.5?0.85:vTinta<3.5?0.58:0.5, vTinta<0.5?0.12:vTinta<2.5?0.45:0.27, uMolhado);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float bd=pow(1.0-max(dot(normalize(vViewPosition),normal),0.0),3.0); totalEmissiveRadiance+=diffuseColor.rgb*(vTinta>2.5&&vTinta<3.5?vec3(0.30,0.13,0.08):vec3(0.10))*bd;');   // a luz entra na pele nas beiradas
+  };
+  return m;
+}
+const CHARS = new Set();
+const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _va = new V3(), _vb = new V3();
+function makeChar(roupa = 0xff6f4f, roupa2 = 0xffd166, op = {}) {
+  const vis = op.vis || VISUAIS[0], root = new THREE.Group(), J = {}, B = {}, osso = (n, pai, x, y, z) => { const b = new THREE.Bone(); b.position.set(x, y, z); pai.add(b); B[n] = b; return b; };
+  osso('hips', root, 0, 0.95, 0); osso('spine', B.hips, 0, 0.1, 0); osso('head', B.spine, 0, 0.52, 0);
+  for (const [k, s] of [['L', 1], ['R', -1]]) {
+    osso('sh' + k, B.spine, 0.235 * s, 0.45, 0); osso('el' + k, B['sh' + k], 0, -0.3, 0); osso('wr' + k, B['el' + k], 0, -0.262, 0);
+    osso('hip' + k, B.hips, 0.095 * s, -0.03, 0); osso('kn' + k, B['hip' + k], 0, -0.44, 0); osso('an' + k, B['kn' + k], 0, -0.395, -0.012);
+    osso('mS' + k, B.spine, 0.235 * s, 0.45, 0); osso('mH' + k, B.hips, 0.095 * s, -0.03, 0); osso('mK' + k, B['hip' + k], 0, -0.44, 0); osso('mE' + k, B['sh' + k], 0, -0.3, 0);
+  }
+  osso('mSp', B.hips, 0, 0.1, 0); osso('mHd', B.spine, 0, 0.52, 0);
+  for (const n of ['hips', 'spine', 'head', 'shL', 'elL', 'shR', 'elR', 'hipL', 'knL', 'hipR', 'knR']) J[n] = B[n];
+  const ch = { B, J, pe: 1, molhado: 0 }; root.userData.ch = ch; root.userData.J = J;
+  // pose em que foi esculpido: braços a 40°
+  B.shL.rotation.z = SF.abre; B.shR.rotation.z = -SF.abre; charFix(ch, true); root.updateMatrixWorld(true);
+  const ossos = SF.ossos.map(n => B[n]), sk = new THREE.Skeleton(ossos);
+  const mat = matDoSurfista([roupa, roupa2, vis.pele, vis.cabelo]), m = new THREE.SkinnedMesh(geoDoSurfista(vis.quem + (op.leve ? '_leve' : '')), mat);
+  m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); ch.m = m; ch.mat = mat;
+  CHARS.add(ch); ch.root = root; B.shL.rotation.z = 0.08; B.shR.rotation.z = -0.08; charFix(ch);
   return root;
+}
+// juntas de apoio: metade do giro, e os pés chapados no chão ou na prancha
+const _qI = new THREE.Quaternion();
+function charFix(ch, escultura) {
+  const B = ch.B, meio = (m, q) => m.quaternion.copy(_qI).slerp(q, 0.5);
+  meio(B.mSp, B.spine.quaternion); meio(B.mHd, B.head.quaternion);
+  for (const k of ['L', 'R']) {
+    meio(B['mS' + k], B['sh' + k].quaternion); meio(B['mH' + k], B['hip' + k].quaternion); meio(B['mK' + k], B['kn' + k].quaternion); meio(B['mE' + k], B['el' + k].quaternion);
+    if (escultura) continue;
+    // tornozelo: desfaz a inclinação da perna até o limite da junta (~50°) e deixa o pé apontar para onde a perna aponta
+    _qa.copy(B.hips.quaternion).multiply(B['hip' + k].quaternion).multiply(B['kn' + k].quaternion);
+    _va.set(0, 1, 0).applyQuaternion(_qb.copy(_qa).invert());                       // "para cima" visto da canela
+    _q0.setFromUnitVectors(_vb.set(0, 1, 0), _va); const a = 2 * Math.acos(clamp(Math.abs(_q0.w), 0, 1)), lim = 0.95;
+    _q1.copy(_qI).slerp(_q0, (a > lim ? lim / a : 1) * ch.pe);
+    if (ch.pe < 1) _q1.multiply(_q0.setFromAxisAngle(_vb.set(1, 0, 0), 0.75 * (1 - ch.pe)));   // deitado: ponta do pé esticada
+    B['an' + k].quaternion.slerp(_q1, ch.suave || 1);
+  }
+  if (ch.mat) ch.mat.userData.u.uMolhado.value = ch.molhado;
 }
 
 /* ---------- Pranchas ----------
@@ -1093,16 +1201,18 @@ const PAINTS = [
 const boardDef = k => BOARDS[k] || BOARDS.short;
 const paintDef = k => PAINTS.find(p => p.k === k) || PAINTS[0];
 function applyBoardLook(g, type, paint) {
-  const B = boardDef(type), P = paintDef(paint), mt = g.userData.mats; if (!mt) return;
-  g.userData.look = type + '|' + paint;
-  g.scale.set(B.wid, B.thick || 1, B.len);
-  if (g === board && MODS.bigBoard) g.scale.multiplyScalar(1.8);   // brecha: só no seu jogo
-  mt.deck.color.set(P.deck); mt.stripe.color.set(P.stripe); mt.rail.color.set(P.rail);
+  if (!g.userData.malha) return;
+  if (!FORMAS[type]) type = 'short'; const P = paintDef(paint);
+  g.userData.look = type + '|' + paint; g.userData.tipo = type;
+  g.scale.setScalar(g === board && MODS.bigBoard ? 1.8 : 1);   // brecha: só no seu jogo
+  g.userData.malha.geometry = geoDaPrancha(type); g.userData.mat.map = pinturaPrancha(type, P.k); g.userData.mat.needsUpdate = true;
 }
 const curBoard = () => boardDef(CFG.board);
 const board = makeBoard();
 applyBoardLook(board, CFG.board, CFG.paint);
-const hero = makeChar();
+if (!Number.isInteger(CFG.visual) || !VISUAIS[CFG.visual]) CFG.visual = 0;
+const visMeu = () => VISUAIS[CFG.visual] || VISUAIS[0], ROUPA = [0xe8593b, 0xffd166];
+const hero = makeChar(ROUPA[0], ROUPA[1], { vis: visMeu() });
 const J = hero.userData.J;
 const rig = new THREE.Group(); scene.add(rig);
 scene.add(hero);
@@ -2139,6 +2249,7 @@ function runFrame(dt) {
   updateNet(dt);
   oddUpdate(dt);
   shakeT = Math.max(0, shakeT - dt * 1.4);
+  for (const ch of CHARS) if (ch.root.parent && ch.root.visible) charFix(ch);
   if (window.__mareCam) { const c = window.__mareCam; camera.position.set(c.p[0], c.p[1], c.p[2]); camera.lookAt(c.t[0], c.t[1], c.t[2]); }
   renderFrame(dt);
 }
@@ -2986,7 +3097,7 @@ function nameTag(text) {
 }
 function makeAvatar(peer) {
   const cols = PEER_COLS[hashStr(peer) % PEER_COLS.length];
-  const h = makeChar(cols[0], cols[1]), b = makeBoard(), tag = nameTag('Surfista');
+  const h = makeChar(cols[0], cols[1], { vis: VISUAIS[(hashStr(peer) >>> 5) % VISUAIS.length], leve: true }), b = makeBoard(), tag = nameTag('Surfista');
   scene.add(h); scene.add(b); scene.add(tag);
   const av = { h, b, tag, J: h.userData.J, tgt: null, fresh: true, name: '', sub: '', seen: 0, vel: new V3() };
   NET.avatars.set(peer, av);
@@ -3323,7 +3434,7 @@ function replayOffer() {
   pop('Replay da onda: aperte Q', 'ou o botão Replay');
 }
 function replayMakeActor() {
-  const h = makeChar(), b = makeBoard();
+  const h = makeChar(ROUPA[0], ROUPA[1], { vis: visMeu() }), b = makeBoard();
   h.visible = b.visible = false; scene.add(h); scene.add(b);
   REPLAY.actor = { h, b, J: h.userData.J };
 }
@@ -3678,12 +3789,12 @@ function morseSeq(word) {
 function oddInit() {
   const g = makeChar(0xd9d6cf, 0xcfcac0);
   const pale = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 1 });
-  g.traverse(o => { if (o.isMesh) { o.material = pale; o.castShadow = false; } });
+  pale.skinning = true; g.traverse(o => { if (o.isMesh) { o.material = pale; o.castShadow = false; } });
   const Jp = g.userData.J;
   Jp.hips.position.y = 0.28; Jp.hipL.rotation.x = -1.45; Jp.hipR.rotation.x = -1.45; Jp.knL.rotation.x = 1.55; Jp.knR.rotation.x = 1.55;
   Jp.head.rotation.x = 0.12; Jp.shL.rotation.z = 0.12; Jp.shR.rotation.z = -0.12;
   const b = makeBoard(); applyBoardLook(b, 'short', 'classica');
-  b.userData.mats.deck.color.setHex(0xd2cec6); b.userData.mats.stripe.color.setHex(0xa9a49a); b.userData.mats.rail.color.setHex(0x8f8a80);
+  b.userData.mat.map = null; b.userData.mat.color.setHex(0xb9b4aa);
   const grp = new THREE.Group(); g.position.set(0, 0.04, -0.1); grp.add(b, g); grp.visible = false; scene.add(grp);
   ODD.pale = grp;
   scene.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.color && o.material.color.getHex() === 0xfff1b8) ODD.lamp = o.material; });
