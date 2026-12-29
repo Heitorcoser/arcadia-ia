@@ -3672,7 +3672,7 @@ function onRoomPeers(ch) {
     else if (ei !== NET.seenEv[p.peer]) { NET.seenEv[p.peer] = ei; if (pr.ev) feed(av.name + ': ' + cleanMsg(pr.ev.t) + (pr.ev.s ? ' · ' + cleanMsg(pr.ev.s) : '')); }
     const ci = pr.cm && typeof pr.cm.i === 'number' ? pr.cm.i : 0;
     if (CHAT.seen[p.peer] === undefined) CHAT.seen[p.peer] = ci;
-    else if (ci !== CHAT.seen[p.peer]) { CHAT.seen[p.peer] = ci; const t = cleanMsg(pr.cm && pr.cm.t); if (t && !NET.muted.has(p.peer)) feed(av.name + ': ' + t, true); }
+    else if (ci !== CHAT.seen[p.peer]) { CHAT.seen[p.peer] = ci; const t = cleanMsg(pr.cm && pr.cm.t); if (t && !NET.muted.has(p.peer) && chatDaquiVale()) feed(av.name + ': ' + t, true); }
     // relógio do mar: amostra do anfitrião (o atraso da rede só faz subestimar, então vale a maior das amostras recentes)
     // só vale uma mensagem NOVA do anfitrião (está em ch.updated): a cópia guardada que chega quando você entra
     // pode ser de segundos atrás (aba dele parada) e atrasaria o mar
@@ -4184,15 +4184,31 @@ async function mpBrowse() {
    Enter abre, Enter manda, Esc fecha. A mensagem vai na presença (todo mundo na sala pode mandar, inclusive na sala
    do claude.ai), no máximo 120 letras e uma a cada 1,2 s. Quem recebe mostra como texto puro, nunca como HTML. */
 const cleanMsg = t => limpa(String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120));
+// Na Arcádia o chat é o do site, separado por idade: com ele ligado, o daqui não manda nem mostra nada.
+// Aberto direto pelo endereço do jogo (sem o site em volta) também não tem chat, porque ali não dá para saber a idade.
+function chatDoSite() {
+  try { if (window.parent !== window && window.parent.ArcadiaChat) return window.parent.ArcadiaChat; } catch (e) { }
+  return null;
+}
+function chatDaquiVale() {
+  const site = chatDoSite(); if (site) return site.ligado() !== true;
+  return !(window.parent === window && /\.github\.io$/.test(location.hostname));
+}
 function chatOpen() {
   if (!NET.room) return;
+  if (!chatDaquiVale()) {
+    const site = chatDoSite(); if (!site) { feed('O chat fica dentro da Arcádia. Abra o jogo por lá.'); return; }
+    if (document.pointerLockElement) document.exitPointerLock();
+    for (const k in keys) keys[k] = false;
+    site.abrir('sala'); return;
+  }
   $('chatBox').hidden = false; const i = $('chatIn'); i.value = ''; i.focus();
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
 }
 function chatClose() { $('chatBox').hidden = true; $('chatIn').blur(); }
 function chatSend(t) {
-  t = cleanMsg(t); if (!t || !NET.room) return;
+  t = cleanMsg(t); if (!t || !NET.room || !chatDaquiVale()) return;
   const now = performance.now();
   if (now - CHAT.last < 1200) { feed('Espere um pouco para mandar outra mensagem.'); return; }
   CHAT.last = now; CHAT.n++; NET.chat = { i: CHAT.n, t };
@@ -4487,7 +4503,7 @@ function mpRender() {
    - O endereço do site leva "&t=hora" para o app não reaproveitar a página guardada (até 10 min velha).
    - Se sair um app novo (APK/EXE), aparece um aviso com o link da release.
    A versão e de onde o jogo está rodando aparecem no menu de Configurações. */
-const GAME_VERSION = '2.0.0';
+const GAME_VERSION = '2.0.1';
 const APP_SITE = 'https://heitorcoser.github.io/mare-dourada/';
 const APP_INFO = { version: GAME_VERSION, where: 'site' };
 function showVersion() { const el = document.getElementById('verInfo'); if (el) el.textContent = 'Versão ' + APP_INFO.version + ' · ' + APP_INFO.where; }

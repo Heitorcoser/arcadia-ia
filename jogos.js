@@ -769,7 +769,7 @@ window.ARCADIA_VERSAO = "1.73.0";
 window.JOGOS = [
   {
     id: "mare-dourada",
-    versao: "2.0.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "2.0.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-29",
     nome: "Maré Dourada",
     genero: "Esporte",
