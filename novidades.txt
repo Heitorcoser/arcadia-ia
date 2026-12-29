@@ -52,6 +52,12 @@
 #  Não precisa mudar a versão do site para publicar só um texto.
 # ======================================================================
 
+[2026-12-29 04:53]
+tipo: novo
+jogo: nao-e-que-eu-goste
+titulo: Não É Que Eu Goste de Você!
+texto: Shizuka tem 25 anos, conserta motos e jura que não liga para você. More 14 dias com ela e descubra o que ela quer dizer de verdade. São 12 minijogos e 5 finais. A voz é em japonês, com legenda em português, e parte das falas é só texto. Para 12 anos ou mais.
+
 [2026-12-29 04:49]
 tipo: novo
 jogo: ultimo-a-sair
