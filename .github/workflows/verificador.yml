@@ -4,6 +4,10 @@
 # Precisa de 2 segredos em Settings → Secrets and variables → Actions:
 #   ARCADIA_SERVIDOR            = o link /exec do servidor de contas
 #   ARCADIA_VERIFICADOR_CHAVE   = a mesma chave de VERIFICADOR_CHAVE nas propriedades do script
+#
+# O código dos jogos (de desconhecidos) roda longe da chave: cada jogo num processo próprio, com ambiente vazio,
+# como o usuário "jogos" (não lê o processo que tem a chave, não usa sudo, só LÊ uma cópia dos arquivos em /srv/arcadia)
+# e com a proteção (sandbox) do Chrome ligada. Nada sai da máquina além do resultado (sem artefato com o conteúdo).
 name: Verificador de jogos
 
 on:
@@ -21,12 +25,14 @@ permissions:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: verificador
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -39,11 +45,23 @@ jobs:
           key: verificador-${{ hashFiles('verificador/package.json') }}
       - name: Instalar
         run: npm install --no-audit --no-fund
-      - name: Conferir o ffmpeg (tira os quadros dos vídeos e GIFs)
+      - name: Conferir o ffmpeg (quadros dos vídeos e sons)
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Usuário separado para os jogos (sem chave, sem sudo, só leitura nos arquivos)
+        working-directory: .
+        run: |
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin jogos
+          sudo mkdir -p /srv/arcadia
+          sudo rsync -a --delete --exclude .git --exclude verificador/.modelos ./ /srv/arcadia/
+          sudo chown -R root:root /srv/arcadia && sudo chmod -R a+rX,go-w /srv/arcadia
+          # o Chrome com a proteção ligada precisa disso no Ubuntu 24 (vale só para esta máquina do GitHub, que é apagada no fim)
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Verificar jogos novos
         env:
           ARCADIA_SERVIDOR: ${{ secrets.ARCADIA_SERVIDOR }}
           ARCADIA_VERIFICADOR_CHAVE: ${{ secrets.ARCADIA_VERIFICADOR_CHAVE }}
           MODELOS_CACHE: .modelos
+          ARCADIA_USUARIO_JOGOS: jogos
+          ARCADIA_RAIZ_JOGOS: /srv/arcadia
+          ARCADIA_CLI_NAVEGADOR: /srv/arcadia/verificador/navegador-cli.mjs
         run: node verificar.mjs

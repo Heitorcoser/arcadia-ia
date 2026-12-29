@@ -40,6 +40,8 @@ A ordem do passo 3 importa: se implantar antes de dar a permissão, o servidor p
 - **O que o jogo baixa enquanto roda:** imagens, sons e vídeos que o jogo busca durante o jogo, mesmo com o link montado em pedaços no código. Jogo que busca coisas de fora é olhado de novo uma vez por dia.
 - **Texto:** lê o texto dos scripts, das Guis e dos nomes das peças, e também o que aparece na tela e o que o jogo manda a voz do navegador falar. Termos fortes (pornografia, abuso infantil, ofensa racial, nazismo) bloqueiam o jogo. Palavrão comum não bloqueia; no site ele vira `####`.
 - **Sons:** os sons dentro do jogo, os de links e os que ele baixa rodando passam pelo Whisper (fala → texto), até 6 sons e 45 s de cada. Se a fala tiver termo forte, o jogo é bloqueado.
+- **Isolado da chave:** cada jogo roda num processo próprio, sem segredo nenhum no ambiente, como outro usuário do sistema (`jogos`), que só lê uma cópia dos arquivos e não usa sudo. O Chrome roda com a proteção (sandbox) ligada. O que volta do jogo é lido só como dados (fotos, textos e sons com nome e tamanho fixos).
+- **Falha não libera:** se o jogo travar, derrubar o Chrome ou passar de 90 s, ele fica esperando a próxima rodada. Nunca é aprovado sem rodar.
 - **Cada edição:** publicar de novo cria uma versão nova, que passa por tudo outra vez antes de aparecer (contas com selo aparecem na hora e são verificadas logo depois).
 
 ## O que ele não pega

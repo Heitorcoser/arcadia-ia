@@ -23,6 +23,8 @@ jobs:
         working-directory: verificador
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -41,7 +43,20 @@ jobs:
         env:
           MODELOS_CACHE: .modelos
         run: node teste.mjs --modelos
-      - name: Jogo rodando no Chrome
+      - name: Usuário separado para os jogos (sem chave, sem sudo, só leitura nos arquivos)
+        working-directory: .
+        run: |
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin jogos
+          sudo mkdir -p /srv/arcadia
+          sudo rsync -a --delete --exclude .git --exclude verificador/.modelos ./ /srv/arcadia/
+          sudo chown -R root:root /srv/arcadia && sudo chmod -R a+rX,go-w /srv/arcadia
+          # o Chrome com a proteção ligada precisa disso no Ubuntu 24 (vale só para esta máquina do GitHub, que é apagada no fim)
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Jogo rodando no Chrome (isolado, como o usuário dos jogos)
+        env:
+          ARCADIA_USUARIO_JOGOS: jogos
+          ARCADIA_RAIZ_JOGOS: /srv/arcadia
+          ARCADIA_CLI_NAVEGADOR: /srv/arcadia/verificador/navegador-cli.mjs
         run: node teste-navegador.mjs
       - name: Fala → texto (Whisper)
         env:

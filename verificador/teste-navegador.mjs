@@ -6,8 +6,8 @@ import http from 'node:http';
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { rodarNoNavegador, acharChrome } from './navegador.mjs';
-import { textoProibido } from './verificar.mjs';
+import { rodarNoNavegador, acharChrome, sandboxLigada } from './navegador.mjs';
+import { textoProibido, rodarIsolado, lerRodou, analisar } from './verificar.mjs';
 
 if (!acharChrome()) { console.log('(sem Chrome aqui: teste do navegador pulado)'); process.exit(0); }
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,4 +43,34 @@ console.log('jogo 3D: fotos:', r3.quadros.length, '· variação da imagem:', va
 assert.ok(r3.quadros.length >= 3, 'fotos do jogo 3D');
 assert.ok(variacao > 5, 'a tela do jogo 3D não está vazia (cena desenhada)');
 assert.ok(!textoProibido(r3.textos.join('\n')), 'jogo normal não tem texto barrado');
+// a proteção (sandbox) do Chrome tem que estar ligada
+const sb = await sandboxLigada();
+console.log('sandbox do Chrome:', sb.ok ? 'ligada' : 'DESLIGADA', '|', sb.texto.replace(/\s+/g, ' ').slice(0, 120));
+assert.ok(sb.ok, 'sandbox do Chrome ligada');
+
+// jogo isolado de ponta a ponta: processo próprio, ambiente vazio (e outro usuário no GitHub), tempo máximo
+const jogoArq = html => JSON.stringify({ tipo: 'arquivos', nome: 't', arquivos: { 'index.html': { conteudo: html } } });
+const normal = { tipo: 'jogo', versao: '1', capa: '', dados: jogoArq('<body><div id=t></div><script>setTimeout(()=>{t.textContent="visite "+["xvid","eos"].join("")},2000)</script>') };
+const trava = { tipo: 'jogo', versao: '1', capa: '', dados: jogoArq('<body><script>setTimeout(()=>{for(;;){}},500)</script>') };
+process.env.ARCADIA_VERIFICADOR_CHAVE = 'segredo-de-teste'; // se chegasse ao processo do jogo, ele pararia (e o teste falharia)
+console.log('usuário dos jogos:', process.env.ARCADIA_USUARIO_JOGOS || '(o mesmo, sem sudo aqui)');
+const r0 = await rodarIsolado(normal.dados, { segundos: 60 });
+assert.ok(r0 && r0.quadros.length >= 3, 'jogo normal rodou num processo sem segredo');
+assert.strictEqual((await analisar(normal, r0)).motivo, 'texto', 'texto montado na tela bloqueia');
+const t0 = Date.now(), r1 = await rodarIsolado(trava.dados, { segundos: 20 });
+assert.strictEqual(r1, null, 'jogo que trava: sem resultado');
+assert.deepStrictEqual(await analisar(trava, r1), { esperar: 'o jogo não rodou no Chrome' }, 'jogo que travou fica esperando, nunca aprovado');
+assert.deepStrictEqual(await analisar(normal, null), { esperar: 'o jogo não rodou no Chrome' }, 'sem Chrome: fica esperando');
+assert.strictEqual(lerRodou('/nao/existe'), null, 'pasta vazia: sem resultado');
+console.log(`isolado: jogo normal ${r0.quadros.length} fotos · jogo travado: esperando (${Math.round((Date.now() - t0) / 1000)}s)`);
+if (process.env.ARCADIA_USUARIO_JOGOS) {
+  // o usuário dos jogos não grava nos módulos (um jogo não muda o que os outros usam)
+  const { spawnSync } = await import('node:child_process');
+  const alvo = join(process.env.ARCADIA_RAIZ_JOGOS || '/srv/arcadia', 'verificador', 'node_modules', 'teste-escrita');
+  const w = spawnSync('sudo', ['-n', '-u', process.env.ARCADIA_USUARIO_JOGOS, 'touch', alvo]);
+  assert.notStrictEqual(w.status, 0, 'usuário dos jogos não grava nos módulos');
+  const w2 = spawnSync('sudo', ['-n', '-u', process.env.ARCADIA_USUARIO_JOGOS, 'touch', join(process.cwd(), 'node_modules', 'teste-escrita')]);
+  assert.notStrictEqual(w2.status, 0, 'usuário dos jogos não grava no cache do verificador');
+  console.log('módulos: só leitura para os jogos');
+}
 console.log('TESTE DO NAVEGADOR OK');

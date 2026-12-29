@@ -20,11 +20,10 @@ import * as tf from '@tensorflow/tfjs';
 import * as nsfwjs from 'nsfwjs';
 import { pipeline, RawImage, env } from '@huggingface/transformers';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, chmodSync, rmSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
-import { rodarNoNavegador } from './navegador.mjs';
 
 const RAIZ_SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
 // o mesmo filtro de palavras do site (filtro.js)
@@ -179,43 +178,56 @@ async function servidor(acao, dados = {}) {
   return j;
 }
 
-async function verificarJogo(p) {
-  const j = await servidor('verificadorBaixar', { id: p.id });
+/* ---- o que voltou do Chrome (trabalho "rodar", sem chave): só dados, lidos com nomes fixos e limites ---- */
+const MAX_QUADROS = 40, TIPO_MIDIA = /^(image|audio|video)\/[\w.+-]{1,40}$/;
+export function lerRodou(pasta) {
+  let meta; try { meta = JSON.parse(readFileSync(join(pasta, 'meta.json'), 'utf8')); } catch (e) { return null; }
+  if (!meta || meta.ok !== true) return null;
+  const quadros = [], midias = [];
+  const n = Math.min(Number(meta.quadros) || 0, MAX_QUADROS);
+  for (let k = 0; k < n; k++) { try { const b = readFileSync(join(pasta, 'quadro-' + k + '.jpg')); if (b.length <= MAX_BYTES) quadros.push(b); } catch (e) {} }
+  (Array.isArray(meta.midias) ? meta.midias : []).slice(0, 30).forEach((m, k) => {
+    const tipo = String((m && m.tipo) || ''); if (!TIPO_MIDIA.test(tipo)) return;
+    try { const b = readFileSync(join(pasta, 'midia-' + k + '.bin')); if (b.length <= MAX_BYTES) midias.push({ tipo, bytes: b }); } catch (e) {}
+  });
+  const textos = (Array.isArray(meta.textos) ? meta.textos : []).map(t => String(t).slice(0, 20000)).slice(0, 20);
+  const falas = (Array.isArray(meta.falas) ? meta.falas : []).map(t => String(t).slice(0, 2000)).slice(0, 50);
+  return { quadros, midias, textos, falas, externas: !!meta.externas };
+}
+export const precisaRodar = j => j && j.tipo === 'jogo' && (() => { try { const o = JSON.parse(j.dados); return !!o && typeof o === 'object'; } catch (e) { return false; } })();
+
+/* decide um conteúdo. Devolve { esperar } quando falta o jogo rodando: nada é liberado sem passar por tudo
+   (Chrome que travou, caiu ou demorou demais deixa o jogo esperando a próxima rodada, nunca aprovado). */
+export async function analisar(j, rodou) {
   const { embutidas, links, videos, sons } = juntarImagens(j.capa, j.dados);
   const perfil = j.tipo === 'perfil';
   const imagens = embutidas.slice(0, MAX_IMAGENS);
+  let motivo = '', videosLidos = 0, externas = links.length > 0, sonsOuvidos = 0;
+  // texto dos scripts, Guis e nomes de peças (antes de tudo: não precisa de modelo)
+  if (!perfil && textoProibido(textosDoProjeto(j.dados))) motivo = 'texto';
+  if (!motivo && precisaRodar(j)) {
+    if (!rodou) return { esperar: 'o jogo não rodou no Chrome' };
+    if (rodou.externas) externas = true;
+    if (textoProibido(rodou.textos.join('\n')) || textoProibido(rodou.falas.join('\n'))) motivo = 'texto';
+  }
   // vídeos e GIFs: os quadros entram na lista (num banner de perfil, um vídeo que não dá para ler é bloqueado)
-  let motivo = '', videosLidos = 0, externas = links.length > 0, quadrosJogo = 0, sonsOuvidos = 0;
-  for (const v of videos.slice(0, MAX_VIDEOS)) {
+  for (const v of motivo ? [] : videos.slice(0, MAX_VIDEOS)) {
     const q = await quadrosDoVideo(v);
     if (q) { imagens.push(...q); videosLidos++; } else if (perfil) motivo = 'video';
   }
   const linksSom = [];
-  for (const u of links.slice(0, MAX_EXTERNAS)) {
+  for (const u of motivo ? [] : links.slice(0, MAX_EXTERNAS)) {
     if (EXT_AUDIO.test(u.split(/[?#]/)[0])) { linksSom.push(u); continue; }
     if (imagens.length >= MAX_IMAGENS + MAX_VIDEOS * QUADROS_POR_VIDEO) break;
     const b = await baixarImagem(u); if (b) imagens.push(b);
   }
-  // texto dos scripts, Guis e nomes de peças
-  if (!motivo && !perfil && textoProibido(textosDoProjeto(j.dados))) motivo = 'texto';
-  // o jogo rodando: fotos da tela, o que ele baixa, o texto na tela e o que ele fala
-  let rodou = null;
-  if (!motivo && j.tipo === 'jogo') {
-    let projeto = null; try { projeto = JSON.parse(j.dados); } catch (e) {}
-    if (projeto && typeof projeto === 'object') {
-      try { rodou = await rodarNoNavegador(projeto, { raiz: RAIZ_SITE }); } catch (e) { console.error(p.id + ': navegador: ' + e.message); }
+  if (rodou && !motivo) {
+    for (const m of rodou.midias) {
+      if (/^image\//.test(m.tipo)) imagens.push(m.bytes);
+      else if (/^video\//.test(m.tipo)) { const q = await quadrosDoVideo(m.bytes); if (q) imagens.push(...q); sons.push(m.bytes); }
+      else sons.push(m.bytes);
     }
-    if (rodou) {
-      if (rodou.externas) externas = true;
-      quadrosJogo = rodou.quadros.length;
-      if (textoProibido(rodou.textos.join('\n')) || textoProibido(rodou.falas.join('\n'))) motivo = 'texto';
-      for (const m of rodou.midias) {
-        if (/^image\//.test(m.tipo)) imagens.push(m.bytes);
-        else if (/^video\//.test(m.tipo)) { const q = await quadrosDoVideo(m.bytes); if (q) imagens.push(...q); sons.push(m.bytes); }
-        else sons.push(m.bytes);
-      }
-      imagens.push(...rodou.quadros);
-    }
+    imagens.push(...rodou.quadros);
   }
   let lidas = 0;
   for (const b of motivo ? [] : imagens) {
@@ -230,9 +242,43 @@ async function verificarJogo(p) {
       if (textoProibido(t)) { motivo = 'som'; break; }
     }
   }
+  return { motivo, externas, resumo: `${imagens.length} imagem(ns), ${lidas} lida(s), vídeos: ${videosLidos}/${videos.length}, links externos: ${links.length}, jogo rodando: ${rodou ? rodou.quadros.length + ' foto(s)' : 'não'}, sons: ${sonsOuvidos}/${sons.length}` };
+}
+
+/* ---- o jogo rodando fica longe da chave ----
+   Cada jogo roda num processo próprio, com ambiente vazio (nenhum segredo nem token) e, no GitHub Actions,
+   como outro usuário do sistema ("jogos", ARCADIA_USUARIO_JOGOS): ele não lê o processo que tem a chave e
+   não consegue gravar nos módulos nem nos modelos. O Chrome roda com a proteção (sandbox) ligada.
+   Travou, caiu ou passou do tempo: sem resultado, e o jogo fica esperando (nunca aprovado). */
+const CLI = process.env.ARCADIA_CLI_NAVEGADOR || join(dirname(fileURLToPath(import.meta.url)), 'navegador-cli.mjs');
+const matarUsuario = u => new Promise(fim => { const k = spawn('sudo', ['-n', 'pkill', '-KILL', '-u', u], { stdio: 'ignore' }); k.on('exit', fim); k.on('error', fim); });
+export async function rodarIsolado(dados, { segundos = 90 } = {}) {
+  const usuario = process.env.ARCADIA_USUARIO_JOGOS || '';
+  const pasta = mkdtempSync(join(tmpdir(), 'arc-jogo-'));
+  try {
+    const entrada = join(pasta, 'projeto.json'); writeFileSync(entrada, dados);
+    const PATH = process.env.PATH || '/usr/bin:/bin';
+    let cmd = process.execPath, args = [CLI, entrada, pasta], env = { PATH, HOME: pasta };
+    if (usuario) { chmodSync(pasta, 0o777); chmodSync(entrada, 0o644); cmd = 'sudo'; args = ['-n', '-u', usuario, 'env', '-i', 'PATH=' + PATH, 'HOME=' + pasta, process.execPath, ...args]; env = { PATH }; }
+    const ok = await new Promise(fim => {
+      const filho = spawn(cmd, args, { env, stdio: ['ignore', 'inherit', 'inherit'] });
+      const t = setTimeout(() => { filho.kill('SIGKILL'); fim(false); }, segundos * 1000);
+      filho.on('exit', code => { clearTimeout(t); fim(code === 0); });
+      filho.on('error', () => { clearTimeout(t); fim(false); });
+    });
+    if (usuario) await matarUsuario(usuario); // nada do jogo continua rodando depois (nem para mexer no próximo)
+    return ok ? lerRodou(pasta) : null;
+  } finally { rmSync(pasta, { recursive: true, force: true }); }
+}
+
+async function verificarJogo(p) {
+  const j = await servidor('verificadorBaixar', { id: p.id });
+  const rodou = precisaRodar(j) ? await rodarIsolado(j.dados) : null;
+  const r = await analisar(j, rodou);
+  if (r.esperar) return console.log(`${p.id}: fica esperando (${r.esperar})`);
   // só os números vão para o registro (nada de imagem, texto ou link)
-  console.log(`${p.id}: ${imagens.length} imagem(ns), ${lidas} lida(s), vídeos: ${videosLidos}/${videos.length}, links externos: ${links.length}, jogo rodando: ${rodou ? quadrosJogo + ' foto(s)' : 'não'}, sons: ${sonsOuvidos}/${sons.length} → ${motivo || 'ok'}`);
-  await servidor('verificadorResultado', { id: p.id, versao: j.versao, ok: !motivo, motivo, externas });
+  console.log(`${p.id}: ${r.resumo} → ${r.motivo || 'ok'}`);
+  await servidor('verificadorResultado', { id: p.id, versao: j.versao, ok: !r.motivo, motivo: r.motivo, externas: r.externas });
 }
 
 export async function principal() {

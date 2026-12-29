@@ -4,7 +4,8 @@
    - fotos da tela durante ~25 s (com cliques e teclas, como alguém jogando)
    - imagens, sons e vídeos que o jogo baixa enquanto roda (mesmo com link montado no código)
    - o texto que aparece na tela (HTML e Guis) e o que o jogo manda falar (voz do navegador)
-   O jogo roda numa aba isolada, sem conta e sem segredo nenhum: só os arquivos do site.
+   O jogo roda numa aba isolada, com a proteção do Chrome ligada, sem conta e sem segredo nenhum:
+   no GitHub Actions isso acontece num trabalho separado, numa máquina que não tem a chave do verificador.
    ========================================================================= */
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -43,12 +44,17 @@ export async function rodarNoNavegador(projeto, { raiz, segundos = 24, chrome = 
   if (!chrome) return null;
   const puppeteer = (await import('puppeteer-core')).default;
   const site = await servirSite(raiz);
-  const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  // Chrome com a proteção (sandbox) ligada e sem herdar variável nenhuma do processo (nada de segredo ou token)
+  const browser = await puppeteer.launch({ executablePath: chrome, headless: true, env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.HOME || '/tmp' },
+    args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const quadros = [], midias = [], vistos = new Set(), textos = [];
   let externas = false;
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 960, height: 540 });
+    // parece um navegador comum (um jogo que tenta perceber o robô tem menos pistas)
+    await page.setUserAgent((await browser.userAgent()).replace('HeadlessChrome', 'Chrome'));
+    await page.evaluateOnNewDocument(() => { try { Object.defineProperty(navigator, 'webdriver', { get: () => false }); } catch (e) {} });
     // guarda o que o jogo manda a voz do navegador falar
     await page.evaluateOnNewDocument(() => {
       window.__arcFalas = window.__arcFalas || [];
@@ -95,4 +101,15 @@ export async function rodarNoNavegador(projeto, { raiz, segundos = 24, chrome = 
     await browser.close().catch(() => {});
     await site.fechar().catch(() => {});
   }
+}
+
+// para o teste: confere se a proteção (sandbox) do Chrome está ligada
+export async function sandboxLigada(chrome = acharChrome()) {
+  const puppeteer = (await import('puppeteer-core')).default;
+  const b = await puppeteer.launch({ executablePath: chrome, headless: true, env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.HOME || '/tmp' } });
+  try {
+    const pg = await b.newPage(); await pg.goto('chrome://sandbox', { waitUntil: 'load' });
+    const t = await pg.evaluate(() => document.body.innerText);
+    return { ok: /adequately sandboxed|sandboxed adequadamente/i.test(t) && !/not adequately/i.test(t), texto: t.slice(0, 400) };
+  } finally { await b.close().catch(() => {}); }
 }
