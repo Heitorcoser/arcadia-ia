@@ -19,6 +19,13 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 > **Por que o iPhone não tem arquivo para baixar?** A Apple só deixa instalar apps pela App Store. Por isso, no iPhone a Arcádia é um *app web instalável* (PWA): mesmo ícone, tela cheia e atualização automática, sem loja.
 
+## Menu, Amigos e Mensagens
+
+- **`menu.js` + `menu.css`**: a barra de áreas (na lateral no computador, embaixo no celular), a gaveta dos três traços, a faixa de amigos da página inicial e a tela Amigos. Cada parte do `index.html` diz em que tela aparece com `data-em`; o começo do `menu.js` explica como pôr uma área nova.
+- **Celular**: as regras ficam no fim do `menu.css` (em pé até 620 px, deitado até 500 px de altura). O que abre por cima (ficha, jogo, perfil, conta) avisa `ArcadiaMenu.folha`, para o voltar do celular fechar isso antes de sair do site.
+- **`mensagens.js`**: junta o que aconteceu na conta. Os textos dos avisos do servidor ficam em `AVISOS`.
+- **Pessoas por idade**: pelo nome, cada um só acha gente da própria faixa (até 12, 13 a 17, 18 ou mais). Outra faixa, só pelo código de amigo. Quem separa é o servidor; com um servidor antigo o site não sugere ninguém e só aceita o código.
+
 ## Novidades
 
 Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no começo do arquivo). Jogos novos e a atualização atual de cada jogo já entram sozinhos, a partir de `jogos.js`. Para conferir antes de publicar: `node novidades.js`.

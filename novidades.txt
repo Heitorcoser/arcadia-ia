@@ -52,6 +52,11 @@
 #  Não precisa mudar a versão do site para publicar só um texto.
 # ======================================================================
 
+[2026-12-29 12:00]
+tipo: site
+titulo: Amigos na tela inicial e Mensagens
+texto: Agora você vê logo de cara quem está jogando, e entra no mesmo jogo com um toque. Mensagens avisa o que acontece na sua conta, como pedidos de amizade e Arcatix. No celular, as telas foram refeitas para usar com uma mão.
+
 [2026-12-29]
 tipo: site
 titulo: A Arcádia ganhou uma página de novidades
