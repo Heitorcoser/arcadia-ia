@@ -23,22 +23,33 @@
     if (t === tela && !voltar) { scrollTo({ top: 0 }); return; }
     if (tela) rolagem[tela] = scrollY;
     const busca = $('#busca'); if (tela === 'busca' && t !== 'busca' && busca.value) { busca.value = ''; busca.dispatchEvent(new Event('input')); }
+    if (t !== 'busca' && buscando() && tela && tela !== t) document.body.classList.remove('mn-buscando');
     tela = t; document.body.dataset.tela = t;
     $$('[data-em]').forEach(s => s.classList.toggle('mn-fora', !s.dataset.em.split(' ').includes(t)));
-    $$('[data-ir-tela]').forEach(a => { const on = a.dataset.irTela === t && !a.classList.contains('mn-todos'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    $$('[data-ir-tela]').forEach(a => { const on = a.dataset.irTela === t && !a.classList.contains('mn-todos'); a.classList.toggle('on', on); a.classList.toggle('perto', (a.dataset.tambem || '').split(' ').includes(t)); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (t !== 'busca') scrollTo({ top: voltar ? rolagem[t] || 0 : 0 });
     document.title = (t === 'inicio' || t === 'busca' ? '' : TELAS[t] + ' · ') + 'Arcádia IA' + (t === 'inicio' ? ' — Jogos criados por IA' : '');
-    if (t === 'amigos') { desenharAmigos(); carregarAmizades(); if (!perfis.lista && eu()) buscarPerfis(''); }
+    if (t === 'amigos') { desenharAmigos(); carregarAmizades(); if (perfis.lista === null && eu()) buscarPerfis(''); }
     if (t === 'mensagens') window.ArcadiaMensagens && ArcadiaMensagens.abrir();
     if (t === 'inicio') carregarAmizades();
   }
   const enderecoDe = t => t === 'inicio' || t === 'busca' ? '' : '#' + t;
   function ir(t) {
     if (!TELAS[t]) return; fecharGaveta();
-    if (location.hash !== enderecoDe(t)) history.pushState(null, '', location.pathname + location.search + enderecoDe(t));
+    const url = location.pathname + location.search + enderecoDe(t);
+    if (sobra()) history.replaceState(null, '', url); else if (location.hash !== enderecoDe(t)) history.pushState(null, '', url);
     mostrar(t);
   }
-  function peloEndereco() { const t = doEndereco(); if (t) mostrar(t, true); else if (!location.hash || location.hash === '#inicio') { if (tela !== 'busca') mostrar('inicio', true); } }
+  /* o que abre por cima (menu, ficha do jogo, jogo): o voltar do celular fecha isso antes de sair do site.
+     Quem fecha pelo X não chama history.back(): a parada fica marcada como "sobra" e a próxima abertura usa ela. */
+  const folhas = [], sobra = () => !!(history.state && history.state.sobra);
+  const folha = {
+    abriu(fechar) { if (folhas.includes(fechar)) return; try { if (sobra()) history.replaceState({ folha: 1 }, ''); else history.pushState({ folha: 1 }, ''); } catch (e) { return; } folhas.push(fechar); },
+    fechou(fechar) { const i = folhas.lastIndexOf(fechar); if (i < 0) return; folhas.splice(i, 1); if (history.state && history.state.folha) history.replaceState(folhas.length ? { folha: 1 } : { sobra: 1 }, ''); },
+  };
+  function peloEndereco(e) {
+    if (e && e.type === 'popstate' && folhas.length) { folhas.pop()(); return; }
+    const t = doEndereco(); if (t) mostrar(t, true); else if (!location.hash || location.hash === '#inicio') { if (tela !== 'busca') mostrar('inicio', true); } }
 
   /* ---------------- números nos ícones ---------------- */
   const pedidos = () => am ? (am.recebidos || []).length : pedidosDaPresenca;
@@ -55,8 +66,9 @@
     const s = $('.mn-saldo'); if (s) { s.hidden = !u; s.querySelector('b').textContent = u && u.dono ? 'Dono' : Number(u && u.arcatix || 0).toLocaleString('pt-BR'); }
     $$('.mn-eu').forEach(e => { e.innerHTML = u ? C().avatar(u, '') : ic('pessoa'); });
     $$('[data-eu] > span').forEach(e => { e.textContent = u ? 'Eu' : 'Entrar'; });
+    document.body.classList.toggle('mn-com-conta', !!u);
     if (id !== donoDe) { donoDe = id; am = null; amErro = ''; amQuando = 0; perfis = { lista: null }; if (id) carregarAmizades(); }
-    numeros(); desenharFaixa(); if (tela === 'amigos') { desenharAmigos(); if (id && !perfis.lista) buscarPerfis(''); }
+    numeros(); desenharFaixa(); if (tela === 'amigos') { desenharAmigos(); if (id && perfis.lista === null) buscarPerfis(''); }
   }
 
   /* ---------------- gaveta (os três traços) ---------------- */
@@ -78,8 +90,8 @@
   }
   let foco = null;
   const gavetaAberta = () => !$('#mn-gaveta').hidden;
-  function abrirGaveta() { foco = document.activeElement; desenharGaveta(); $('#mn-gaveta').hidden = false; document.documentElement.classList.add('mn-travada'); $('.mn-abrir').setAttribute('aria-expanded', 'true'); $('.mn-painel').focus({ preventScroll: true }); }
-  function fecharGaveta() { if (!gavetaAberta()) return; $('#mn-gaveta').hidden = true; document.documentElement.classList.remove('mn-travada'); $('.mn-abrir').setAttribute('aria-expanded', 'false'); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); }
+  function abrirGaveta() { foco = document.activeElement; desenharGaveta(); $('#mn-gaveta').hidden = false; document.documentElement.classList.add('mn-travada'); $('.mn-abrir').setAttribute('aria-expanded', 'true'); $('.mn-painel').focus({ preventScroll: true }); folha.abriu(fecharGaveta); }
+  function fecharGaveta() { if (!gavetaAberta()) return; $('#mn-gaveta').hidden = true; folha.fechou(fecharGaveta); document.documentElement.classList.remove('mn-travada'); $('.mn-abrir').setAttribute('aria-expanded', 'false'); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); }
 
   /* ---------------- amigos: buscar ---------------- */
   async function carregarAmizades(forcar) {
@@ -124,8 +136,10 @@
   let perfis = { lista: null }, pedidoN = 0, espera = 0, aviso = '';
   const botaoDe = k => { const r = relacao(k); return r === 'amigo' ? '<span class="mn-ja">Amigos</span>' : r === 'enviado' ? '<span class="mn-ja">Pedido enviado</span>' : r === 'recebido' ? amz('aceitar', k, 'Aceitar', 'primary') : amz('pedir', k, 'Adicionar', ''); };
   function relacao(k) { if (am) { if (am.amigos.some(x => x.id === k.id)) return 'amigo'; if (am.recebidos.some(x => x.id === k.id)) return 'recebido'; if (am.enviados.some(x => x.id === k.id)) return 'enviado'; return ''; } return k.relacao || ''; }
-  const amz = (ac, k, txt, cls) => `<button type="button" class="btn small ${cls}" data-amz="${ac}" data-id="${esc(k.id)}" data-nome="${esc(k.nome)}">${txt}</button>`;
-  const pessoa = (k, botoes, sub) => `<div class="mn-pessoa"><button type="button" class="mn-quem" data-ver-perfil="${esc(k.id)}">${C().avatar(k, '', k.online)}<span><b>${esc(k.nome)}${C().selos(k.selos && k.selos.length ? k.selos : k.selo)}</b><small class="${k.online ? 'on' : ''}">${esc(sub || (!k.online && k.vistoEm ? 'Visto ' : '') + onde(k))}</small></span></button>${botoes}</div>`;
+  const amz = (ac, k, txt, cls) => `<button type="button" class="btn small ${cls}" data-amz="${ac}" data-id="${esc(k.id)}" data-nome="${esc(k.nome)}" data-cod="${esc(k.codigo || '')}">${txt}</button>`;
+  // de quem não é amigo não aparece quando entrou nem o que joga
+  const desconhecido = (k, botoes) => pessoa({ ...k, online: false, vistoEm: 0 }, botoes, k.codigo ? 'Código ' + k.codigo : '');
+  const pessoa = (k, botoes, sub) => `<div class="mn-pessoa"><button type="button" class="mn-quem" data-ver-perfil="${esc(k.id)}">${C().avatar(k, '', k.online)}<span><b>${esc(k.nome)}${C().selos(k.selos && k.selos.length ? k.selos : k.selo)}</b>${sub === '' ? '' : `<small class="${k.online ? 'on' : ''}">${esc(sub || (!k.online && k.vistoEm ? 'Visto ' : '') + onde(k))}</small>`}</span></button>${botoes}</div>`;
   function desenharAmigos() {
     const t = $('#tela-amigos'); if (!t) return;
     if (!eu()) { t.innerHTML = `<div class="mn-cab"><h1>Amigos</h1></div><div class="mn-convite"><p><b>Entre para adicionar amigos.</b> Você vê quem está jogando, em qual jogo, e entra junto.</p><div><button type="button" class="btn primary" data-entrar="entrar">Entrar</button><button type="button" class="btn" data-entrar="criar">Criar conta</button></div></div>`; return; }
@@ -137,7 +151,7 @@
     if (!am) m.innerHTML = amErro ? `<div class="mn-erro">Seus amigos não carregaram. ${esc(amErro)} <button type="button" class="mn-link" data-amz-tentar>Tentar de novo</button></div>` : '<div class="mn-vazio">Carregando seus amigos…</div>';
     else {
       const on = am.amigos.filter(k => k.online), off = am.amigos.filter(k => !k.online), mais = verTodos ? off : off.slice(0, 30);
-      m.innerHTML = (am.recebidos.length ? `<section><h2>Querem ser seus amigos <span>${am.recebidos.length}</span></h2><div class="mn-lista">${am.recebidos.map(k => pessoa(k, amz('aceitar', k, 'Aceitar', 'primary') + amz('recusar', k, 'Recusar', ''))).join('')}</div></section>` : '')
+      m.innerHTML = (am.recebidos.length ? `<section><h2>Querem ser seus amigos <span>${am.recebidos.length}</span></h2><div class="mn-lista">${am.recebidos.map(k => pessoa(k, amz('aceitar', k, 'Aceitar', 'primary') + amz('recusar', k, 'Recusar', ''), k.adulto ? 'Não é da sua idade. Aceite só se conhecer.' : k.em ? 'Pediu ' + C().tempoAtras(k.em) : '')).join('')}</div></section>` : '')
         + (on.length ? `<section><h2>On-line agora <span>${on.length}</span></h2><div class="mn-bilhetes">${on.map(bilhete).join('')}</div></section>` : '')
         + (off.length ? `<section><h2>${on.length ? 'Off-line' : 'Seus amigos'} <span>${off.length}</span></h2><div class="mn-lista">${mais.map(k => pessoa(k, `<button type="button" class="mn-link fraco" data-amz="remover" data-id="${esc(k.id)}" data-nome="${esc(k.nome)}">Desfazer</button>`)).join('')}</div>${mais.length < off.length ? `<button type="button" class="btn small" data-amz-mais>Mostrar os outros ${off.length - mais.length}</button>` : ''}</section>` : '')
         + (!am.amigos.length ? `<div class="mn-vazio">${am.recebidos.length ? '' : 'Você ainda não tem amigos aqui. Procure pelo nome ou mande seu código.'}</div>` : '')
@@ -149,11 +163,16 @@
   function desenharAchados() {
     const a = $('.mn-achados'); if (!a) return; const p = perfis;
     a.innerHTML = p.erro ? `<div class="mn-erro">${esc(p.erro)} <button type="button" class="mn-link" data-achar-de-novo>Tentar de novo</button></div>` : !p.lista ? '<div class="mn-vazio">Carregando…</div>'
-      : (p.q ? '' : '<h3>Gente da Arcádia</h3>') + (p.lista.length ? `<div class="mn-lista">${p.lista.map(k => pessoa(k, botaoDe(k))).join('')}</div>` : `<div class="mn-vazio">${p.q ? 'Ninguém com esse nome ou código.' : 'Ainda não tem mais ninguém com conta. Chame seus amigos.'}</div>`) + (p.proximo ? '<button type="button" class="btn small" data-achar-mais>Mostrar mais</button>' : '');
+      : (p.q || !p.lista.length ? '' : '<h3>Gente da sua idade na Arcádia</h3>') + (p.lista.length ? `<div class="mn-lista">${p.lista.map(k => relacao(k) === 'amigo' ? pessoa(k, botaoDe(k)) : desconhecido(k, botaoDe(k))).join('')}</div>` : `<div class="mn-vazio">${p.q ? (p.soCodigo ? 'Ninguém com esse código. Peça para o seu amigo copiar o dele em Amigos.' : 'Ninguém com esse nome ou código.') : 'Peça o código do seu amigo e ponha aqui. O seu está no topo desta página.'}</div>`) + (p.proximo ? '<button type="button" class="btn small" data-achar-mais>Mostrar mais</button>' : '');
   }
   async function buscarPerfis(q, inicio = 0) {
     const n = ++pedidoN, c = C(); if (!inicio) { perfis = { lista: perfis.q === q ? perfis.lista : null, q }; desenharAchados(); }
-    const usar = j => { if (n !== pedidoN) return; perfis = { q, lista: inicio ? [...(perfis.lista || []), ...j.contas] : j.contas, proximo: q ? 0 : j.proximo }; desenharAchados(); };
+    // o servidor antigo não separa por idade (a resposta vem sem "porIdade"): aí só vale o código exato, e ninguém é sugerido
+    const usar = j => {
+      if (n !== pedidoN) return;
+      const cod = q.replace(/^#/, '').toUpperCase(), contas = j.porIdade || (eu() && eu().dono) ? j.contas : j.contas.filter(k => q && k.codigo === cod);
+      perfis = { q, soCodigo: !j.porIdade, lista: inicio ? [...(perfis.lista || []), ...contas] : contas, proximo: q || !j.porIdade ? 0 : j.proximo }; desenharAchados();
+    };
     try { if (q) usar(await c.api('buscarAmigos', { q })); else if (inicio) usar(await c.api('listarPerfis', { inicio })); else await c.apiRapida('listarPerfis', { inicio: 0 }, usar); }
     catch (e) { if (n === pedidoN) { if (inicio) toast(e.message); else { perfis = { q, erro: e.message }; desenharAchados(); } } }
   }
@@ -163,7 +182,7 @@
     if (ac === 'remover' && !confirm(`Desfazer a amizade com ${nome}?`)) return;
     b.disabled = true; const txt = b.textContent; b.textContent = 'Aguarde…';
     try {
-      const j = await C().api(ACOES[ac][0], { id, ...ACOES[ac][1] }), k = (am && [...am.recebidos, ...am.amigos, ...am.enviados].find(x => x.id === id)) || (perfis.lista || []).find(x => x.id === id);
+      const j = await C().api(ACOES[ac][0], { id, ...ACOES[ac][1], ...(ac === 'pedir' ? { codigo: b.dataset.cod } : {}) }), k = (am && [...am.recebidos, ...am.amigos, ...am.enviados].find(x => x.id === id)) || (perfis.lista || []).find(x => x.id === id);
       if (am && k) { // muda na tela já; a lista do servidor confirma depois
         const sem = l => l.filter(x => x.id !== id), a = { ...am, amigos: sem(am.amigos), recebidos: sem(am.recebidos), enviados: sem(am.enviados) }, n = { ...k, em: Date.now() };
         if (ac === 'aceitar' || (ac === 'pedir' && j.estado === 'aceita')) a.amigos = [n, ...a.amigos]; else if (ac === 'pedir') a.enviados = [n, ...a.enviados];
@@ -175,9 +194,15 @@
   }
   async function copiarCodigo() { if (!am) return; const t = am.meuCodigo; try { await navigator.clipboard.writeText(t); toast('Código copiado. Mande para o seu amigo.'); } catch (e) { toast('Seu código: ' + t); } }
 
+  /* ---------------- busca no celular: a lupa vira um campo no topo inteiro ---------------- */
+  const buscando = () => document.body.classList.contains('mn-buscando');
+  function fecharBusca() { document.body.classList.remove('mn-buscando'); $('#busca').blur(); }
+
   /* ---------------- cliques ---------------- */
   document.addEventListener('click', e => {
     const q = s => e.target.closest(s); let x;
+    if (q('[data-lupa]')) { document.body.classList.add('mn-buscando'); $('#busca').focus(); return; }
+    if (q('[data-lupa-fechar]')) { const b = $('#busca'); b.value = ''; b.dispatchEvent(new Event('input')); fecharBusca(); return; }
     if (q('[data-menu]')) { gavetaAberta() ? fecharGaveta() : abrirGaveta(); return; }
     if (e.target.id === 'mn-gaveta' || q('[data-fechar-gaveta]')) { fecharGaveta(); return; }
     if ((x = q('[data-ir-tela]'))) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); ir(x.dataset.irTela); return; }
@@ -203,15 +228,16 @@
   function iniciar(o) {
     jogos = o.jogos || []; capa = o.capa || capa; toast = o.toast || toast; donoDe = eu() ? String(eu().id) : '';
     if (window.ArcadiaMensagens) ArcadiaMensagens.iniciar({ aoMudar: numeros, aoNuvem: o.aoMudar });
-    $('#busca').addEventListener('input', e => { const v = e.target.value.trim(); if (v && tela !== 'busca') mostrar('busca'); else if (!v && tela === 'busca') mostrar(doEndereco() || 'inicio'); });
+    $('#busca').addEventListener('input', e => { const v = e.target.value.trim(); if (v && tela !== 'busca') mostrar('busca'); else if (!v && tela === 'busca') { const estava = buscando(); mostrar(doEndereco() || 'inicio'); if (estava) document.body.classList.add('mn-buscando'); } });
+    $('#busca').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); }); // fecha o teclado e deixa ver os resultados
     addEventListener('popstate', peloEndereco); addEventListener('hashchange', peloEndereco);
     addEventListener('arcadia-conta', contaMudou);
     addEventListener('arcadia-presenca', e => { const n = Number(e.detail && e.detail.pedidos) || 0, antes = pedidos(); pedidosDaPresenca = n; if (n !== antes) carregarAmizades(true); numeros(); });
     // quem está on-line muda: atualiza de 5 em 5 min, só com a página à vista e sem jogo aberto
     setInterval(() => { if (!document.hidden && !$('#player').classList.contains('open') && (tela === 'inicio' || tela === 'amigos')) carregarAmizades(true); }, 300000);
     const antes = window.arcadiaVoltar; // botão voltar do Android
-    window.arcadiaVoltar = () => { if (gavetaAberta()) { fecharGaveta(); return true; } if (antes && antes()) return true; if (tela && tela !== 'inicio') { ir('inicio'); return true; } return false; };
+    window.arcadiaVoltar = () => { if (folhas.length) { folhas[folhas.length - 1](); return true; } if (antes && antes()) return true; if (buscando()) { $('[data-lupa-fechar]').click(); return true; } if (tela && tela !== 'inicio') { ir('inicio'); return true; } return false; };
     mostrar(doEndereco() || 'inicio'); contaMudou(); carregarAmizades();
   }
-  window.ArcadiaMenu = { iniciar, ir, endereco: () => enderecoDe(tela), tela: () => tela };
+  window.ArcadiaMenu = { folha, iniciar, ir, endereco: () => enderecoDe(tela), tela: () => tela };
 })();

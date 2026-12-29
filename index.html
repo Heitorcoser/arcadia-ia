@@ -118,7 +118,7 @@
   .soon-ico{width:56px;height:56px;border-radius:16px;border:1px dashed var(--line2);display:grid;place-items:center;margin:0 auto 14px;color:var(--accent)}
   .card.soon h3{margin-bottom:8px}
   .card.soon p{-webkit-line-clamp:unset;color:var(--muted)}
-  .empty{color:var(--muted);padding:40px 0;text-align:center;grid-column:1/-1}
+  .empty a:not(.btn){color:#c4b5fd} .empty{color:var(--muted);padding:40px 0;text-align:center;grid-column:1/-1}
 
   /* ---------- modal ---------- */
   .overlay{position:fixed;inset:0;z-index:50;background:rgba(3,3,6,.78);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px}
@@ -280,10 +280,12 @@
       <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13.5" r="1"/><path d="M3 15.5 4.6 8.6A3 3 0 0 1 7.5 6.3h9a3 3 0 0 1 2.9 2.3L21 15.5a2.5 2.5 0 0 1-4.3 2.2L15 16H9l-1.7 1.7A2.5 2.5 0 0 1 3 15.5z"/></svg></span>
       <span><b>ARCÁDIA·IA</b><small>Jogos criados por inteligência artificial</small></span>
     </a>
+    <button type="button" class="mn-lupa" data-lupa aria-label="Buscar jogos"><svg class="mn-i" aria-hidden="true"><use href="#i-lupa"/></svg></button>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="busca" type="search" placeholder="Buscar" aria-label="Buscar jogos">
+      <input id="busca" type="search" placeholder="Buscar" aria-label="Buscar jogos" enterkeyhint="search">
     </label>
+    <button type="button" class="mn-link mn-cancelar" data-lupa-fechar>Cancelar</button>
     <a class="criar" href="studio/index.html" title="Abrir o Arcádia Studio"><svg class="mn-i" aria-hidden="true"><use href="#i-criar"/></svg><span>Criar jogo</span></a>
     <button type="button" class="mn-saldo" data-arc-planos="loja" hidden title="Seus Arcatix"><svg class="mn-i" aria-hidden="true"><use href="#i-moeda"/></svg><b>0</b></button>
   </div>
@@ -292,7 +294,7 @@
 <!-- áreas da Arcádia: na lateral no computador, embaixo no celular -->
 <nav class="mn-lado" aria-label="Áreas da Arcádia">
   <a href="#inicio" data-ir-tela="inicio"><svg class="mn-i" aria-hidden="true"><use href="#i-inicio"/></svg><span>Início</span></a>
-  <a href="#jogos" data-ir-tela="jogos"><svg class="mn-i" aria-hidden="true"><use href="#i-jogos"/></svg><span>Jogos</span></a>
+  <a href="#jogos" data-ir-tela="jogos" data-tambem="players marketplace"><svg class="mn-i" aria-hidden="true"><use href="#i-jogos"/></svg><span>Jogos</span></a>
   <a href="#amigos" data-ir-tela="amigos"><svg class="mn-i" aria-hidden="true"><use href="#i-amigos"/></svg><span>Amigos</span><b class="mn-num" data-num="amigos" hidden></b></a>
   <a href="#mensagens" data-ir-tela="mensagens"><svg class="mn-i" aria-hidden="true"><use href="#i-mensagens"/></svg><span>Mensagens</span><b class="mn-num" data-num="mensagens" hidden></b></a>
   <a class="so-pc" href="#players" data-ir-tela="players"><svg class="mn-i" aria-hidden="true"><use href="#i-players"/></svg><span>Players</span></a>
@@ -305,6 +307,10 @@
 <main class="wrap">
   <section class="mn-faixa" id="faixa-amigos" data-em="inicio" aria-label="Amigos"></section>
   <section class="hero" id="hero" data-em="inicio"></section>
+
+  <nav class="mn-abas" data-em="jogos players marketplace" aria-label="Jogos">
+    <a href="#jogos" data-ir-tela="jogos">Biblioteca</a><a href="#players" data-ir-tela="players">Players</a><a href="#marketplace" data-ir-tela="marketplace">Marketplace</a>
+  </nav>
 
   <section id="biblioteca" data-em="inicio jogos busca">
     <div class="section-head">
@@ -328,13 +334,14 @@
       <a class="mn-todos" href="#players" data-ir-tela="players">Ver todos</a>
       <div class="filters" id="filtros-p">
         <button class="filter active" data-fonte="todos">Todos</button>
-        <button class="filter" data-fonte="online">🌍 Online</button>
+        <button class="filter" data-fonte="online">Online</button>
         <button class="filter" data-fonte="comunidade">Comunidade</button>
         <button class="filter" data-fonte="local">Publicados neste navegador</button>
       </div>
-      <a class="criar" href="studio/index.html">🛠️ Criar no Studio</a>
+      <a class="criar" href="studio/index.html">Criar no Studio</a>
     </div>
-    <p class="players-intro">Jogos feitos por pessoas (e pelas IAs delas) no <a href="studio/index.html">Arcádia Studio</a>. Os <b>🌍 Online</b> foram publicados por quem tem conta e aparecem para todo mundo, com o selo <span class="verif">✓</span> de conta verificada. Os que você publica sem conta ficam só neste navegador.<br><span class="aviso-conta">Crie uma conta para publicar para todo mundo, curtir jogos e salvar suas notas na nuvem.</span></p>
+    <p class="players-intro">Jogos feitos por pessoas (e pelas IAs delas) no <a href="studio/index.html">Arcádia Studio</a>. Os <b>Online</b> foram publicados por quem tem conta e aparecem para todo mundo, com o selo <span class="verif">✓</span> de conta verificada. Os que você publica sem conta ficam só neste navegador.<br><span class="aviso-conta">Crie uma conta para publicar para todo mundo, curtir jogos e salvar suas notas na nuvem.</span></p>
+    <p class="mn-curta">Jogos feitos por quem usa o Arcádia Studio.</p>
     <div class="grid" id="grade-p"></div>
   </section>
   <div data-pl-banner data-em="marketplace"></div>
@@ -343,15 +350,16 @@
       <h2>Marketplace</h2>
       <a class="mn-todos" href="#marketplace" data-ir-tela="marketplace">Ver todos</a>
       <div class="filters" id="filtros-m">
-        <button class="filter active" data-mtipo="personagem">🧍 Personagens</button>
-        <button class="filter" data-mtipo="animacao">💃 Animações</button>
-        <button class="filter" data-mtipo="item">🧩 Itens para o Studio</button>
-        <button class="filter" data-mtipo="moldura">🖼️ Molduras de perfil</button>
-        <button class="filter" data-mtipo="visual">🎨 Visuais da Arcádia</button>
+        <button class="filter active" data-mtipo="personagem">Personagens</button>
+        <button class="filter" data-mtipo="animacao">Animações</button>
+        <button class="filter" data-mtipo="item">Itens para o Studio</button>
+        <button class="filter" data-mtipo="moldura">Molduras de perfil</button>
+        <button class="filter" data-mtipo="visual">Visuais da Arcádia</button>
       </div>
-      <a class="criar" id="criar-m" href="studio/index.html#personagem">🧍 Criar meu personagem</a>
+      <a class="criar" id="criar-m" href="studio/index.html#personagem">Criar meu personagem</a>
     </div>
-    <p class="players-intro">Personagens, animações, objetos e molduras criados pela comunidade no <a href="studio/index.html">Arcádia Studio</a>. Vista um personagem e ele aparece nos jogos do Studio; pegue animações para o seu personagem; use itens nos seus jogos; ponha uma moldura na sua foto de perfil (ou crie a sua no <a href="studio/molduras.html">🖼️ Studio de molduras</a>). Para publicar aqui é preciso ter conta.</p>
+    <p class="players-intro">Personagens, animações, objetos e molduras criados pela comunidade no <a href="studio/index.html">Arcádia Studio</a>. Vista um personagem e ele aparece nos jogos do Studio; pegue animações para o seu personagem; use itens nos seus jogos; ponha uma moldura na sua foto de perfil (ou crie a sua no <a href="studio/molduras.html">Studio de molduras</a>). Para publicar aqui é preciso ter conta.</p>
+    <p class="mn-curta">Feito pela comunidade no Arcádia Studio.</p>
     <div class="grid" id="grade-m"></div>
   </section>
 
@@ -467,7 +475,11 @@ window.ARCADIA_INICIAR = () => {
     }
     return h + "</span>";
   }
-  function rotulo(v) { return v ? `<b>${String(v).replace(".", ",")}</b> / 5 · ${PALAVRAS[v]}` : "Sem nota · clique nas estrelas"; }
+  const celular = () => matchMedia("(max-width:620px),(min-width:560px) and (max-height:500px)").matches; // a mesma conta do menu.css
+  const TOQUE = matchMedia("(pointer:coarse)").matches ? "toque" : "clique";
+  const curtaD = j => String(j.duracao || "").split(" (")[0];
+  const linhaJ = j => (curtaD(j) ? `<span class="dur">${esc(curtaD(j))} · </span>` : "") + esc(j.classificacao || "Livre");
+  function rotulo(v) { return v ? `<b>${String(v).replace(".", ",")}</b> / 5 · ${PALAVRAS[v]}` : "Sem nota · " + TOQUE + " nas estrelas"; }
   function pintar(el, v) { el.querySelectorAll(".star").forEach((s, k) => s.style.setProperty("--fill", Math.max(0, Math.min(1, v - k)) * 100 + "%")); }
 
   function definirNota(id, v) {
@@ -507,16 +519,18 @@ window.ARCADIA_INICIAR = () => {
   function renderHero() {
     const j = [...JOGOS].sort((a, b) => lancamento(b) - lancamento(a))[0];
     if (!j) { $("#hero").innerHTML = ""; return; }
+    $("#hero").dataset.detalhes = j.id;
     $("#hero").innerHTML = `
       <div class="hero-cover"><img src="${capaSrc(j)}" alt=""></div>
       <div class="hero-body">
         <span class="eyebrow"><i></i>Lançamento mais recente</span>
         <h1>${esc(j.nome)}</h1>
         <div class="chips">${j.plano ? `<span class="chip pro">⭐ Só ${esc(nomePlanoJ(j))}</span>` : ""}<span class="chip genre" style="${chipG(j)}">${esc(j.genero)}</span><span class="chip sub">${esc(j.subgenero)}</span><span class="chip">${esc(j.duracao)}</span><span class="chip">${esc(j.classificacao)}</span></div>
+        <small class="linha-cel"><b style="color:${corG(j)}">${esc(j.genero)}</b> · ${linhaJ(j)}</small>
         <p>${esc(j.sinopse)}</p>
         <div class="rating-row" style="margin-bottom:20px">${estrelasHTML(nota(j.id), j.id, 22)}<span class="rating-label">${rotulo(nota(j.id))}</span></div>
         <div class="actions">
-          <button class="btn primary" data-jogar="${j.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Jogar agora</button>
+          <button class="btn primary" data-jogar="${j.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Jogar<span class="agora"> agora</span></button>
           <button class="btn" data-detalhes="${j.id}">Ver detalhes</button>
         </div>
       </div>`;
@@ -539,6 +553,7 @@ window.ARCADIA_INICIAR = () => {
     $("#filtros").innerHTML = gens.map(g => `<button class="filter${g === filtro ? " active" : ""}" data-filtro="${esc(g)}">${esc(g)}</button>`).join("");
   }
 
+  const minimaJ = j => !/^livre$/i.test(j.classificacao || "");
   function renderGrade() {
     const q = busca.trim().toLowerCase();
     let lista = JOGOS.filter(j => (filtro === "Todos" || j.genero === filtro) &&
@@ -557,7 +572,7 @@ window.ARCADIA_INICIAR = () => {
         </div>
         <div class="card-body">
           <h3>${esc(j.nome)}</h3>
-          <div class="genre-line"><b style="color:${corG(j)}">${esc(j.genero)}</b> · <em>${esc(j.subgenero)}</em></div>
+          <div class="genre-line"><b style="color:${corG(j)}">${esc(j.genero)}</b><em> · ${esc(j.subgenero)}</em>${minimaJ(j) ? `<i> · ${esc(j.classificacao)}</i>` : ""}</div>
           <div class="rating-row">${estrelasHTML(nota(j.id), j.id, 17)}<span class="rating-label">${rotulo(nota(j.id))}</span></div>
           <p>${esc(j.sinopse)}</p>
           <div class="card-foot">
@@ -580,22 +595,25 @@ window.ARCADIA_INICIAR = () => {
   const novidadeDe = j => window.ArcadiaNovidades ? ArcadiaNovidades.doJogo(j) : j.novidades || ""; // texto de novidades.txt ou, sem ele, o de jogos.js
   function renderModal() {
     const j = jogoAberto; if (!j) return;
-    const s = st(j.id), av = avaliacoes[j.id] || {};
-    $("#modal").innerHTML = `
+    const s = st(j.id), av = avaliacoes[j.id] || {}, m = $("#modal");
+    // no celular as partes longas começam fechadas; depois de dar nota, continuam como a pessoa deixou
+    const antes = m.dataset.jogo === j.id ? new Set([...m.querySelectorAll(".dobra[open]")].map(d => d.dataset.d)) : null, cel = celular(); m.dataset.jogo = j.id;
+    const dobra = (d, tit, html) => `<details class="dobra" data-d="${d}"${!cel || (antes && antes.has(d)) ? " open" : ""}><summary>${tit}</summary>${html}</details>`;
+    m.innerHTML = `
       <button class="close" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="modal-cover"><img src="${capaSrc(j)}" alt=""></div>
       <div class="modal-body">
         <div class="chips">${j.plano ? `<span class="chip pro">⭐ Só ${esc(nomePlanoJ(j))}</span>` : ""}<span class="chip genre" style="${chipG(j)}">${esc(j.genero)}</span><span class="chip sub">${esc(j.subgenero)}</span>${(j.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
         <h2>${esc(j.nome)}</h2>
-        <div class="actions"><button class="btn primary" data-jogar="${j.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>${s.jogadas ? "Jogar de novo" : "Jogar"}</button></div>
+        <small class="linha-cel"><b style="color:${corG(j)}">${esc(j.genero)}</b> · ${linhaJ(j)}</small>
+        <div class="actions"><button class="btn fechar-cel" data-fechar>Fechar</button><button class="btn primary" data-jogar="${j.id}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>${s.jogadas ? "Jogar de novo" : "Jogar"}</button></div>
         <div class="cols">
           <div>
             <h4>Sobre o jogo</h4>
-            ${j.descricao.map(p => `<p class="d">${esc(p)}</p>`).join("")}
-            <h4>Mecânicas</h4>
-            <ul>${j.mecanicas.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
-            <h4>Como foi feito</h4>
-            <ul>${j.tecnologia.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
+            ${j.descricao.slice(0, 2).map(p => `<p class="d">${esc(p)}</p>`).join("")}
+            ${j.descricao.length > 2 ? dobra("mais", "Ler mais", j.descricao.slice(2).map(p => `<p class="d">${esc(p)}</p>`).join("")) : ""}
+            ${dobra("mecanicas", "Mecânicas", `<ul>${j.mecanicas.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`)}
+            ${dobra("feito", "Como foi feito", `<ul>${j.tecnologia.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`)}
           </div>
           <div>
             <div class="panel rate-big">
@@ -609,8 +627,7 @@ window.ARCADIA_INICIAR = () => {
               </div>
             </div>
             <div class="panel">
-              <h4>Ficha técnica</h4>
-              <div class="kv">
+              ${dobra("ficha", "Ficha técnica", `<div class="kv">
                 <span>Gênero</span><b>${esc(j.genero)}</b>
                 <span>Subgênero</span><b>${esc(j.subgenero)}</b>
                 <span>Criado por</span><b>${esc(j.criadoPor)}</b>
@@ -623,11 +640,10 @@ window.ARCADIA_INICIAR = () => {
                 <span>Partidas</span><b>${s.jogadas}</b>
                 <span>Tempo jogado</span><b>${s.tempo ? tempoFmt(s.tempo) : "—"}</b>
                 <span>Status</span><b>${s.concluido ? "Concluído ✓" + (s.finais?.length ? ` (${s.finais.length}/${j.finais || 1} finais)` : "") : "Não concluído"}</b>
-              </div>
+              </div>`)}
             </div>
             <div class="panel">
-              <h4>Controles</h4>
-              <div class="keys">${j.controles.map(([k, a]) => `<div><span>${esc(a)}</span><kbd>${esc(k)}</kbd></div>`).join("")}</div>
+              ${dobra("controles", "Controles", `<div class="keys">${j.controles.map(([k, a]) => `<div><span>${esc(a)}</span><kbd>${esc(k)}</kbd></div>`).join("")}</div>`)}
               ${j.avisos ? `<div class="warn">⚠ ${esc(j.avisos)}</div>` : ""}
             </div>
           </div>
@@ -645,8 +661,12 @@ window.ARCADIA_INICIAR = () => {
   function renderTudo() { renderHero(); renderStats(); renderFiltros(); renderGrade(); renderGradeP(); if (jogoAberto && $("#detalhes").classList.contains("open")) { const y = $("#detalhes").scrollTop; renderModal(); $("#detalhes").scrollTop = y; } }
 
   // ---------- ações ----------
-  function abrirDetalhes(id) { jogoAberto = JOGOS.find(j => j.id === id); renderModal(); $("#detalhes").classList.add("open"); $("#detalhes").scrollTop = 0; document.body.style.overflow = "hidden"; }
-  function fecharDetalhes() { $("#detalhes").classList.remove("open"); document.body.style.overflow = ""; }
+  function abrirDetalhes(id) { jogoAberto = JOGOS.find(j => j.id === id); renderModal(); $("#detalhes").classList.add("open"); $("#detalhes").scrollTop = 0; document.body.style.overflow = "hidden"; folha("abriu", fecharDetalhes); }
+  function fecharDetalhes() { if (!$("#detalhes").classList.contains("open")) return; $("#detalhes").classList.remove("open"); document.body.style.overflow = ""; folha("fechou", fecharDetalhes); }
+  // menu.js guarda o que está aberto por cima, para o voltar do celular fechar isso antes de sair do site
+  function folha(oque, fechar) { if (window.ArcadiaMenu) ArcadiaMenu.folha[oque](fechar); }
+  // location.replace: abrir um jogo não cria uma parada a mais no botão voltar
+  function noQuadro(url) { const f = $("#frame"); try { f.contentWindow.location.replace(new URL(url, location.href).href); } catch (e) { f.src = url; } }
 
   // jogos só de um plano (ex.: plano: "pro"): quem não tem vê a tela de planos (com o teste grátis)
   const nomePlanoJ = j => (window.ArcadiaConta && ArcadiaConta.nomesPlanos && ArcadiaConta.nomesPlanos[j.plano]) || { pro: "Pro", promax: "Pro Max", devpro: "Developer Pro", devpromax: "Developer Pro Max" }[j.plano] || j.plano;
@@ -667,8 +687,8 @@ window.ARCADIA_INICIAR = () => {
     st(j.id).jogadas++; gravar(LS_ST, stats);
     $("#player-nome").textContent = j.nome + (j.versao ? " · v" + j.versao : "");
     // ?v= faz o app/navegador baixar o arquivo novo do jogo em vez de usar um velho do cache
-    $("#frame").src = j.caminho + "?v=" + encodeURIComponent(j.versao || window.ARCADIA_VERSAO || "");
-    $("#player").classList.add("open");
+    noQuadro(j.caminho + "?v=" + encodeURIComponent(j.versao || window.ARCADIA_VERSAO || ""));
+    $("#player").classList.add("open"); folha("abriu", sairDoJogo);
     document.body.style.overflow = "hidden";
     inicioSessao = performance.now();
     setTimeout(() => $("#frame").focus(), 300);
@@ -679,8 +699,8 @@ window.ARCADIA_INICIAR = () => {
     if (!$("#player").classList.contains("open")) return;
     const j = jogoAberto;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    $("#frame").src = "about:blank";
-    $("#player").classList.remove("open");
+    noQuadro("about:blank");
+    $("#player").classList.remove("open"); folha("fechou", sairDoJogo);
     if (window.ArcadiaPlanos) ArcadiaPlanos.saiuDoJogo($("#player"));
     if (window.ArcadiaConta && ArcadiaConta.jogando) ArcadiaConta.jogando('');
     document.body.style.overflow = "";
@@ -823,8 +843,8 @@ window.ARCADIA_INICIAR = () => {
     const j = achaP(chave); if (!j) return;
     jogoAberto = null;
     $("#player-nome").textContent = j.nome + " · por " + (j.autor || "Anônimo");
-    $("#frame").src = urlP(j);
-    $("#player").classList.add("open");
+    noQuadro(urlP(j));
+    $("#player").classList.add("open"); folha("abriu", sairDoJogo);
     document.body.style.overflow = "hidden";
     setTimeout(() => $("#frame").focus(), 300);
     if (window.ArcadiaPlanos) ArcadiaPlanos.entrouNoJogo($("#player"), { online: j.fonte === "online", id: j.id, nome: j.nome, autorId: j.autorId });
@@ -862,10 +882,10 @@ window.ARCADIA_INICIAR = () => {
   /* ---------- Marketplace: personagens, animações e itens da comunidade ---------- */
   let mTipo = "personagem", mercado = [];
   const MK = { personagem: ["🧍", "Vestir"], animacao: ["💃", "Pegar"], item: ["🧩", "Usar no Studio"], moldura: ["🖼️", "Usar no perfil"], visual: ["🎨", "Usar"] };
-  const CRIAR_M = { moldura: ["studio/molduras.html", "🖼️ Criar uma moldura"], visual: ["#criar-visual", "🎨 Criar um visual (Pro Max)"] };
+  const CRIAR_M = { moldura: ["studio/molduras.html", "Criar uma moldura"], visual: ["#criar-visual", "Criar um visual (Pro Max)"] };
   function marcarFiltroM() {
     document.querySelectorAll("#filtros-m .filter").forEach(b => b.classList.toggle("active", b.dataset.mtipo === mTipo));
-    const a = $("#criar-m"), c = CRIAR_M[mTipo] || ["studio/index.html#personagem", "🧍 Criar meu personagem"]; if (a) { a.href = c[0]; a.textContent = c[1]; }
+    const a = $("#criar-m"), c = CRIAR_M[mTipo] || ["studio/index.html#personagem", "Criar meu personagem"]; if (a) { a.href = c[0]; a.textContent = c[1]; }
   }
   // link direto: index.html#marketplace=moldura abre já no filtro certo
   function irParaMercado(primeira) {
@@ -890,7 +910,7 @@ window.ARCADIA_INICIAR = () => {
           <div class="card-foot"><span class="meta"><span>${i.jogadas} usos</span></span><span class="acoes-p">
             <button class="btn small curtir ${i.curti ? "on" : ""}" data-curtir="${esc(i.id)}">${i.curti ? "❤️" : "🤍"} ${i.curtidas || 0}</button>
             <button class="btn small primary" data-usar-m="${esc(i.id)}">${verbo}</button></span></div></div></article>`).join("")
-      : `<div class="empty">Nada aqui ainda. ${mTipo === "item" ? "No Studio, clique com o botão direito num modelo → Publicar no Marketplace." : mTipo === "visual" ? 'Publique o primeiro pelo <a href="#criar-visual">🎨 Studio de customização</a> (Pro Max)!' : mTipo === "moldura" ? 'Crie a primeira no <a href="studio/molduras.html">🖼️ Studio de molduras</a> e publique!' : 'Crie no <a href="studio/index.html#personagem">🧍 criador de personagem</a> e publique!'}</div>`;
+      : q ? `<div class="empty">Nada no Marketplace com “${esc(busca)}”.</div>` : `<div class="empty">Nada aqui ainda. ${mTipo === "item" ? "No Studio, clique com o botão direito num modelo → Publicar no Marketplace." : mTipo === "visual" ? 'Publique o primeiro pelo <a href="#criar-visual">🎨 Studio de customização</a> (Pro Max)!' : mTipo === "moldura" ? 'Crie a primeira no <a href="studio/molduras.html">🖼️ Studio de molduras</a> e publique!' : 'Crie no <a href="studio/index.html#personagem">🧍 criador de personagem</a> e publique!'}</div>`;
   }
   function lerAvatar() { try { return JSON.parse(localStorage.getItem("arcadia.avatar")) || {}; } catch { return {}; } }
   function salvarAvatar(av) { av.atualizado = Date.now(); try { localStorage.setItem("arcadia.avatar", JSON.stringify(av)); } catch {} const C = Conta(); if (C && C.logado()) C.api("salvarNuvem", { chave: "avatar", valor: JSON.stringify(av) }).catch(() => {}); }

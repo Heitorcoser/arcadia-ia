@@ -2336,3 +2336,60 @@ SEM_FILA.mensagens = 1; // só lê
     } finally { lock.releaseLock(); }
   };
 })();
+
+/* ---------------------------- achar pessoas, por faixa de idade ----------------------------
+   Faixas: até 12, 13 a 17 e 18 ou mais. Pelo nome (e na lista de perfis) cada um só acha gente da
+   própria faixa. Quem não informou a data de nascimento não aparece pelo nome para ninguém.
+   Outra faixa (um primo, um irmão) só pelo código de amigo, que a pessoa passa por fora.
+   Quem não é amigo não vê quando a conta apareceu nem o que está jogando.
+   O dono continua vendo todos, para dar selo e tirar foto imprópria. */
+function faixaDe(email) { return faixasDe()[String(email || '').toLowerCase()] || ''; }
+function faixasDe() { // uma leitura da aba para a lista inteira
+  var m = {}, hoje = diaBR();
+  linhas('Idades').forEach(function (l) { var n = textoNascimento(l.nascimento); if (!n) return; var i = idadeEm(n, hoje); m[String(l.email).toLowerCase()] = i < 13 ? 'ate12' : i < 18 ? '13a17' : '18mais'; });
+  return m;
+}
+function mesmaFaixa(a, b, faixas) { var f = faixas || faixasDe(), x = f[String(a.email).toLowerCase()]; return !!x && x === f[String(b.email).toLowerCase()]; }
+(function () {
+  var buscar = ACOES.buscarAmigos, listar = ACOES.listarPerfis, pedir = ACOES.pedirAmizade, amizades = ACOES.listarAmizades, ver = ACOES.verPerfil;
+  function porId() { var m = {}; linhas('Contas').forEach(function (c) { m[String(c.id)] = c; }); return m; }
+  function semPresenca(k) { if (k.relacao !== 'amigo') { k.online = false; k.vistoEm = 0; k.jogo = ''; k.codigo = ''; } return k; }
+  ACOES.buscarAmigos = function (r) {
+    var eu = contaDoToken(r.token).conta, q = String(r.q || '').trim().replace(/^#/, '').toUpperCase();
+    if (ehCriador(eu)) { var d = buscar(r); d.porIdade = true; return d; }
+    if (q.length < 2) throw erro('Digite pelo menos 2 letras do nome, ou o código de amigo.');
+    var pres = mapaPresenca(), rel = relacoesDe(eu.id), fx = faixasDe();
+    var l = linhas('Contas').filter(function (c) {
+      if (!sim(c.verificado) || String(c.id) === String(eu.id)) return false;
+      return codigoAmigo(c.id) === q || (String(c.nome).toUpperCase().indexOf(q) >= 0 && (rel[String(c.id)] || mesmaFaixa(eu, c, fx)));
+    }).slice(0, 20);
+    return { porIdade: true, contas: l.map(function (c) { var k = cartaoConta(c, pres), pelo = k.codigo === q; k.relacao = rel[k.id] || ''; semPresenca(k); if (pelo) k.codigo = q; return k; }) };
+  };
+  ACOES.listarPerfis = function (r) {
+    var eu = contaDoToken(r.token).conta; if (ehCriador(eu)) return listar(r);
+    var pres = mapaPresenca(), rel = relacoesDe(eu.id), fx = faixasDe(), por = 30, ini = Math.max(0, Math.floor(Number(r.inicio) || 0));
+    var l = linhas('Contas').filter(function (c) { return sim(c.verificado) && String(c.id) !== String(eu.id) && mesmaFaixa(eu, c, fx); })
+      .sort(function (a, b) { return Number(b.criadoEm) - Number(a.criadoEm); });
+    return { porIdade: true, contas: l.slice(ini, ini + por).map(function (c) { var k = cartaoConta(c, pres); k.relacao = rel[k.id] || ''; return semPresenca(k); }), total: l.length, proximo: ini + por < l.length ? ini + por : 0 };
+  };
+  ACOES.pedirAmizade = function (r) {
+    var eu = contaDoToken(r.token).conta, outro = achar('Contas', 'id', String(r.id || ''));
+    if (outro && String(outro.id) !== String(eu.id) && !amizadeEntre(eu.id, outro.id) && !ehCriador(eu) && !mesmaFaixa(eu, outro) && String(r.codigo || '').trim().replace(/^#/, '').toUpperCase() !== codigoAmigo(outro.id))
+      throw erro('Para adicionar esta pessoa, peça o código de amigo dela e procure em Amigos.');
+    return pedir(r);
+  };
+  // quem é menor de 18 vê que o pedido veio de um adulto (ou de conta sem idade)
+  ACOES.listarAmizades = function (r) {
+    var res = amizades(r), eu = contaDoToken(r.token).conta, fx = faixasDe(), minha = fx[String(eu.email).toLowerCase()] || '', contas = porId();
+    if (minha !== '18mais') res.recebidos.forEach(function (k) { var c = contas[k.id], f = c ? fx[String(c.email).toLowerCase()] : ''; if (f === '18mais' || !f) k.adulto = true; });
+    res.recebidos.concat(res.enviados).forEach(function (k) { k.online = false; k.vistoEm = 0; k.jogo = ''; });
+    return res;
+  };
+  ACOES.verPerfil = function (r) {
+    var res = ver(r), p = res.perfil; if (res.dono || p.relacao === 'amigo') return res;
+    var eu = contaOpcional(r.token); if (ehCriador(eu)) return res;
+    var alvo = achar('Contas', 'id', String(p.id));
+    p.codigo = ''; if (!eu || !mesmaFaixa(eu, alvo)) { p.online = false; p.jogo = ''; p.vistoEm = 0; p.outraFaixa = true; }
+    return res;
+  };
+})();

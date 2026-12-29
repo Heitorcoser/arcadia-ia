@@ -269,8 +269,10 @@
   /* ---------------- telas ---------------- */
   let pendente = null; // { desafio, email, motivo, senhaHashNova? }
   const caixa = () => $('#ct-caixa');
-  function abrir(tela, extra) { $('#ct-fundo').classList.add('on'); document.body.style.overflow = 'hidden'; render(tela, extra); }
-  function fechar() { $('#ct-fundo').classList.remove('on'); document.body.style.overflow = ''; }
+  function abrir(tela, extra) { $('#ct-fundo').classList.add('on'); document.body.style.overflow = 'hidden'; if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar); render(tela, extra); }
+  function fechar() { if (!$('#ct-fundo').classList.contains('on')) return; $('#ct-fundo').classList.remove('on'); document.body.style.overflow = ''; if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(peloVoltar); }
+  // voltar do celular: fecha como o X; tela sem X (nome barrado, data de nascimento) continua aberta
+  function peloVoltar() { if ($('#ct-fundo .ct-x')) fechar(); else if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar); }
   function erroTela(t, ok) { const e = $('#ct-erro'); if (e) { e.textContent = t || ''; e.classList.toggle('ct-ok', !!ok); } }
   async function ocupado(botao, fn) {
     const txt = botao.innerHTML; botao.disabled = true; botao.innerHTML = '<span class="ct-girando"></span>Aguarde…'; erroTela('');
@@ -462,6 +464,7 @@
         <div class="ct-erro" id="ct-erro"></div>
         <div class="ct-rodape"><button class="ct-link" data-ir="amigos">← Amigos</button></div>`;
       let proximo = 0, pedido = 0, espera = 0;
+      const soDaIdade = j => j.porIdade || (conta.usuario && conta.usuario.dono); // servidor antigo mistura idades: aí só vale o código
       const lista = $('#ct-lista'), tit = $('#ct-tit-lista'), mais = $('#ct-mais');
       const carregando = '<span class="ct-vazio" style="grid-column:1/-1"><span class="ct-girando"></span>Carregando…</span>';
       const vazio = t => `<span class="ct-vazio" style="grid-column:1/-1;padding:10px 0">${t}</span>`;
@@ -469,6 +472,7 @@
         const n = ++pedido; if (!inicio) lista.innerHTML = carregando; mais.disabled = true;
         const mostrar = j => {
           if (n !== pedido || !lista.isConnected) return;
+          if (!soDaIdade(j)) { tit.textContent = 'Código do amigo'; lista.innerHTML = vazio('Peça o código do seu amigo e ponha aqui em cima.'); mais.style.display = 'none'; return; }
           tit.textContent = `Todos os perfis · ${j.total}`; proximo = j.proximo;
           const html = j.contas.map(cartaoPerfil).join('');
           if (inicio) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html || vazio('Ainda não tem mais ninguém com conta por aqui. Chame seus amigos!');
@@ -482,6 +486,7 @@
         const n = ++pedido; lista.innerHTML = carregando; mais.style.display = 'none'; tit.textContent = `Resultados para “${q}”`;
         try {
           const j = await api('buscarAmigos', { token: conta.token, q }); if (n !== pedido || !lista.isConnected) return;
+          if (!soDaIdade(j)) j.contas = j.contas.filter(k => k.codigo === q.replace(/^#/, '').toUpperCase());
           lista.innerHTML = j.contas.length ? j.contas.map(cartaoPerfil).join('') : vazio('Ninguém encontrado com esse nome ou código.');
         } catch (e) { if (n === pedido) lista.innerHTML = vazio(esc(e.message)); }
       };
@@ -633,7 +638,7 @@
     const acoes = { pedir: ['pedirAmizade', {}], aceitar: ['responderAmizade', { aceitar: true }], recusar: ['responderAmizade', { aceitar: false }], remover: ['removerAmizade', {}], cancelar: ['removerAmizade', {}] };
     b.disabled = true; const txt = b.textContent; b.innerHTML = '<span class="ct-girando"></span>';
     try {
-      const j = await api(acoes[ac][0], { token: conta.token, id, ...acoes[ac][1] });
+      const j = await api(acoes[ac][0], { token: conta.token, id, ...acoes[ac][1], ...(ac === 'pedir' && $('#ct-q') ? { codigo: $('#ct-q').value } : {}) });
       erroTela(ac === 'pedir' ? (j.estado === 'aceita' ? `Agora você e ${nome} são amigos! 🎉` : `Pedido enviado para ${nome}.`) : ac === 'aceitar' ? `Agora você e ${nome} são amigos! 🎉` : ac === 'recusar' ? 'Pedido recusado.' : ac === 'cancelar' ? 'Pedido cancelado.' : 'Amizade desfeita.', true);
       await depois(b, j, ac);
     } catch (e) { erroTela(e.message); b.textContent = txt; b.disabled = false; }
