@@ -10,4 +10,4 @@ export const FALAS = {
   borracha: [35, 'Ei, Borracha! Não apaga o caminho!'], risco: [36, 'Sem chão? Eu risco outro!'], ri: [37, 'Ri comigo, Borracha! Ri!'], riu: [38, 'Ela riu! Eu vi, ela riu!'], juntos: [39, 'Vamos todo mundo junto!'], final: [40, 'Um risco, um passo, e a gente vai reto até o céu!'],
 };
 /* de quem é a voz que está em som/voz */
-export const CREDITO_VOZ = 'VOZ DO KYONARA: VIBRI (VIB-RIBBON), VOZ DE IA FEITA NO FISH AUDIO. JOGO GRÁTIS, SEM FINS LUCRATIVOS. O QUE FALTA GRAVAR: HTS VOICE MEI, NAGOYA INSTITUTE OF TECHNOLOGY, CC BY 3.0, MODIFICADA.';
+export const CREDITO_VOZ = 'VOZ DO KYONARA: VIBRI (VIB-RIBBON), VOZ DE IA FEITA NO FISH AUDIO. JOGO GRÁTIS, SEM FINS LUCRATIVOS.';
