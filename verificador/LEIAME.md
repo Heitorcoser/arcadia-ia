@@ -34,16 +34,28 @@ O agendamento do GitHub atrasa muito (às vezes 6 horas), e o jogo novo fica esc
 
 A ordem do passo 3 importa: se implantar antes de dar a permissão, o servidor pode recusar pedidos até ela ser dada. Sem o token, tudo segue igual (só no agendamento).
 
+## Além das imagens
+
+- **Jogo rodando:** abre o jogo num Chrome sem tela por ~25 s, clicando e apertando teclas como quem joga. Tira uma foto da tela a cada ~2 s e passa pelos mesmos detectores de nudez e gore. Pega o que o código desenha ou monta na hora.
+- **O que o jogo baixa enquanto roda:** imagens, sons e vídeos que o jogo busca durante o jogo, mesmo com o link montado em pedaços no código. Jogo que busca coisas de fora é olhado de novo uma vez por dia.
+- **Texto:** lê o texto dos scripts, das Guis e dos nomes das peças, e também o que aparece na tela e o que o jogo manda a voz do navegador falar. Termos fortes (pornografia, abuso infantil, ofensa racial, nazismo) bloqueiam o jogo. Palavrão comum não bloqueia; no site ele vira `####`.
+- **Sons:** os sons dentro do jogo, os de links e os que ele baixa rodando passam pelo Whisper (fala → texto), até 6 sons e 45 s de cada. Se a fala tiver termo forte, o jogo é bloqueado.
+- **Cada edição:** publicar de novo cria uma versão nova, que passa por tudo outra vez antes de aparecer (contas com selo aparecem na hora e são verificadas logo depois).
+
 ## O que ele não pega
 
-- Imagens que o código do jogo cria ou baixa só na hora de jogar (de um jeito que não aparece como link).
-- Vídeos que o jogo baixa de um link de fora (só os que vão dentro do jogo ou do perfil são olhados).
-- O detector erra às vezes, para os dois lados. Para isso servem as denúncias e o painel 🛡️ Moderação.
+- **Formas montadas com peças** (um corpo feito de blocos, um desenho com partes): nenhum detector reconhece isso direito.
+- **Coisas escondidas**: que só aparecem depois de muito tempo, numa fase avançada, num dia marcado, ou que percebem que estão num navegador sem tela.
+- **Texto desenhado como imagem** no canvas e palavras disfarçadas de jeitos novos.
+- **Sons sem palavras** (gemidos, gritos, barulhos) e falas que o Whisper não entende.
+- O detector erra às vezes, para os dois lados.
+
+Para tudo isso servem as **denúncias**: 3 denúncias de contas diferentes (ou 1 de abuso infantil) tiram o jogo do ar na hora, sem ninguém precisar olhar, e o criador recebe um e-mail só com o nome.
 - O GitHub pausa agendamentos de repositórios sem nenhum commit por 60 dias. Se parar, o servidor manda um e-mail para o criador.
 
 ## Testar no computador
 
 ```
-cd verificador && npm install && npm run teste
+cd verificador && npm install && npm run teste && npm run teste-navegador
 ```
 O teste usa só cores lisas e dados falsos.

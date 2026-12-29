@@ -1,0 +1,49 @@
+# Testa o verificador quando ele muda (num PR): imagens, jogo rodando no Chrome sem tela e fala → texto.
+# Não usa segredo nenhum e não fala com o servidor.
+name: Teste do verificador
+
+on:
+  pull_request:
+    paths:
+      - 'verificador/**'
+      - 'filtro.js'
+      - 'studio/jogar.html'
+      - '.github/workflows/verificador*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: verificador
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Guardar os modelos entre uma rodada e outra
+        uses: actions/cache@v4
+        with:
+          path: |
+            verificador/.modelos
+            verificador/node_modules
+          key: verificador-${{ hashFiles('verificador/package.json') }}
+      - name: Instalar
+        run: npm install --no-audit --no-fund
+      - name: Instalar ffmpeg e espeak-ng
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - name: Imagens, texto e sons (modelos de verdade)
+        env:
+          MODELOS_CACHE: .modelos
+        run: node teste.mjs --modelos
+      - name: Jogo rodando no Chrome
+        run: node teste-navegador.mjs
+      - name: Fala → texto (Whisper)
+        env:
+          MODELOS_CACHE: .modelos
+        run: node teste-fala.mjs

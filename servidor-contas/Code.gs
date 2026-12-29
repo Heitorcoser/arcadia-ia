@@ -950,10 +950,11 @@ ACOES.verificadorResultado = function (r) {
   var x = moderacaoDe(c.id), e = x ? String(x.estado) : 'publico', mud = { verificadoEm: Date.now(), externas: !!r.externas };
   if (r.ok || (x && String(x.liberado) === String(c.atualizadoEm))) { if (e === 'verificando') mud.estado = 'publico'; gravarModeracao(c.id, mud); return { estado: mud.estado || e }; }
   if (e === 'oculto' || e === 'removido') { gravarModeracao(c.id, mud); return { estado: e }; }
-  var motivo = { nudez: 'nudez', gore: 'gore' }[String(r.motivo)] || 'imagem imprópria';
+  var motivo = { nudez: 'nudez', gore: 'gore', texto: 'texto proibido', som: 'som proibido' }[String(r.motivo)] || 'imagem imprópria';
+  var onde = { texto: 'no texto (na tela, nos scripts ou na voz)', som: 'num som' }[String(r.motivo)] || 'numa imagem (ou na tela do jogo rodando)';
   mud.estado = 'bloqueado'; mud.motivo = motivo; gravarModeracao(c.id, mud);
   var autor = achar('Contas', 'email', c.autorEmail);
-  if (autor) { try { enviarAviso(autor, '🛡️ Seu jogo foi bloqueado', '<p>A verificação automática achou <b>' + motivo + '</b> numa imagem de <b>' + c.nome + '</b>, e ele saiu do ar.</p><p>Troque a imagem e publique de novo pelo Studio: a verificação roda outra vez. Se acha que foi engano, responda este e-mail.</p>'); } catch (err) { console.error(err); } }
+  if (autor) { try { enviarAviso(autor, '🛡️ Seu jogo foi bloqueado', '<p>A verificação automática achou <b>' + motivo + '</b> ' + onde + ' de <b>' + escHtml(c.nome) + '</b>, e ele saiu do ar.</p><p>Tire o que foi barrado e publique de novo pelo Studio: a verificação roda outra vez. Se acha que foi engano, responda este e-mail.</p>'); } catch (err) { console.error(err); } }
   return { estado: 'bloqueado' };
 };
 
@@ -964,6 +965,10 @@ var ArcadiaFiltro = (function () {
   var FRASES = /^(pau duro|sieg heil|white power|rule 34|macaco preto|(th?e|teh|tha|da|de|d|t) t?choi[cs]e)$/;
   var PALAVRA = new RegExp('^(' + GRAVE + '|' + LEVE + ')$');
   var RAIZ = /(porn|hentai|xvideo|nigger|nigga|hitler|buceta|xoxota|pedofil|lolicon|shotacon|estupr|punheta|caralh|onlyfans|arrombad)/;
+  // termos fortes: bastam para bloquear um jogo (texto na tela, nos scripts ou falado nos sons)
+  var FORTE = new RegExp('^(porn\\w*|hentai|xvideos?|rule34|r34|buceta|xoxota|pussy|punheta|nudes|onlyfans|nigg(a|er|uh)s?|crioul[oa]s?|hitler|loli(s|con)?|shota(con)?|pedofil\\w*|pedophil\\w*|estupr\\w*|snuff)$');
+  var FORTE_RAIZ = /(porn|hentai|xvideo|nigger|nigga|buceta|xoxota|pedofil|lolicon|shotacon|estupr|punheta|onlyfans)/;
+  var FORTE_FRASES = /^(sieg heil|white power|child porn\w*|rule 34)$/;
   var LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's' };
   function semAcento(t) { t = String(t || '').toLowerCase(); try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {} return t; }
   // formas de uma palavra para comparar: com troca de números por letras, sem números e com letras repetidas juntadas
@@ -985,8 +990,18 @@ var ArcadiaFiltro = (function () {
     for (var j in tapar) p[j] = tampar(p[j]);
     return p.join('');
   }
+  // true se o texto tem um termo forte (pornografia, abuso infantil, ódio racial, nazismo)
+  function temGrave(texto) {
+    var p = String(texto == null ? '' : texto).split(/\s+/).filter(Boolean);
+    for (var i = 0; i < p.length; i++) {
+      var f = formas(p[i]);
+      if (f.some(function (x) { return FORTE.test(x) || FORTE_RAIZ.test(x); })) return true;
+      if (i > 0) { var fa = formas(p[i - 1]); if (fa.some(function (x) { return f.some(function (y) { return FORTE_FRASES.test(x + ' ' + y); }); })) return true; }
+    }
+    return false;
+  }
   function temProibido(texto) { return censurar(texto) !== String(texto == null ? '' : texto); }
-  return { censurar: censurar, temProibido: temProibido };
+  return { censurar: censurar, temProibido: temProibido, temGrave: temGrave };
 })();
 // <<< filtro de palavras
 

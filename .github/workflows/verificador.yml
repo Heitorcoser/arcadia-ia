@@ -1,4 +1,5 @@
-# Verificador automático dos jogos da comunidade e dos banners de perfil (nudez e gore). Grátis em repositório público.
+# Verificador automático dos jogos da comunidade e dos banners de perfil: imagens (nudez e gore), o jogo rodando
+# num Chrome sem tela (fotos, o que ele baixa, texto na tela), texto dos scripts e sons (Whisper). Grátis em repositório público.
 # Roda quando o servidor chama (GITHUB_TOKEN nas propriedades do script), a cada ~10 minutos (o GitHub atrasa) e pelo botão "Run workflow".
 # Precisa de 2 segredos em Settings → Secrets and variables → Actions:
 #   ARCADIA_SERVIDOR            = o link /exec do servidor de contas
