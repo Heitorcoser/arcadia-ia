@@ -33,4 +33,14 @@ assert.ok(textoProibido(r.textos.join('\n')), 'texto montado na tela');
 assert.ok(textoProibido(r.falas.join('\n')), 'fala da voz do navegador');
 const meta = await sharp(r.quadros[0]).metadata();
 assert.strictEqual(meta.width, 960, 'foto 960x540');
+// um jogo 3D de verdade do Studio (da pasta comunidade): tem que rodar e dar fotos, sem nada barrado
+const { readFileSync } = await import('node:fs');
+const torre = JSON.parse(readFileSync(join(raiz, 'comunidade/torre-do-ceu.arcadia.json'), 'utf8'));
+const r3 = await rodarNoNavegador(torre, { raiz, segundos: 10 });
+const sharpStats = await sharp(r3.quadros[r3.quadros.length - 1]).stats();
+const variacao = sharpStats.channels.reduce((a, c) => a + c.stdev, 0);
+console.log('jogo 3D: fotos:', r3.quadros.length, '· variação da imagem:', variacao.toFixed(1), '· textos:', r3.textos.length);
+assert.ok(r3.quadros.length >= 3, 'fotos do jogo 3D');
+assert.ok(variacao > 5, 'a tela do jogo 3D não está vazia (cena desenhada)');
+assert.ok(!textoProibido(r3.textos.join('\n')), 'jogo normal não tem texto barrado');
 console.log('TESTE DO NAVEGADOR OK');
