@@ -50,6 +50,8 @@ for a,r in enumerate(REG):
     chao=unary_union([r['piso'],r['vao'],r['sv']]+[g for g,*_ in lojas]).buffer(.4); sol=contains_xy(chao,X,Y); SOLO.append(sol)
     LP=np.array([[l[0],l[1],l[3],l[4]*(1.0 if l[5]!=2 else .9),1. if l[5]==1 else 0.] for l in D['lamp'] if l[4]],np.float32)
     O=ilumina(S,sol,LP,11.,R and F/R,R)
+    if a==0: # lâmpadas do teto do 1º andar que iluminam o térreo pelo vão
+        v_=REG[1]['vao']; LA=np.array([[l[0],l[1],l[3]+6,.17,0.] for l in SAI['andares'][1]['lamp'] if l[4] and l[6]==-1 and v_.buffer(1).contains(Point(l[0],l[1]))],np.float32); O=O+ilumina(S,sol,LA,24.,F/R,R)
     # céu: vão do 1º andar recebe da claraboia pelo furo; 2º andar tem teto de vidro na praça
     from shapely.geometry import Polygon as Pg
     alto=Pg(SAI['andares'][2]['alto']); furo=REG[2]['vao']; v1=REG[1]['vao']
@@ -69,7 +71,10 @@ for a,r in enumerate(REG):
     par2=S.reshape(NZ,F,NX,F).mean((1,3))>.3; ok=(sol&~par2).astype(np.float32); B=L*ok[...,None]
     for _ in range(26):
         num=sum(np.roll(B*ok[...,None],s,ax) for s,ax in((1,0),(-1,0),(1,1),(-1,1))); den=sum(np.roll(ok,s,ax) for s,ax in((1,0),(-1,0),(1,1),(-1,1)))[...,None]; B=np.where(ok[...,None]>0,.35*B+.65*num/np.maximum(den,1),0)
-    L=(L+B*.62)*ok[...,None]
+    B1=B
+    for _ in range(170): # rebatida larga: canto com lâmpada queimada fica escuro, não preto
+        num=sum(np.roll(B*ok[...,None],s,ax) for s,ax in((1,0),(-1,0),(1,1),(-1,1))); den=sum(np.roll(ok,s,ax) for s,ax in((1,0),(-1,0),(1,1),(-1,1)))[...,None]; B=np.where(ok[...,None]>0,.35*B+.65*num/np.maximum(den,1),0)
+    L=(L+B1*.5+B*.42)*ok[...,None]
     for _ in range(3): # estica para dentro da parede, para a borda não escurecer
         m=ok>0; num=nd.uniform_filter(L*m[...,None],(3,3,1)); den=nd.uniform_filter(m.astype(np.float32),3)[...,None]; L=np.where(m[...,None],L,num/np.maximum(den,1e-3)); ok=np.maximum(ok,(den[...,0]>.05).astype(np.float32))
     print(D['nome'],'máx',L.max((0,1)),'média no piso',L[sol].mean(0)); saida[a*NZ:(a+1)*NZ]=L

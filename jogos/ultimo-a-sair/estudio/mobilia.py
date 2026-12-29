@@ -224,6 +224,34 @@ for i,A in enumerate(AND):
     for g in sv: lamp(g,5.,2.95,2,-2,.35,.3)
     SAI['andares'].append(D); REG.append(dict(anda=anda,piso=piso,vao=vao,lojas=todas,sv=SV,fora=fora,alto=alto,D=D,boca=boca,cf=cf))
     print(A['nome'],'peças',len(D['peca']),'lâmpadas',len(D['lamp']),'portas de fundos',len(fundos),'muro',len(D['muro']))
+# ---------- lâmpada só onde existe teto por cima: nada solto no vão, na caixa da escada nem abaixo do forro
+rl=random.Random(41); ESCB_=unary_union(ESC); FURO=[None,REG[1]['vao'],unary_union([REG[2]['vao'],*ROL[1]])]
+for a,r in enumerate(REG):
+    D=r['D']; cr=unary_union([r['piso'],r['vao']]).difference(ESCB_); ceu=cr.difference(FURO[a+1]) if a<2 else cr.difference(r['alto']); sv_=unary_union([r['sv'] if hasattr(r['sv'],'area') else unary_union(r['sv'])]).difference(ESCB_).buffer(.02); L=[]; fora_=[0,0]
+    for l in D['lamp']:
+        x,z,g=l[0],l[1],l[6]
+        if g==-1:
+            if not ceu.contains(box(x-.7,z-.4,x+.7,z+.4)): fora_[0]+=1; continue
+        elif g==-2:
+            if not sv_.contains(box(x-.62,z-.1,x+.62,z+.1)): fora_[1]+=1; continue
+        elif D['loja'][g]['a']: l[3]=4.15
+        L.append(l)
+    novas=0
+    if a==1:
+        x0,z0,x1,z1=r['piso'].bounds; v=r['vao'].buffer(.9)
+        for x in np.arange(x0+2.2,x1,4.4):
+            for z in np.arange(z0+2.2,z1,4.4):
+                if v.contains(Point(x,z)) and ceu.contains(box(x-.8,z-.5,x+.8,z+.5)) and all(abs(l[0]-x)+abs(l[1]-z)>1 for l in L): L.append([r2(x),r2(z),0,4.55,1 if rl.random()<.72 else 0,0,-1]); novas+=1
+    D['lamp']=L; tr=0
+    if a<2: # coluna que iria até um teto que não existe vira vaso
+        nm=list(PEC); 
+        for p in D['peca']:
+            if nm[p[0]]=='coluna' and not ceu.contains(box(p[1]-.4,p[2]-.4,p[1]+.4,p[2]+.4)): p[0]=nm.index('vaso'); tr+=1
+    if a: # nada em cima do buraco da escada de emergência
+        for p in D['peca']:
+            for e in ESC:
+                if e.contains(Point(p[1],p[2])): p[1]=r2(e.bounds[0]-.7); print('saiu da escada',p)
+    print(D['nome'],'lâmpadas tiradas do vão',fora_,'novas sobre o vão',novas,'colunas trocadas',tr)
 from collections import Counter
 print(Counter(list(PEC)[p[0]] for D in SAI['andares'] for p in D['peca']))
 print('lojas quase vazias:',[(D['nome'],l['t'],sum(1 for p in D['peca'] if p[4]==k)) for D in SAI['andares'] for k,l in enumerate(D['loja']) if sum(1 for p in D['peca'] if p[4]==k)<3])

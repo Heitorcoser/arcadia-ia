@@ -43,6 +43,7 @@ precision highp float; attribute vec4 aCor, aEx; varying vec3 vP, vN; varying ve
 attribute vec4 iCor, iEx;
 #endif
 #include <skinning_pars_vertex>
+float rampa(float u){ u = clamp(u, 1., 15.); return u < 2. ? .230769 * (u - 1.) * (u - 1.) : u > 14. ? 6. - .230769 * (15. - u) * (15. - u) : .461538 * (u - 1.5); }
 void main(){
   vec3 transformed = position, objectNormal = normal.xyz;
   #include <skinbase_vertex>
@@ -54,7 +55,7 @@ void main(){
     if (vC.a > 249.) { if (aEx.w / 255. > iEx.y) transformed *= 0.; vC.a = iEx.x; }
   #else
     if (aEx.y == 8.) vC.rgb *= uCorA;
-    if (aEx.y == 20.) { float s = aEx.w > 127. ? fract(uRol) : 1. - fract(uRol); transformed += vec3(aEx.z > 127. ? .42 : -.42, .42 * 6. / 13., 0.) * s; vX.z = 0.; }
+    if (aEx.y == 20.) { float w = floor(aEx.w + .5), s = mod(w, 2.) > .5 ? fract(uRol) : 1. - fract(uRol), uc = .51 + floor(aEx.z + .5) * .42; transformed.x += (w > 1.5 ? .42 : -.42) * s; transformed.y += rampa(uc + .42 * s) - rampa(uc); vX.z = 0.; } // degrau rolante: z = número do degrau, w = 1 sobe + 2 lado
   #endif
   vec4 m = mm * vec4(transformed, 1.); vP = m.xyz; vN = normalize(mat3(mm) * objectNormal); gl_Position = projectionMatrix * viewMatrix * m;
 }`;
@@ -66,7 +67,7 @@ ${LIGADA}
 float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float ru(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
 void main(){
   float cam = floor(vC.a + .5), tipo = floor(vX.y + .5); vec2 dx = dFdx(vUv), dy = dFdy(vUv); vec4 t; vec3 r;
-  if (cam > 239.5) { float s = textureGrad(uPlaca, vUv, dx, dy).r; t = vec4(vec3(1.), s); r = vec3(.5, .5, .3); }
+  if (cam > 239.5) { float s = textureGrad(uPlaca, vUv, dx * .55, dy * .55).r; t = vec4(vec3(1.), s); r = vec3(.5, .5, .3); }
   else { t = textureGrad(uCor, vec3(vUv, cam), dx, dy); r = textureGrad(uRel, vec3(vUv, cam), dx, dy).rgb; }
   #ifdef RECORTE
     if (t.a < .45) discard;

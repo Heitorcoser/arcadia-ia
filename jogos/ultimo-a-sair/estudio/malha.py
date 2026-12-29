@@ -55,7 +55,7 @@ for a,r in enumerate(REG):
     ch=corr if a==0 else corr.difference(furo[a]); D['chao']=lista(ch.simplify(.02)); s2=sv.difference(corr); D['chao_sv']=lista((s2 if a==0 else s2.difference(esL)).simplify(.02))
     if a<2: D['forro']=lista(corr.difference(furo[a+1]).simplify(.02)); D['forro_sv']=lista(s2.difference(ESCB).simplify(.02))
     else:
-        alto=Pg(D['alto']); tudo=unary_union([corr,lojas_,sv]).buffer(.3); D['forro']=lista(tudo.difference(alto).simplify(.03)); D['forro_sv']=[]; D['alto']=arr(alto.simplify(.02).exterior.coords)
+        alto=Pg(D['alto']); tudo=unary_union([corr,lojas_,sv]).buffer(.3); D['forro']=lista(tudo.difference(alto).simplify(.03)); D['forro_sv']=lista(s2.difference(ESCB).simplify(.02)); D['alto']=arr(alto.simplify(.02).exterior.coords)
     D['furo']=lista(furo[a].simplify(.02)) if a else []
     if a<2: print('furo de cima sobre loja:',[(round(furo[a+1].intersection(g).area,2)) for g,*_ in r['lojas'] if furo[a+1].intersection(g).area>.05])
     print(D['nome'],{k:len(D[k]) for k in('chao','chao_sv','forro','forro_sv','furo')})

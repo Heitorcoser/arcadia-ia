@@ -3,6 +3,8 @@ export const ALT = 6, TETO = 4.6, TLOJA = 3.6, TBOX = 2.6; const CEL = 4, NX = 7
 export const dentroPoli = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; };
 /* giros de uma peça: 0 em pé, 1 e 3 deitada para frente e para trás, 2 de cabeça para baixo, 4 e 5 de lado */
 export const medida = (P, o) => o === 1 || o === 3 ? [P[0], P[2], P[1]] : o === 4 || o === 5 ? [P[1], P[0], P[2]] : [P[0], P[1], P[2]];
+/* altura da escada rolante: plana nas pontas, curva de um metro, reta no meio */
+export const rampa = u => { u = lim(u, 1, 15); const k = ALT / 26; return u < 2 ? k * (u - 1) * (u - 1) : u > 14 ? ALT - k * (15 - u) * (15 - u) : 2 * k * (u - 1.5); };
 export class Fisica {
   constructor(D, malha) { this.D = D; this.malha = malha; this.par = Array.from({ length: NX * NZ }, () => []); this.pec = Array.from({ length: NX * NZ }, () => []); this.furos = D.andares.map(a => a.furo || []); this.monta(); }
   reg(a, x, z) { const i = x * 2 | 0, j = z * 2 | 0; return i < 0 || j < 0 || i >= 600 || j >= 360 ? 255 : this.malha[(a * 2) * 216000 + j * 600 + i]; }
@@ -15,9 +17,9 @@ export class Fisica {
       for (const f of this.furos[a]) for (const an of [f.fora]) an.forEach((p, i) => { const q = an[(i + 1) % an.length]; if (!this.livreDeGuarda(a, p, q)) this.parede(p[0], p[1], q[0], q[1], y - .2, y + 1.06, 1); }); });
     this.esc = D.escadas.map((e, n) => ({ x: e[0], z: e[1], z1: e[3], l: D.lado[n] })); for (const e of this.esc) { const V = v => e.l === 2 ? e.z + v : e.z1 - v; for (let a = 0; a < 2; a++) { const y = a * ALT; this.parede(e.x + 3, V(1.15), e.x + 3, V(4.85), y, y + ALT + .9); this.parede(e.x + 3, V(4.85), e.x + 6, V(4.85), y, y + 2.55); } const y = ALT * 2; this.parede(e.x + 3, V(1.15), e.x + 3, V(4.85), y, y + 1.05, 1); this.parede(e.x, V(4.85), e.x + 3, V(4.85), y, y + 1.05, 1); this.parede(e.x, V(4.85), e.x + 3, V(4.85), ALT, ALT + 1.05, 1); }
     this.rol = []; for (const a of [0, 1]) D.rolantes[a].forEach((r, i) => { const [x0, z0, x1, z1] = r, s = D.sobe[a][i], y = a * ALT, m = (z0 + z1) / 2; this.rol.push({ a, x0, z0, x1, z1, s, y }); // lados inclinados: em pedaços
-      for (const z of [z0 + .15, m, z1 - .15]) for (let k = 0; k < 8; k++) { const xa = x0 + (x1 - x0) * k / 8, xb = x0 + (x1 - x0) * (k + 1) / 8, h0 = Math.min(this.altRol(xa, r, s), this.altRol(xb, r, s)), h1 = Math.max(this.altRol(xa, r, s), this.altRol(xb, r, s)); this.parede(xa, z, xb, z, y + h0 - 1.2, y + h1 + 1, 2); } const xt = s > 0 ? x1 : x0; this.parede(xt, z0, xt, z1, y, y + ALT - .7, 2); });
+      for (const u of [.2, 15.8]) { const x = s > 0 ? x0 + u : x1 - u; this.parede(x, m - .47, x, m + .47, y + (u > 8 ? ALT : 0) - .2, y + (u > 8 ? ALT : 0) + 1, 2); } for (const z of [z0 + .2, m - .47, m + .47, z1 - .2]) for (let k = 0; k < 8; k++) { const xa = x0 + (x1 - x0) * k / 8, xb = x0 + (x1 - x0) * (k + 1) / 8, h0 = Math.min(this.altRol(xa, r, s), this.altRol(xb, r, s)), h1 = Math.max(this.altRol(xa, r, s), this.altRol(xb, r, s)); this.parede(xa, z, xb, z, y + h0 - 1.2, y + h1 + 1, 2); } const xt = s > 0 ? x1 : x0; this.parede(xt, z0, xt, z1, y, y + ALT - .7, 2); });
   }
-  altRol(x, r, s) { const u = s > 0 ? x - r[0] : r[2] - x; return lim((u - 1.5) / 13, 0, 1) * ALT; }
+  altRol(x, r, s) { return rampa(s > 0 ? x - r[0] : r[2] - x); }
   livreDeGuarda(a, p, q) { const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2; return this.D.rolantes[a - 1].some((r, i) => { const xt = this.D.sobe[a - 1][i] > 0 ? r[2] : r[0]; return z > r[1] - .3 && z < r[3] + .3 && Math.abs(x - xt) < 2; }); }
   noFuro(a, x, z) { return a > 0 && this.tipoChao(a, x, z) !== 1 && this.furos[a].some(f => dentroPoli(f.fora, x, z)) || a === 2 && this.D.rolantes[1].some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]); }
   /* o piso mais alto que ainda dá para pisar vindo da altura y */
