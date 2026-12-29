@@ -23,6 +23,7 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Noite em Claro** | Terror | Sobrevivência em casa, em primeira pessoa | 12, 22 ou 42 min por noite |
 | **Corujão: Simulador de Lan House** | Simulação | Gestão de lan house dos anos 2000 | Várias horas |
 | **O Avesso da Escola** | Quebra-cabeça | Minijogos de ciência, matemática e religiões (educativo) | Várias horas |
 | **Quase Infinito** | Sandbox | Combinar elementos (alquimia sem fim) | Sem fim |
@@ -52,6 +53,15 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Noite em Claro
+Terror em 3D: uma noite inteira acordado sem acordar a família. Ideia de Heitorcoser.
+
+- **Família que escuta:** cada passo, porta e gerador faz barulho de verdade, e eles procuram, conferem a cama e lembram
+- **Noite de tarefas:** sede, fome, tédio, sono, banheiro e chatice, dois geradores, câmeras e chamadas de spam
+- **Fugir de casa:** manequim na cama, rua com carros, vendinha, casa do amigo e o tio de viatura
+- **7 finais, 4 níveis e até 4 pessoas** na mesma casa
+- **Como foi feito:** `js/sim.js` é a noite sem desenho nenhum, `js/mundo.js` desenha, e `estudio/` constrói tudo: `casa.py` (casa e luz), `gente.py` (bonecos), `sons.py`, `vozes.py` e `musica.py`
 
 ### Corujão: Simulador de Lan House
 Gestão em 3D: uma lan de bairro que começa na garagem da vó, em 2004. Ideia de Heitorcoser.
@@ -408,7 +418,9 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
-- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest, em Floppa: Último Sinal e em Corujão)
+- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest, em Floppa: Último Sinal, em Corujão e em Noite em Claro)
+- Letras Rozha One, Bricolage Grotesque e Caveat Brush (licença OFL), em Noite em Claro
+- Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Noite em Claro: nomes em `jogos/noite-em-claro/som/creditos.json`
 - Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão
 - Letras Bowlby One, Patrick Hand e Gochi Hand (licença OFL), em Floppa: Último Sinal
 - Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
