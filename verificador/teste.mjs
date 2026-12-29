@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import sharp from 'sharp';
 import * as nsfwjs from 'nsfwjs';
-import { juntarImagens, classificarImagem, decidir, usarModelos, carregarModelos, quadrosDoVideo } from './verificar.mjs';
+import { juntarImagens, classificarImagem, decidir, usarModelos, carregarModelos, quadrosDoVideo, textosDoProjeto, textoProibido, transcrever } from './verificar.mjs';
 import { execFileSync } from 'node:child_process';
 
 const png = async (w, h, cor) => sharp({ create: { width: w, height: h, channels: 3, background: cor } }).png().toBuffer();
@@ -27,6 +27,31 @@ if (temFfmpeg) { // vídeo de 4 s, cor lisa, feito pelo próprio ffmpeg
   assert.ok(q && q.length >= 3 && q.length <= 12, 'quadros do vídeo: ' + (q && q.length));
   console.log('vídeo de teste:', q.length, 'quadros');
 } else console.log('(sem ffmpeg aqui: teste de quadros pulado)');
+
+
+// sons: data:audio e arquivos .mp3/.ogg/.wav do projeto
+const js = juntarImagens('', JSON.stringify({ a: 'data:audio/mpeg;base64,' + 'A'.repeat(200), arquivos: { 'fala.ogg': { conteudo: 'B'.repeat(200), b64: true }, 'musica.wav': { conteudo: 'C', b64: true } } }));
+assert.strictEqual(js.sons.length, 3, 'mp3 embutido + ogg + wav');
+assert.strictEqual(j.sons.length, 1, 'som.mp3 do primeiro projeto');
+// texto dos scripts e Guis (termos fortes bloqueiam; palavrão comum e "sexo: masculino" não)
+const proj = t => JSON.stringify({ cena: { filhos: [{ classe: 'TextLabel', props: { Text: 'Olá' } }, { classe: 'Script', props: { Source: t } }] }, arquivos: { 'x.png': { conteudo: 'P0RN'.repeat(80), b64: true } } });
+assert.ok(textoProibido(textosDoProjeto(proj('label.Text = "vem ver nudes"'))), 'nudes no script');
+assert.ok(textoProibido(textosDoProjeto(proj('const site = "xvideos.com"'))), 'site no script');
+assert.ok(textoProibido(textosDoProjeto(proj('falar("sieg heil")'))), 'frase nazista');
+assert.ok(textoProibido(textosDoProjeto(proj('let fotoPornografica = 1'))), 'nome de variável junto');
+assert.ok(!textoProibido(textosDoProjeto(proj('pergunta("Sexo: masculino ou feminino?"); print("porra, perdi")'))), 'sexo/porra não bloqueiam');
+assert.ok(!textoProibido(textosDoProjeto(proj('// jogo de terror com gore e sangue\nlet computador = disputa'))), 'texto comum');
+assert.ok(!textoProibido(textosDoProjeto(proj('x'))), 'imagem embutida não conta como texto');
+// fala → texto: Whisper falso, só para ver o caminho ffmpeg → pcm → modelo
+if (temFfmpeg) {
+  const os = await import('node:os'), fs = await import('node:fs'), tmpA = os.tmpdir() + '/arc-som.ogg';
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'libvorbis', tmpA]);
+  let recebeu = 0; usarModelos(null, null, async pcm => { recebeu = pcm.length; return { text: 'texto de teste' }; });
+  assert.strictEqual(await transcrever(fs.readFileSync(tmpA)), 'texto de teste');
+  assert.ok(recebeu > 16000 * 1.5, 'pcm de ~2 s a 16 kHz: ' + recebeu);
+  assert.strictEqual(await transcrever(Buffer.from('não é som')), '', 'som quebrado: vazio');
+  console.log('som de teste:', recebeu, 'amostras');
+}
 
 assert.strictEqual(decidir({ nudez: 0.8, sensual: 0, gore: 0 }), 'nudez');
 assert.strictEqual(decidir({ nudez: 0.1, sensual: 0.95, gore: 0 }), 'nudez');

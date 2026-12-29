@@ -133,3 +133,41 @@ Palavrões e termos proibidos viram `####`, como no Roblox:
 - **Suporte Pro Max:** a mensagem chega ao criador já filtrada.
 
 O filtro fica em dois lugares iguais: `filtro.js` (site) e o bloco `// >>> filtro de palavras` do `Code.gs`. Ao mudar a lista, mude nos dois.
+
+## Chat por idade e amizade confiável
+
+- **Faixas:** até 12, 13 a 17 e 18+, pela data de nascimento. Cada uma só conversa com a própria, nas salas e no privado. A data é a que a pessoa digitou: diminui o risco, não garante a idade.
+- **Menor de 18:** só frases prontas (`CHAT.FRASES`, acrescente sempre no fim) até o responsável liberar pelo link do e-mail (`responsavel.html`). Até 12 anos, mesmo liberado, texto livre só com amigo confiável.
+- **Salas:** uma por jogo e a geral. As últimas 40 mensagens de cada faixa ficam só na memória rápida, até 6 h.
+- **Amizade confiável:** link ou QR de um uso, 24 h, e quem convidou confirma a pessoa. Adulto e menor nunca. O privado guarda 60 mensagens por 30 dias na aba `Blobs` (`chat:…`).
+- **Denúncia:** guarda o trecho, copiado do servidor. 3 contas diferentes pausam o chat por 24 h; "adulto se passando por criança" pausa na hora, até 72 h. O dono decide em 🛡️ Moderação → Chat. O trecho some 6 meses depois da decisão.
+- **Limite do Google:** 30 pedidos ao mesmo tempo para o servidor inteiro. O site busca mensagens a cada 4 s com o chat aberto e 9 s jogando, e mais devagar quando ninguém fala. Se o chat crescer, é aqui que aperta primeiro.
+- **Jogos do Studio:** enquanto o servidor não tem estas ações, o chat antigo (PeerJS) continua. Depois de colar este arquivo, ele sai sozinho.
+- Abas novas: `Responsaveis`, `Convites`, `Confianca`, `Bloqueios`, `DenunciasChat` e `CastigosChat`.
+
+## Mensagens (avisos na conta)
+
+O site mostra em **Mensagens** o que antes só chegava por e-mail (os e-mails continuam saindo).
+- `mensagens`: devolve avisos, extrato, planos, publicações fora do ar e acessos da própria conta, dos últimos 90 dias. `presenca` traz em `aviso` a hora do último aviso, para o site só buscar quando tem coisa nova.
+- Aba nova na planilha: `Avisos` (criada sozinha, limpa depois de 90 dias). Os textos ficam no site, em `mensagens.js`.
+- Um aviso que falha não atrapalha o pedido que o gerou.
+
+## Grupos de jogos
+
+- Abas novas na planilha, criadas sozinhas: `Grupos`, `GrupoMembros` e `GrupoJogos`. As imagens ficam em `Blobs`, como as do perfil.
+- Nome e textos passam pelo filtro de palavras e não aceitam link, telefone, e-mail nem @. O nome é único, e nomes como "Arcádia" ou "suporte" são só do dono do site.
+- Foto e banner entram na fila do verificador (`grupo:ID:foto` e `grupo:ID:banner`). Até passar, só o dono do grupo vê, inclusive quando o dono do grupo é o dono do site.
+- 3 denúncias escondem o grupo (1 basta se for sobre criança). Ele aparece no painel de Moderação, para restaurar ou apagar.
+- Membros: cada um vê gente da própria faixa de idade. O dono do grupo e o do site veem todos.
+- Avisos em Mensagens: pedido para entrar, pedido aceito, entrada na equipe, imagem liberada ou barrada, grupo escondido, de volta ou apagado.
+
+**Para ligar:** cole o `Code.gs` novo e publique em Implantar > Gerenciar implantações > lápis > Nova versão.
+
+## Pessoas por faixa de idade
+
+- Faixas: até 12, 13 a 17 e 18 ou mais. `buscarAmigos` e `listarPerfis` só devolvem a própria faixa e dizem `porIdade: true`. Conta sem data de nascimento não aparece para ninguém.
+- `pedirAmizade` para outra faixa só vale com o código de amigo. Quem é menor vê o aviso "Não é da sua idade".
+- Quem não é amigo não vê quando a pessoa apareceu nem o que ela joga. O dono continua vendo todos.
+- Amizades que já existiam continuam.
+
+**Para ligar:** cole o `Code.gs` novo e publique em Implantar > Gerenciar implantações > lápis > Nova versão. Não precisa rodar `configurar` de novo.

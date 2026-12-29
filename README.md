@@ -19,10 +19,34 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 
 > **Por que o iPhone não tem arquivo para baixar?** A Apple só deixa instalar apps pela App Store. Por isso, no iPhone a Arcádia é um *app web instalável* (PWA): mesmo ícone, tela cheia e atualização automática, sem loja.
 
+## Menu, Amigos e Mensagens
+
+- **`menu.js` + `menu.css`**: a barra de áreas (na lateral no computador, embaixo no celular), a gaveta dos três traços, a faixa de amigos da página inicial e a tela Amigos. Cada parte do `index.html` diz em que tela aparece com `data-em`; o começo do `menu.js` explica como pôr uma área nova.
+- **Celular**: as regras ficam no fim do `menu.css` (em pé até 620 px, deitado até 500 px de altura). O que abre por cima (ficha, jogo, perfil, conta) avisa `ArcadiaMenu.folha`, para o voltar do celular fechar isso antes de sair do site.
+- **`mensagens.js`**: junta o que aconteceu na conta. Os textos dos avisos do servidor ficam em `AVISOS`.
+- **Pessoas por idade**: pelo nome, cada um só acha gente da própria faixa (até 12, 13 a 17, 18 ou mais). Outra faixa, só pelo código de amigo. Quem separa é o servidor; com um servidor antigo o site não sugere ninguém e só aceita o código.
+
+## Grupos de jogos
+
+- **`grupos.js`**: a tela Grupos do menu (lista, busca, criar), a página do grupo, o editor e as janelas. Usa as cores, fundos e letras do perfil (`ArcadiaPerfil.pecas`). Link de um grupo: `#grupo=ID`.
+- **Quem faz o quê**: o dono muda tudo; a equipe (até 10) liga os próprios jogos; membro só participa. Cada jogo fica em um grupo por vez. Os limites ficam em `GRUPO`, no `Code.gs`.
+- **Foto e banner** só aparecem para os outros depois da verificação automática. Com um servidor antigo, a tela diz que os grupos chegam em breve.
+
+## Novidades
+
+Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no começo do arquivo). Jogos novos e a atualização atual de cada jogo já entram sozinhos, a partir de `jogos.js`. Para conferir antes de publicar: `node novidades.js`.
+
 ## Jogos
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Não É Que Eu Goste de Você!** (12+) | Romance | História com escolhas e minijogos | 14 dias de história |
+| **Último a Sair** | Terror | Sobrevivência num shopping gigante, em primeira pessoa | Sem fim (dias de 15 min) |
+| **Kyonara** | Plataforma | Fases, minijogos e boss em preto e branco | Uns 15 min |
+| **Maré Dourada** | Esporte | Surfe em 3D, com tubos e ondas gigantes | Livre (sem fim) |
+| **Noite em Claro** | Terror | Sobrevivência em casa, em primeira pessoa | 12, 22 ou 42 min por noite |
+| **Corujão: Simulador de Lan House** | Simulação | Gestão de lan house dos anos 2000 | Várias horas |
+| **O Avesso da Escola** | Quebra-cabeça | Minijogos de ciência, matemática e religiões (educativo) | Várias horas |
 | **Quase Infinito** | Sandbox | Combinar elementos (alquimia sem fim) | Sem fim |
 | **Four Nights in Forest** (14+) | Terror | Sobrevivência em primeira pessoa (série FNIF) | Noites de 4–6 min |
 | **Escuridão** (16+) | RPG | RPG de chefões e história (estilo Undertale) | Cerca de 2 horas |
@@ -50,6 +74,69 @@ Abre direto no navegador, no computador ou no celular. Não precisa instalar nad
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Não É Que Eu Goste de Você!
+Catorze dias morando com a Shizuka, 25 anos, mecânica de motos e tsundere. Ideia de Heitorcoser.
+
+- **Traduza o que ela diz:** as respostas mostram se você entendeu o que ela quis dizer, e o Dicionário guarda as falas
+- **12 minijogos e 5 finais**, com noites livres para escolher o que fazer
+- **Falas em japonês** com legenda em português. Voz テスト女性3, de kay, feita no Fish Audio. Fala sem áudio aparece só em texto
+- **Pôr ou trocar vozes:** arquivos em `som/voz/` e a lista em `js/gravadas.js` (passo a passo em `estudio/LEIAME.md`)
+- **Como foi feito:** `js/roteiro.js` é a história, `js/motor.js` a conversa, `js/palco.js` a personagem e os cenários, `js/minis2.js` e `js/minis3.js` os minijogos
+
+### Kyonara
+Um menino de palito que anda sempre reto, do quintal até a lua, em preto e branco. Ideia de Heitorcoser.
+
+- **Oito fases:** Quintal, Padaria, Praia, Trem, Parque, Lua, Noite e a Borracha, com um minijogo em cada lugar
+- **Até 4 pessoas online**, por código ou sala pública, com nomes sorteados (ninguém digita texto)
+- **Falas em japonês** com legenda em português. Os textos ficam em `js/falas.js`
+- **Trocar a voz:** ponha os arquivos `01.mp3` a `40.mp3` em `som/voz/` e mude `CREDITO_VOZ` em `js/falas.js`
+- **Como foi feito:** `js/caneta.js` é a caneta, `js/anda.js` é a caminhada, `js/fases.js` são as fases, e `estudio/` faz músicas, efeitos e a voz reserva
+
+### Maré Dourada
+Surfe em 3D numa praia de fim de tarde. Ideia de Heitorcoser.
+
+- **Onda numa peça só:** a água sobe a parede, o lábio cai, o tubo abre e a espuma explode. O mar é uma conta do tempo, igual para todo mundo na sala
+- **Prancha com peso:** quatro pranchas, dez desafios, batidas, aéreos, tubo, duck dive e skimboard
+- **Caldo de verdade:** a correnteza joga o corpo, a cordinha puxa e a câmera mergulha junto
+- **Jogo antigo:** `antigo/index.html` é a versão 1.4 guardada como era, com salas online próprias
+- **Como foi feito:** `js/jogo.js` é o jogo, `js/surfista.js` são os bonecos e `js/perfil.js` o perfil das ondas, os dois gerados pelos arquivos de `estudio/`
+
+### Último a Sair
+Terror em 3D: sobreviver num shopping abandonado de três andares, contando os dias. Ideia de Heitorcoser.
+
+- **Shopping inteiro aberto:** 281 lojas, praça de alimentação, banheiros e bebedouros, com quase todo móvel solto para carregar
+- **Base:** gire, tombe, empilhe e pregue. Elas escalam, então base sem teto não segura ninguém
+- **Três criaturas:** Tateante (cega, segue som e cheiro), Sacola (só anda sem ninguém olhar) e Imitador (usa o rosto de um jogador)
+- **Celular:** joguinhos, planta, vídeos, sites e o Criaturas de ficção, com pistas de verdade
+- **Até 6 pessoas** no mesmo shopping. Quem abre a sala simula tudo e guarda a base
+- **Como foi feito:** `js/sim.js` e `js/outras.js` são as regras sem desenho, `js/predio.js` e `js/mundo.js` desenham, e `estudio/tudo.sh` refaz planta, móveis, luz e texturas
+
+### Noite em Claro
+Terror em 3D: uma noite inteira acordado sem acordar a família. Ideia de Heitorcoser.
+
+- **Família que escuta:** cada passo, porta e gerador faz barulho de verdade, e eles procuram, conferem a cama e lembram
+- **Noite de tarefas:** sede, fome, tédio, sono, banheiro e chatice, dois geradores, câmeras e chamadas de spam
+- **Fugir de casa:** manequim na cama, rua com carros, vendinha, casa do amigo e o tio de viatura
+- **7 finais, 4 níveis e até 4 pessoas** na mesma casa
+- **Como foi feito:** `js/sim.js` é a noite sem desenho nenhum, `js/mundo.js` desenha, e `estudio/` constrói tudo: `casa.py` (casa e luz), `gente.py` (bonecos), `sons.py`, `vozes.py` e `musica.py`
+
+### Corujão: Simulador de Lan House
+Gestão em 3D: uma lan de bairro que começa na garagem da vó, em 2004. Ideia de Heitorcoser.
+
+- **Loja viva:** cada cliente anda, faz fila, paga, joga, reclama, come e deixa recado
+- **Montar tudo:** 38 móveis, pisos, paredes, internet, energia e as peças de cada PC
+- **Consertar com o dedo:** cinco defeitos de computador e o quadro de luz
+- **Histórias:** dez fregueses, quatro épocas, corujão com RG na porta e campeonatos
+- **Como foi feito:** `js/sim.js` é a loja sem desenho nenhum, `js/cena.js` desenha, `estudio/` esculpe os modelos (`node estudio/monta.mjs`) e grava os sons (`node estudio/sons.mjs`)
+
+### O Avesso da Escola
+Jogo educativo difícil: uma escola com nove andares escondidos embaixo. Ideia de Heitorcoser.
+
+- **30 minijogos** com 4 níveis cada, e nenhum é prova disfarçada: a ideia se aprende mexendo nela
+- **Andar dos jogos:** sementes, sorte falsa, números que dão a volta e terreno feito de ruído
+- **120 fichas e 184 curiosidades**, marcadas como fato, hipótese ou curiosidade, com fonte
+- **Religiões** com o mesmo espaço e o mesmo respeito, em ordem alfabética
 
 ### Quase Infinito
 Jogo de combinar elementos, com figuras no estilo da xilogravura de cordel. Ideia de Heitorcoser.
@@ -386,10 +473,23 @@ Abra o `index.html` no navegador (Chrome, Edge ou Firefox). É preciso estar con
 ## Adicionar um jogo novo
 1. Crie a pasta `jogos/<id-do-jogo>/index.html`.
 2. Acrescente um objeto ao array `window.JOGOS` em `jogos.js`.
+3. Se a `classificacao` não for `"Livre"`, ponha a trava de idade no `<head>` do jogo, logo depois do charset: `<script src="../../idade.js" data-idade="16" data-nome="Nome do jogo" onerror="location.replace('../../offline.html')"></script>`. Confira com `node verificador/idade.mjs`.
+
+### Idade mínima
+Jogo `"Livre"` abre para todos. Jogo com idade só abre numa conta com data de nascimento e a idade certa, pelo botão ou por link direto (`idade.js`). O servidor manda só a maior classificação que a conta pode abrir (`idadeMax`), nunca a data. A idade é a que a pessoa declarou, e o site é público: a trava barra o caminho normal, não quem sabe mexer nos arquivos. Jogos da comunidade ainda não têm classificação e não passam por ela.
 
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
-- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest)
+- [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest, em Floppa: Último Sinal, em Corujão e em Noite em Claro)
+- three.js r128, [PeerJS](https://peerjs.com) e [MQTT.js](https://github.com/mqttjs/MQTT.js) (licença MIT) e letra Bowlby One SC (licença OFL), em Maré Dourada
+- Letras Rozha One, Bricolage Grotesque e Caveat Brush (licença OFL), em Noite em Claro
+- Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Noite em Claro: nomes em `jogos/noite-em-claro/som/creditos.json`
+- Letras Barlow Semi Condensed, Bowlby One, National Park, Shrikhand e Special Elite (licença OFL), em Último a Sair
+- Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Último a Sair: nomes em `jogos/ultimo-a-sair/som/creditos.json`
+- Letra Zen Maru Gothic (licença OFL) e voz テスト女性3, de kay, feita no Fish Audio, em Não É Que Eu Goste de Você!
+- Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão
+- Letras Bowlby One, Patrick Hand e Gochi Hand (licença OFL), em Floppa: Último Sinal
+- Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
 - Letras Alfa Slab One e Zilla Slab (licença OFL), em Quase Infinito
 - Letras National Park, Reenie Beanie e Special Elite (licença OFL), em Four Nights in Forest
 - Manequim: modelo *Xbot* dos exemplos do three.js (Mixamo)

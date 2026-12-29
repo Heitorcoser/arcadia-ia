@@ -79,7 +79,8 @@
           ${r.fila.length ? r.fila.map(x => `<div class="md-item"><b>${esc(x.nome)}</b><small>${esc(x.tipo)} de ${esc(x.autor)} · ${esc(x.estadoTexto)}${x.denuncias ? ` · ${x.denuncias} denúncia(s): ${Object.entries(x.motivos).map(([m, n]) => esc(NOME_MOTIVO[m] || m) + ' ' + n).join(', ')}` : ''}</small>
             ${x.motivos.menor ? '<div class="md-aviso">Denúncia de abuso infantil: não abra. Se suspeitar, denuncie na <a href="https://new.safernet.org.br/denuncie" target="_blank" rel="noopener">SaferNet</a> e apague.</div>' : ''}
             <div class="md-acoes">${x.estado !== 'publico' ? `<button class="md-btn" data-op="restaurar" data-id="${esc(x.id)}">Liberar</button>` : `<button class="md-btn" data-op="ocultar" data-id="${esc(x.id)}">Esconder</button>`}<button class="md-btn perigo" data-op="remover" data-id="${esc(x.id)}">Apagar</button></div></div>`).join('') : '<p>Nada para olhar agora. 🎉</p>'}
-          <div class="md-acoes"><button class="md-btn" data-x>Fechar</button></div>`;
+          <div class="md-acoes">${window.ArcadiaChat && r.chatAbertas != null ? `<button class="md-btn ${r.chatAbertas ? 'pri' : ''}" data-chat>💬 Chat (${r.chatAbertas})</button>` : ''}<button class="md-btn" data-x>Fechar</button></div>`;
+        const bc = caixa.querySelector('[data-chat]'); if (bc) bc.onclick = () => { f.remove(); window.ArcadiaChat.moderar(); };
         caixa.querySelector('[data-x]').onclick = () => f.remove();
         caixa.querySelectorAll('[data-op]').forEach(b => b.onclick = async () => {
           if (b.dataset.op === 'remover' && !confirm('Apagar de vez? Não dá para desfazer.')) return;

@@ -14,7 +14,7 @@
 /* Versão e cache: o navegador e o app guardam esta página por um tempo (até ~10 min no GitHub Pages).
    Ao abrir, pergunta ao servidor (sem cache) a versão atual e, se esta página for velha, recarrega
    com ?v=versão para pegar os arquivos novos. Mantenha igual a "versao" em ../versao.json. */
-window.VERSAO_STUDIO = "1.65.1";
+window.VERSAO_STUDIO = "1.77.1";
 (function () {
   // A moldura do jogo (?embed=1) recebe o jogo pronto da página de fora: recarregar ela só reinicia o
   // jogo no meio (tela piscando). Ela também roda isolada, sem sessionStorage, então a trava abaixo
@@ -75,15 +75,15 @@ window.VERSAO_STUDIO = "1.65.1";
 <div id="erro"></div>
 <div id="barra"><span>🎮</span><b id="titulo"></b><span id="autor" style="color:#9aa3b8"></span><a href="../index.html">Arcádia IA ↗</a></div>
 <iframe id="moldura" sandbox="allow-scripts allow-pointer-lock allow-popups" allow="autoplay; fullscreen; gamepad"></iframe>
-<script src="nucleo.js?v=1.65.1"></script>
-<script src="avatar.js?v=1.65.1"></script>
-<script src="visual.js?v=1.65.1"></script>
-<script src="personagens.js?v=1.65.1"></script>
-<script src="../filtro.js?v=1.65.1"></script>
-<script src="motor.js?v=1.65.1"></script>
-<script src="rede.js?v=1.65.1"></script>
+<script src="nucleo.js?v=1.77.1"></script>
+<script src="avatar.js?v=1.77.1"></script>
+<script src="visual.js?v=1.77.1"></script>
+<script src="personagens.js?v=1.77.1"></script>
+<script src="../filtro.js?v=1.77.1"></script>
+<script src="motor.js?v=1.77.1"></script>
+<script src="rede.js?v=1.77.1"></script>
 <script src="../salas-publicas.js?v=1"></script>
-<script src="../conta.js?v=1.65.1"></script>
+<script src="../conta.js?v=1.77.1"></script>
 <script>
 (function () {
   const params = new URLSearchParams(location.search);
@@ -163,6 +163,18 @@ window.VERSAO_STUDIO = "1.65.1";
       const avisar = () => C.api('tempoJogo', { id: params.get('nuvem') }).catch(() => {});
       avisar();
       setInterval(() => { if (document.hidden || Date.now() - ultimaAtividade > 120000) return; ativos += 30; if (ativos >= 300) { ativos = 0; avisar(); } }, 30000);
+    }
+    // chat da Arcádia: a página de fora (ou esta, quando aberta sozinha) conversa; aqui só repassa para dentro do jogo e de volta
+    const daqui = d => d && d.fonte === 'arcadia-chat';
+    window.addEventListener('message', e => {
+      if (!daqui(e.data)) return;
+      if (e.source === f.contentWindow && (e.data.tipo === 'abrir' || e.data.tipo === 'pronto')) window.parent.postMessage({ fonte: 'arcadia-chat', tipo: e.data.tipo }, location.origin);
+      else if (e.origin === location.origin && (e.source === window.parent || e.source === window)) f.contentWindow.postMessage(e.data, '*');
+    });
+    if (!naPlataforma && params.get('nuvem')) {
+      const s = document.createElement('script'); s.src = '../chat.js?v=' + window.VERSAO_STUDIO;
+      s.onload = () => { const liga = () => window.ArcadiaChat ? window.ArcadiaChat.sala('c:' + params.get('nuvem'), projeto.nome || 'Jogo', { contentWindow: window, focus: () => f.focus() }) : setTimeout(liga, 200); liga(); };
+      document.head.appendChild(s);
     }
     f.src = 'jogar.html?embed=1';
   })();

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1f3a30">
+<title>Corujão: Simulador de Lan House</title>
+<meta name="description" content="Março de 2004. Dois computadores na garagem da vó. Monte a lan house do bairro, atenda, conserte, faça corujão e não deixe faltar coxinha.">
+<link rel="preload" href="fontes/shrikhand-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/barlow-semi-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="abrindo">
+<canvas id="tela" aria-label="A lan house"></canvas>
+<div id="hud" hidden>
+  <div id="placa"><b id="hDin">R$ 0</b><span id="hData"></span></div>
+  <div id="fama"><span id="hEst"></span><span id="hNivel"><i></i><b></b></span></div>
+  <div id="tempo" role="group" aria-label="Velocidade"><button data-v="0" aria-label="Pausar"></button><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="3">3x</button></div>
+  <button id="bMais" class="ic" aria-label="Opções"></button>
+</div>
+<button id="meta" hidden></button>
+<div id="faixa" hidden></div>
+<div id="avisos" aria-live="polite"></div>
+<div id="lado" hidden><button id="bAndar" class="ic" aria-label="Andar pela loja"></button><button id="bCentro" class="ic" aria-label="Ver a loja inteira"></button></div>
+<button id="bAbrir" hidden></button>
+<nav id="barra" hidden></nav>
+<div id="obra" hidden></div>
+<div id="pes" hidden><div id="joy"><i></i></div><div id="mirinha"></div><button id="bUsar" hidden></button><button id="bSair">Vista de cima</button></div>
+<section id="painel" hidden></section>
+<div id="fala" hidden></div>
+<section id="modal" hidden></section>
+<section id="titulo"></section>
+<div id="carga"><b>Corujão</b><span>Ligando o estabilizador</span><i><u></u></i></div>
+<script type="module" src="js/jogo.js"></script>
+</body>
+</html>
