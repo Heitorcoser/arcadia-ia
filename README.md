@@ -41,6 +41,7 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
 | **Último a Sair** | Terror | Sobrevivência num shopping gigante, em primeira pessoa | Sem fim (dias de 15 min) |
+| **Kyonara** | Plataforma | Fases, minijogos e boss em preto e branco | Uns 15 min |
 | **Maré Dourada** | Esporte | Surfe em 3D, com tubos e ondas gigantes | Livre (sem fim) |
 | **Noite em Claro** | Terror | Sobrevivência em casa, em primeira pessoa | 12, 22 ou 42 min por noite |
 | **Corujão: Simulador de Lan House** | Simulação | Gestão de lan house dos anos 2000 | Várias horas |
@@ -72,6 +73,15 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Kyonara
+Um menino de palito que anda sempre reto, do quintal até a lua, em preto e branco. Ideia de Heitorcoser.
+
+- **Oito fases:** Quintal, Padaria, Praia, Trem, Parque, Lua, Noite e a Borracha, com um minijogo em cada lugar
+- **Até 4 pessoas online**, por código ou sala pública, com nomes sorteados (ninguém digita texto)
+- **Falas em japonês** com legenda em português. Os textos ficam em `js/falas.js`
+- **Trocar a voz:** ponha os arquivos `01.mp3` a `40.mp3` em `som/voz/` e mude `CREDITO_VOZ` em `js/falas.js`
+- **Como foi feito:** `js/caneta.js` é a caneta, `js/anda.js` é a caminhada, `js/fases.js` são as fases, e `estudio/` faz músicas, efeitos e a voz reserva
 
 ### Maré Dourada
 Surfe em 3D numa praia de fim de tarde. Ideia de Heitorcoser.
