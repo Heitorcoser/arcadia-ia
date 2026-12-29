@@ -63,10 +63,21 @@ tipo: site
 titulo: Grupos de jogos
 texto: Crie um grupo, ligue seus jogos nele e deixe com a sua cara: foto, banner, cores, fundo e textos. Chame gente para a equipe e deixe os outros entrarem.
 
+[2026-12-29 01:53]
+tipo: novo
+jogo: mare-dourada
+titulo: Maré Dourada
+texto: Reme até o pico, fique de pé e entre no tubo. São cinco praias, da baía mansa ao Canhão das ondas gigantes, sozinho ou em salas online. Gosta do jeito antigo? Um botão abre a versão 1.4.
+
 [2026-12-29 01:45]
 tipo: site
 titulo: Amigos na tela inicial e Mensagens
 texto: Agora você vê logo de cara quem está jogando, e entra no mesmo jogo com um toque. Mensagens avisa o que acontece na sua conta, como pedidos de amizade e Arcatix. No celular, as telas foram refeitas para usar com uma mão.
+
+[2026-12-29 01:33]
+tipo: site
+titulo: Idade mínima
+texto: Jogos com idade mínima agora só abrem em contas com data de nascimento e a idade certa. Os jogos Livres continuam abertos para todos, até sem conta.
 
 [2026-12-29]
 tipo: site
