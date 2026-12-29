@@ -237,30 +237,124 @@
     .hero{min-height:440px}
   }
 </style>
+<link rel="stylesheet" href="menu.css?v=1.70.0">
 </head>
 <body>
+<!-- desenhos do menu (os mesmos ícones servem para menu.js e mensagens.js) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.8V20H4z"/><circle cx="12" cy="14.2" r="2.2"/></symbol>
+  <symbol id="i-jogos" viewBox="0 0 24 24"><circle cx="12" cy="6.4" r="2.9"/><path d="M12 9.3V15M7 15h10l2.5 5h-15z"/></symbol>
+  <symbol id="i-amigos" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2"/><path d="M3 19.5c.4-3.7 2.7-5.7 6-5.7s5.6 2 6 5.7M15.6 5.6a2.9 2.9 0 0 1 .3 5.6M17.6 14.4c2 .7 3.1 2.4 3.4 5.1"/></symbol>
+  <symbol id="i-mensagens" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13.5" rx="2"/><path d="m4.2 7.2 7.8 6 7.8-6"/></symbol>
+  <symbol id="i-players" viewBox="0 0 24 24"><path d="m12 3.5 7.6 4.2v8.6L12 20.5l-7.6-4.2V7.7zM4.6 7.8 12 12l7.4-4.2M12 12v8.3"/></symbol>
+  <symbol id="i-market" viewBox="0 0 24 24"><path d="M8.6 4 3.8 6.6 5.4 11l2.6-.8V20h8v-9.8l2.6.8 1.6-4.4L15.4 4c-.5 1.5-1.7 2.3-3.4 2.3S9.1 5.5 8.6 4z"/></symbol>
+  <symbol id="i-novidades" viewBox="0 0 24 24"><path d="M4 10v4.5h3L16 19V5.5L7 10zM19 9.5c.9 1.6.9 3.9 0 5.5M7.5 14.5 9 20h2.5l-1.3-4.2"/></symbol>
+  <symbol id="i-criar" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pessoa" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20c.5-4 3.1-6.2 7-6.2s6.5 2.2 7 6.2"/></symbol>
+  <symbol id="i-moeda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.8 15.8 12 8l3.2 7.8M10 13.2h4"/></symbol>
+  <symbol id="i-planos" viewBox="0 0 24 24"><path d="M5 9h14l-7 11zM5 9l3-5h8l3 5M9 9l3 11 3-11"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-trocar" viewBox="0 0 24 24"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></symbol>
+  <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-ajuda" viewBox="0 0 24 24"><path d="M12 3.8 19 6v5.6c0 4.2-2.8 7-7 8.6-4.2-1.6-7-4.4-7-8.6V6z"/><path d="m9 11.8 2.2 2.2 4-4.2"/></symbol>
+  <symbol id="i-pincel" viewBox="0 0 24 24"><path d="M19.5 4.5 11 13M8.5 13.2c1.6 0 2.8 1.2 2.8 2.7 0 2.4-2 3.8-6.8 3.8 1.3-1 1.3-2.3 1.4-3.8.1-1.5 1.1-2.7 2.6-2.7z"/></symbol>
+  <symbol id="i-boneco" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="5" rx="1.2"/><path d="M7 10.5h10v6h-2.4V21H9.4v-4.5H7z"/></symbol>
+  <symbol id="i-moldura" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3.8 19 6v5.6c0 4.2-2.8 7-7 8.6-4.2-1.6-7-4.4-7-8.6V6zM12 8.5v4M12 15.4v.1"/></symbol>
+  <symbol id="i-coroa" viewBox="0 0 24 24"><path d="M4 8l4 3.5L12 5l4 6.5L20 8l-1.5 10h-13z"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-certo" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.6"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4 3.5 19.5h17zM12 10v4.5M12 17.2v.1"/></symbol>
+  <symbol id="i-chave" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="3.8"/><path d="m10.8 12.7 8-8M15.5 8l3 3"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2.2"/></symbol>
+</defs></svg>
 
 <header>
   <div class="wrap top">
+    <button type="button" class="mn-abrir" data-menu aria-label="Abrir o menu" aria-expanded="false"><svg class="mn-i" aria-hidden="true"><use href="#i-menu"/></svg><i class="mn-ponto" hidden></i></button>
     <a class="logo" href="#">
       <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13.5" r="1"/><path d="M3 15.5 4.6 8.6A3 3 0 0 1 7.5 6.3h9a3 3 0 0 1 2.9 2.3L21 15.5a2.5 2.5 0 0 1-4.3 2.2L15 16H9l-1.7 1.7A2.5 2.5 0 0 1 3 15.5z"/></svg></span>
       <span><b>ARCÁDIA·IA</b><small>Jogos criados por inteligência artificial</small></span>
     </a>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="busca" type="search" placeholder="Buscar jogo, gênero, tag…">
+      <input id="busca" type="search" placeholder="Buscar jogos">
     </label>
-    <a class="criar" href="studio/index.html" title="Abrir o Arcádia Studio">🛠️<span>Criar jogo</span></a>
+    <a class="criar" href="studio/index.html" title="Abrir o Arcádia Studio"><svg class="mn-i" aria-hidden="true"><use href="#i-criar"/></svg><span>Criar jogo</span></a>
+    <button type="button" class="mn-saldo" data-arc-planos="loja" hidden title="Seus Arcatix"><svg class="mn-i" aria-hidden="true"><use href="#i-moeda"/></svg><b>0</b></button>
   </div>
 </header>
 
+<!-- áreas da Arcádia: na lateral no computador, embaixo no celular -->
+<nav class="mn-lado" aria-label="Áreas da Arcádia">
+  <a href="#inicio" data-ir-tela="inicio"><svg class="mn-i" aria-hidden="true"><use href="#i-inicio"/></svg><span>Início</span></a>
+  <a href="#jogos" data-ir-tela="jogos"><svg class="mn-i" aria-hidden="true"><use href="#i-jogos"/></svg><span>Jogos</span></a>
+  <a href="#amigos" data-ir-tela="amigos"><svg class="mn-i" aria-hidden="true"><use href="#i-amigos"/></svg><span>Amigos</span><b class="mn-num" data-num="amigos" hidden></b></a>
+  <a href="#mensagens" data-ir-tela="mensagens"><svg class="mn-i" aria-hidden="true"><use href="#i-mensagens"/></svg><span>Mensagens</span><b class="mn-num" data-num="mensagens" hidden></b></a>
+  <a class="so-pc" href="#players" data-ir-tela="players"><svg class="mn-i" aria-hidden="true"><use href="#i-players"/></svg><span>Players</span></a>
+  <a class="so-pc" href="#marketplace" data-ir-tela="marketplace"><svg class="mn-i" aria-hidden="true"><use href="#i-market"/></svg><span>Marketplace</span></a>
+  <button type="button" class="so-pc" data-novidades><svg class="mn-i" aria-hidden="true"><use href="#i-novidades"/></svg><span>Novidades</span><b class="mn-num nv-num" hidden></b></button>
+  <button type="button" data-eu><i class="mn-eu"><svg class="mn-i" aria-hidden="true"><use href="#i-pessoa"/></svg></i><span>Eu</span></button>
+</nav>
+<div class="mn-gaveta" id="mn-gaveta" hidden></div>
+
 <main class="wrap">
-  <section class="hero" id="hero"></section>
+  <section class="mn-faixa" id="faixa-amigos" data-em="inicio" aria-label="Amigos"></section>
+  <section class="hero" id="hero" data-em="inicio"></section>
 
-  <section class="stats" id="stats"></section>
-  <div data-pl-banner></div>
+  <section id="biblioteca" data-em="inicio jogos busca">
+    <div class="section-head">
+      <h2>Biblioteca</h2>
+      <a class="mn-todos" href="#jogos" data-ir-tela="jogos">Ver todos</a>
+      <div class="filters" id="filtros"></div>
+      <select id="ordem" aria-label="Ordenar">
+        <option value="recentes">Mais recentes</option>
+        <option value="nota">Minha nota (maior)</option>
+        <option value="nome">Nome (A–Z)</option>
+      </select>
+    </div>
+    <div class="grid" id="grade"></div>
+  </section>
+  <section class="stats" id="stats" data-em="jogos"></section>
+  <div data-pl-banner data-em="inicio"></div>
 
-  <section class="apps" id="apps">
+  <section id="players" data-em="inicio players busca">
+    <div class="section-head">
+      <h2>Jogos de Players</h2>
+      <a class="mn-todos" href="#players" data-ir-tela="players">Ver todos</a>
+      <div class="filters" id="filtros-p">
+        <button class="filter active" data-fonte="todos">Todos</button>
+        <button class="filter" data-fonte="online">🌍 Online</button>
+        <button class="filter" data-fonte="comunidade">Comunidade</button>
+        <button class="filter" data-fonte="local">Publicados neste navegador</button>
+      </div>
+      <a class="criar" href="studio/index.html">🛠️ Criar no Studio</a>
+    </div>
+    <p class="players-intro">Jogos feitos por pessoas (e pelas IAs delas) no <a href="studio/index.html">Arcádia Studio</a>. Os <b>🌍 Online</b> foram publicados por quem tem conta e aparecem para todo mundo, com o selo <span class="verif">✓</span> de conta verificada. Os que você publica sem conta ficam só neste navegador.<br><span class="aviso-conta">Crie uma conta para publicar para todo mundo, curtir jogos e salvar suas notas na nuvem.</span></p>
+    <div class="grid" id="grade-p"></div>
+  </section>
+  <div data-pl-banner data-em="marketplace"></div>
+  <section id="marketplace" data-em="inicio marketplace busca">
+    <div class="section-head">
+      <h2>Marketplace</h2>
+      <a class="mn-todos" href="#marketplace" data-ir-tela="marketplace">Ver todos</a>
+      <div class="filters" id="filtros-m">
+        <button class="filter active" data-mtipo="personagem">🧍 Personagens</button>
+        <button class="filter" data-mtipo="animacao">💃 Animações</button>
+        <button class="filter" data-mtipo="item">🧩 Itens para o Studio</button>
+        <button class="filter" data-mtipo="moldura">🖼️ Molduras de perfil</button>
+        <button class="filter" data-mtipo="visual">🎨 Visuais da Arcádia</button>
+      </div>
+      <a class="criar" id="criar-m" href="studio/index.html#personagem">🧍 Criar meu personagem</a>
+    </div>
+    <p class="players-intro">Personagens, animações, objetos e molduras criados pela comunidade no <a href="studio/index.html">Arcádia Studio</a>. Vista um personagem e ele aparece nos jogos do Studio; pegue animações para o seu personagem; use itens nos seus jogos; ponha uma moldura na sua foto de perfil (ou crie a sua no <a href="studio/molduras.html">🖼️ Studio de molduras</a>). Para publicar aqui é preciso ter conta.</p>
+    <div class="grid" id="grade-m"></div>
+  </section>
+
+  <section class="apps" id="apps" data-em="inicio">
     <div class="intro">
       <h2>Baixe o app</h2>
       <p>Instale a Arcádia IA no PC ou no celular. Ela se atualiza sozinha: jogos novos aparecem na hora, e quando sai uma versão nova do app ele avisa e instala.</p>
@@ -286,49 +380,8 @@
     </button>
   </section>
 
-  <section>
-    <div class="section-head">
-      <h2>Biblioteca</h2>
-      <div class="filters" id="filtros"></div>
-      <select id="ordem" aria-label="Ordenar">
-        <option value="recentes">Mais recentes</option>
-        <option value="nota">Minha nota (maior)</option>
-        <option value="nome">Nome (A–Z)</option>
-      </select>
-    </div>
-    <div class="grid" id="grade"></div>
-  </section>
-
-  <section id="players">
-    <div class="section-head">
-      <h2>Jogos de Players</h2>
-      <div class="filters" id="filtros-p">
-        <button class="filter active" data-fonte="todos">Todos</button>
-        <button class="filter" data-fonte="online">🌍 Online</button>
-        <button class="filter" data-fonte="comunidade">Comunidade</button>
-        <button class="filter" data-fonte="local">Publicados neste navegador</button>
-      </div>
-      <a class="criar" href="studio/index.html">🛠️ Criar no Studio</a>
-    </div>
-    <p class="players-intro">Jogos feitos por pessoas (e pelas IAs delas) no <a href="studio/index.html">Arcádia Studio</a>. Os <b>🌍 Online</b> foram publicados por quem tem conta e aparecem para todo mundo, com o selo <span class="verif">✓</span> de conta verificada. Os que você publica sem conta ficam só neste navegador.<br><span class="aviso-conta">Crie uma conta para publicar para todo mundo, curtir jogos e salvar suas notas na nuvem.</span></p>
-    <div class="grid" id="grade-p"></div>
-  </section>
-  <div data-pl-banner></div>
-  <section id="marketplace">
-    <div class="section-head">
-      <h2>🛒 Marketplace</h2>
-      <div class="filters" id="filtros-m">
-        <button class="filter active" data-mtipo="personagem">🧍 Personagens</button>
-        <button class="filter" data-mtipo="animacao">💃 Animações</button>
-        <button class="filter" data-mtipo="item">🧩 Itens para o Studio</button>
-        <button class="filter" data-mtipo="moldura">🖼️ Molduras de perfil</button>
-        <button class="filter" data-mtipo="visual">🎨 Visuais da Arcádia</button>
-      </div>
-      <a class="criar" id="criar-m" href="studio/index.html#personagem">🧍 Criar meu personagem</a>
-    </div>
-    <p class="players-intro">Personagens, animações, objetos e molduras criados pela comunidade no <a href="studio/index.html">Arcádia Studio</a>. Vista um personagem e ele aparece nos jogos do Studio; pegue animações para o seu personagem; use itens nos seus jogos; ponha uma moldura na sua foto de perfil (ou crie a sua no <a href="studio/molduras.html">🖼️ Studio de molduras</a>). Para publicar aqui é preciso ter conta.</p>
-    <div class="grid" id="grade-m"></div>
-  </section>
+  <section class="mn-pagina" id="tela-amigos" data-em="amigos"></section>
+  <section class="mn-pagina" id="tela-mensagens" data-em="mensagens"></section>
 </main>
 
 <footer>
@@ -365,8 +418,8 @@ const VERSAO_HTML = "1.70.0";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
-    const pronto = () => { if (++n === 5) (window.ARCADIA_INICIAR || (() => {}))(); };
-    for (const arq of ["jogos.js", "conta.js", "planos.js", "visual.js", "novidades.js"]) { const el = document.createElement("script"); el.src = arq + q; el.async = false; el.onload = el.onerror = pronto; document.body.appendChild(el); }
+    const pronto = () => { if (++n === 7) (window.ARCADIA_INICIAR || (() => {}))(); };
+    for (const arq of ["jogos.js", "conta.js", "planos.js", "visual.js", "novidades.js", "mensagens.js", "menu.js"]) { const el = document.createElement("script"); el.src = arq + q; el.async = false; el.onload = el.onerror = pronto; document.body.appendChild(el); }
   };
   fetch("versao.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => {
     const v = String(d.versao || "");
@@ -802,7 +855,7 @@ window.ARCADIA_INICIAR = () => {
   $("#busca").addEventListener("input", renderGradeP);
   // volta do Studio depois de publicar: atualiza a lista
   addEventListener("focus", () => lerLocais().then(l => { if (l.length !== locais.length || l.some((x, i) => x.publicadoEm !== (locais[i] || {}).publicadoEm)) { locais = l.sort((a, b) => (b.publicadoEm || 0) - (a.publicadoEm || 0)); renderGradeP(); } }));
-  carregarP().then(() => { if (location.hash === "#players") $("#players").scrollIntoView(); });
+  carregarP();
 
   /* ---------- Marketplace: personagens, animações e itens da comunidade ---------- */
   let mTipo = "personagem", mercado = [];
@@ -816,7 +869,7 @@ window.ARCADIA_INICIAR = () => {
   function irParaMercado(primeira) {
     const h = /^#marketplace(?:=(\w+))?$/.exec(location.hash); if (!h) return;
     const novo = MK[h[1]] ? h[1] : mTipo, mudou = novo !== mTipo; mTipo = novo;
-    setTimeout(() => { marcarFiltroM(); if (mudou && !primeira) carregarMercado(); const s = $("#marketplace"); if (s) s.scrollIntoView(); }, primeira ? 300 : 0);
+    setTimeout(() => { marcarFiltroM(); if (mudou && !primeira) carregarMercado(); }, primeira ? 300 : 0);
   }
   irParaMercado(true); addEventListener("hashchange", () => irParaMercado(false));
   async function carregarMercado() {
@@ -871,10 +924,11 @@ window.ARCADIA_INICIAR = () => {
 
   /* ---------- nuvem: notas e estatísticas acompanham a conta ---------- */
   var timerNuvem = 0, sincronizando = false; // var: gravar() pode ser chamado antes desta linha
-  const paraNuvem = () => JSON.stringify({ avaliacoes, stats, novidades: window.ArcadiaNovidades ? ArcadiaNovidades.vistas() : undefined });
+  const paraNuvem = () => JSON.stringify({ avaliacoes, stats, novidades: window.ArcadiaNovidades ? ArcadiaNovidades.vistas() : undefined, mensagens: window.ArcadiaMensagens ? ArcadiaMensagens.vistas() : undefined });
   function juntar(rem) {
     const av = rem.avaliacoes || {}, sts = rem.stats || {};
     if (window.ArcadiaNovidades) ArcadiaNovidades.juntar(rem.novidades);
+    if (window.ArcadiaMensagens) ArcadiaMensagens.juntar(rem.mensagens);
     for (const [id, r] of Object.entries(av)) { const l = avaliacoes[id]; if (!l || (r.data && (!l.data || r.data > l.data))) avaliacoes[id] = { ...(l || {}), ...r }; }
     for (const [id, r] of Object.entries(sts)) { const l = st(id); l.jogadas = Math.max(l.jogadas || 0, r.jogadas || 0); l.tempo = Math.max(l.tempo || 0, r.tempo || 0); l.concluido = l.concluido || !!r.concluido; l.finais = [...new Set([...(l.finais || []), ...(r.finais || [])])]; }
   }
@@ -895,6 +949,7 @@ window.ARCADIA_INICIAR = () => {
 
   renderTudo();
   if (window.ArcadiaNovidades) ArcadiaNovidades.iniciar({ jogos: JOGOS, capa: capaSrc, aoMudar: agendarNuvem }); // página de novidades (textos em novidades.txt)
+  if (window.ArcadiaMenu) ArcadiaMenu.iniciar({ jogos: JOGOS, capa: capaSrc, toast, aoMudar: agendarNuvem }); // telas, amigos e mensagens (menu.js)
   // versão visível no rodapé (e do app, quando aberto pelo app)
   const app = (navigator.userAgent.match(/ArcadiaApp\/(\w+)\/([\d.]+)/) || []);
   $("#versao").textContent = "Plataforma v" + (window.ARCADIA_VERSAO || VERSAO_HTML) + (app[2] ? ` · App ${app[1]} v${app[2]}` : "");

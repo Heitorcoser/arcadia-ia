@@ -211,18 +211,18 @@
     document.body.appendChild(f);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && f.classList.contains('on')) fechar(); });
     atualizarBotao();
-    const c = ler(); if (c) api('eu', { token: c.token }).then(j => { const a = ler(); if (!a || a.token !== c.token) return; a.usuario = j.usuario; gravar(a); atualizarBotao(); }).catch(() => {});
+    const c = ler(); if (c) api('eu', { token: c.token }).then(j => { const a = ler(); if (!a || a.token !== c.token) return; a.usuario = j.usuario; gravar(a); atualizarBotao(); window.dispatchEvent(new CustomEvent('arcadia-eu', { detail: j })); }).catch(() => {});
     // presença: avisa que está on-line (e em qual jogo) e descobre se chegaram pedidos de amizade
     if (/\/studio\//.test(location.pathname)) jogoAtual = 'Arcádia Studio';
     presenca(); setInterval(() => { if (!document.hidden) presenca(); }, 120000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) presenca(); });
   }
   let jogoAtual = '', pedidosPend = 0;
-  function presenca() { const c = ler(); if (!c || !servidor()) return; api('presenca', { token: c.token, jogo: jogoAtual }).then(j => { pedidosPend = j.pedidos || 0; atualizarBotao(); }).catch(() => {}); }
+  function presenca() { const c = ler(); if (!c || !servidor()) return; api('presenca', { token: c.token, jogo: jogoAtual }).then(j => { pedidosPend = j.pedidos || 0; atualizarBotao(); window.dispatchEvent(new CustomEvent('arcadia-presenca', { detail: j })); }).catch(() => {}); }
   function atualizarBotao() {
     const b = $('#ct-btn'); if (!b) return; const c = ler();
     if (c && c.usuario) { b.classList.remove('sem'); const f = foto(c.usuario); b.innerHTML = `<span class="av${f.emoji ? ' emo' : ''}" style="${f.estilo}">${esc(f.txt)}</span><span class="nm">${esc(c.usuario.nome)}${seloIco(selosDe(c.usuario))}</span>` + (pedidosPend > 0 ? `<span class="ct-badge" title="Pedidos de amizade">${pedidosPend}</span>` : ''); b.title = 'Minha conta (verificada)'; }
-    else { b.classList.add('sem'); b.innerHTML = '<span class="av">👤</span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
+    else { b.classList.add('sem'); b.innerHTML = '<span class="av"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.2" r="3.6"/><path d="M5 20c.5-4 3.1-6.2 7-6.2s6.5 2.2 7 6.2"/></svg></span><span class="nm">Entrar</span>'; b.title = 'Entrar ou criar conta'; }
     // só avisa a página quando a conta muda de verdade (entrou, saiu, trocou nome/foto).
     // Antes avisava a cada "estou on-line" (2 em 2 min), e cada aviso disparava 4 pedidos ao servidor.
     if (c && c.usuario && c.usuario.nomeTrocar) pedirNomeNovo();
@@ -285,6 +285,8 @@
   function validarSenha(s) { if (s.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.'); if (forca(s) < 2) throw new Error('Senha fraca demais. Misture letras, números ou símbolos.'); }
 
   function render(tela, extra) {
+    // na página inicial, Amigos é uma tela inteira (menu.js); no Studio continua sendo esta janela
+    if ((tela === 'amigos' || tela === 'add-amigos') && window.ArcadiaMenu) { fechar(); window.ArcadiaMenu.ir('amigos'); return; }
     caixa().onclick = null; // cada tela liga os próprios cliques
     caixa().classList.toggle('larga', tela === 'amigos' || tela === 'add-amigos');
     const c = caixa(), x = '<button class="ct-x" type="button" aria-label="Fechar">✕</button>';
@@ -683,6 +685,6 @@
   function temPlano(p) { const i = infoJogo(); p = nomePlano(p); if (p === 'gratis' || p === 'free' || p === 'nenhum') return !i.dono && !i.planos.length; if (i.dono) return true; return (FAMILIA[p] || [p]).some(x => i.planos.includes(x)); }
   function temSelo(s) { return infoJogo().selos.includes(String(s || '').toLowerCase().replace(/[\s_-]/g, '')); }
   function atualizarUsuario(u) { const c = ler(); if (c && u) { c.usuario = u; gravar(c); atualizarBotao(); } }
-  window.ArcadiaConta = { selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), urlServidor: () => servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
+  window.ArcadiaConta = { avatar, tempoAtras, selo: seloSvg, usuario: () => (ler() || {}).usuario || null, logado: () => !!ler(), abrir, dispositivo, api: apiConta, apiRapida, servidorLigado: () => !!servidor(), urlServidor: () => servidor(), selos: selosHtml, temPlano, temSelo, infoJogo, atualizarUsuario, planos: abrirPlanos, nomesPlanos: NOMES_PLANO, jogando: nome => { jogoAtual = String(nome || '').slice(0, 60); presenca(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
 })();
