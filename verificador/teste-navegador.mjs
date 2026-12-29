@@ -60,7 +60,8 @@ assert.strictEqual((await analisar(normal, r0)).motivo, 'texto', 'texto montado 
 const t0 = Date.now(), r1 = await rodarIsolado(trava.dados, { segundos: 20 });
 assert.strictEqual(r1, null, 'jogo que trava: sem resultado');
 assert.deepStrictEqual(await analisar(trava, r1), { esperar: 'o jogo não rodou no Chrome' }, 'jogo que travou fica esperando, nunca aprovado');
-assert.deepStrictEqual(await analisar(normal, null), { esperar: 'o jogo não rodou no Chrome' }, 'sem Chrome: fica esperando');
+const limpo = { tipo: 'jogo', versao: '1', capa: '', dados: jogoArq('<body>oi</body>') };
+assert.deepStrictEqual(await analisar(limpo, null), { esperar: 'o jogo não rodou no Chrome' }, 'sem Chrome: fica esperando');
 assert.strictEqual(lerRodou('/nao/existe'), null, 'pasta vazia: sem resultado');
 console.log(`isolado: jogo normal ${r0.quadros.length} fotos · jogo travado: esperando (${Math.round((Date.now() - t0) / 1000)}s)`);
 if (process.env.ARCADIA_USUARIO_JOGOS) {
