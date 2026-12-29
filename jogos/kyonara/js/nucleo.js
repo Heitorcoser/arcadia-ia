@@ -1,5 +1,5 @@
 /* Ajustes, gravação e conversa com o site. */
-export const ID = 'kyonara', VERSAO = '2.1.0', CHAVE = ID + ':dados';
+export const ID = 'kyonara', VERSAO = '2.1.1', CHAVE = ID + ':dados';
 export const lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, um = a => a[Math.random() * a.length | 0];
 export const suave = t => { t = lim(t); return t * t * (3 - 2 * t); }, sino = t => t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t);
 export const toque = typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && !matchMedia('(pointer: fine)').matches));
