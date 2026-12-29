@@ -1,7 +1,7 @@
 /* Sons no lugar certo: perto é claro, atrás da parede é abafado, em outro andar quase some. */
 import { cfg, lim, VERSAO } from './nucleo.js';
-const LISTA = 'agua gole1 gole2 gole3 mastiga pano pano2 clique fraco buzina sino coracao luzVolta respira ufa pe1 pe2 pe3 pe4 pe5 pe6 pp1 pp2 pp3 pp4 pp5 pp6 bip toque1 toque2 toque3 toque4 fareja1 fareja2 fareja3 rosna1 rosna2 rosna3 ouviu estala gemido pata1 pata2 pata3 pata4 escala vento_golpe golpe ai larga1 larga2 larga3 arrasta martelo grade gradebate pancada1 pancada2 pancada3 quebra baque pousa acha nao spray jato assobio apagao zumbe chamada ar lampadas rolante m_noite m_medo radio despertar cordinha m_dia m_menu'.split(' ');
-const VARIA = { gole: 3, toque: 4, fareja: 3, rosna: 3, pata: 4, larga: 3, pancada: 3, pe: 6, pp: 6 }, LONGE = { g: 0, p: 0, f: 800, d: 99 }, AQUI = { g: 1, p: 0, f: 20000, d: 0 };
+const LISTA = 'agua gole1 gole2 gole3 mastiga pano pano2 clique fraco buzina sino coracao luzVolta respira ufa pe1 pe2 pe3 pe4 pe5 pe6 pp1 pp2 pp3 pp4 pp5 pp6 bip toque1 toque2 toque3 toque4 fareja1 fareja2 fareja3 rosna1 rosna2 rosna3 ouviu estala gemido pata1 pata2 pata3 pata4 escala vento_golpe golpe ai larga1 larga2 larga3 arrasta martelo grade gradebate pancada1 pancada2 pancada3 quebra baque pousa acha nao spray jato assobio apagao zumbe chamada ar lampadas rolante m_noite m_medo radio despertar cordinha m_dia m_menu papel revela visto bate1 bate2 bate3'.split(' ');
+const VARIA = { gole: 3, toque: 4, fareja: 3, rosna: 3, pata: 4, larga: 3, pancada: 3, pe: 6, pp: 6, bate: 3 }, LONGE = { g: 0, p: 0, f: 800, d: 99 }, AQUI = { g: 1, p: 0, f: 20000, d: 0 };
 export const som = {
   c: null, b: {}, crus: {}, L: {}, lac: {}, G: null, onde: 'menu', tt: 0, ult: {}, extras: [], conta: 0,
   mais(l) { this.extras.push(...l); },

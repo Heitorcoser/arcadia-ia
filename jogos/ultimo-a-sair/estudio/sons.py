@@ -45,6 +45,9 @@ grava('zumbe',borda(filtro(sum(np.sin(2*pi*120*k*tempo(1.6))/k for k in range(1,
 def vox(x): return filtro(filtro(x,380,3400,3),380,3400)
 c=lambda m,d=2.: modos(d,[(hz(m),1,1.4),(hz(m)*2.0,.35,.8),(hz(m)*3.01,.18,.5)],a=.006,estalo=.02)
 grava('chamada',sala(vox(soma(4.6,(0,c(76),.8),(.55,c(72),.8),(1.1,c(67,3),.9),(1.9,filtro(ruido(1.9),500,2500),.02))),1.3,.7,2600),.8)
+d=.8; grava('papel',borda(filtro(ruido(d),900,7000)*np.abs(np.interp(tempo(d),np.linspace(0,d,26),rng.random(26)**2))*env2(d,.05,.3)+estalos(d,90,1500,5200,.003)*.5,.01,.1),.7,'48k')
+d=1.5; grava('revela',salao(garganta(d,lambda t:190+260*np.clip(t/1.1,0,1)**2+14*np.sin(2*pi*9*t),[(620,120,1),(1180,150,.9),(2600,260,.5)],.6,.9,lambda t:np.minimum(1,t/.2)*np.clip((d-t)/.4,0,1))+estalos(d,55,500,2200,.006)*.6,.35),.95)
+t=tempo(2.4); grava('visto',salao((filtro(sum(np.sin(2*pi*f*t*(1+.003*np.sin(2*pi*5*t+f)))*g for f,g in((58.3,1),(61.7,.8),(87.3,.4))),30,700)+vidro(74,2.4,.12)[:len(t)]+vidro(75,2.4,.12)[:len(t)])*env2(2.4,.35,1.6),.4),.8)
 # laços de ambiente
 t=tempo(9); grava_laco('ar',filtro(ruido(9),40,420)*.9+np.sin(2*pi*58*t)*.10+np.sin(2*pi*87.3*t)*.05,.35,1.); t=tempo(6); grava_laco('lampadas',filtro(sum(np.sin(2*pi*120*k*t+k)*g for k,g in((1,.7),(2,1),(3,.35),(5,.3),(8,.12)))*(1+.05*np.sin(2*pi*.7*t)),150,3500)+ruido(6,3000,8000)*.03,.25,.6); t=tempo(6); grava_laco('rolante',filtro(ruido(6),80,900)*(.6+.4*np.abs(np.sin(2*pi*.655*t)))+soma(6,*[(j*.763,modos(.2,[(340,.5,.04),(910,.3,.02)],estalo=.4),.5) for j in range(7)]),.4,.5)
 t=tempo(16); y=sum(np.sin(2*pi*f*t+rng.uniform(0,6)+.6*np.sin(2*pi*rng.uniform(.03,.08)*t))*g for f,g in((41.2,1),(43.6,.7),(61.7,.45),(82.9,.25),(123.6,.12)))+filtro(ruido(16),60,260)*.5*(1+.6*np.sin(2*pi*t/16)); grava_laco('m_noite',filtro(y,30,900)+soma(16,(3.2,arco(40,5,.5),.5),(9.6,arco(41,5,.5),.5),(12.,vidro(75,3.5),.25)),.5,1.5)
