@@ -98,7 +98,7 @@ if __name__=='__main__':
     for n in B:
         f=f'/tmp/gente/{n}.npz'
         if not os.path.exists(f): continue
-        z=np.load(f); V,N,uv,cor,cam,lus,gru,bri,idx,w,F=[z[f'arr_{i}'] for i in range(11)]; J=z['J']; m0=V.min(0); e=(V.max(0)-m0)/65535; tec=oficina.IDX['tecido']; branco=(cam==tec)&(cor.min(1)>.27)&(np.ptp(cor,axis=1)<.07) if n in('ana','beto','caua','dora') else np.zeros(len(V),bool); gru=np.where(branco,8,gru)
+        z=np.load(f); V,N,uv,cor,cam,lus,gru,bri,idx,w,F=[z[f'arr_{i}'] for i in range(11)]; J=z['J']; m0=V.min(0); e=(V.max(0)-m0)/65535; tec=oficina.IDX['tecido']; branco=(cam==tec)&(V[:,1]<J[OSSOS.index('pescoco')][1]+.03)&(cor.min(1)>.2)&(np.ptp(cor,axis=1)<.07) if n in('ana','beto','caua','dora') else np.zeros(len(V),bool); gru=np.where(branco,8,gru)
         itens[n]=dict(m0=[float(x) for x in m0],e=[float(x) for x in e],n=len(V),f=len(F),o=[poe(((V-m0)/e+.5).astype('u2')),poe(np.concatenate([np.clip(np.round(N*127),-127,127).astype('i1'),np.zeros((len(N),1),'i1')],1)),poe(uv.astype('f4')),poe(np.concatenate([(cor*255+.5).astype('u1'),cam[:,None].astype('u1')],1)),poe(np.stack([np.clip(lus,0,1)*255,gru,np.clip(bri,0,1)*255,0*lus],1).astype('u1')),poe(np.concatenate([idx,w],1).astype('u1')),poe(F.astype('u4').reshape(-1))],J=[[round(float(x),4) for x in q] for q in J])
         print(n,len(V),len(F),'tinta',int(branco.sum()))
     j=json.dumps(dict(itens=itens,ossos=OSSOS,pai=[OSSOS.index(PAI[b]) if PAI[b] else -1 for b in OSSOS]),separators=(',',':')).encode(); j+=b' '*((-len(j))%4); z=gzip.compress(struct.pack('<I',len(j))+j+buf,9,mtime=0); open(AQ+'/../dados/vivos.bin','wb').write(z); print('vivos.bin',len(z)//1024,'KB')
