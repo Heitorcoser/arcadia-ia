@@ -941,7 +941,7 @@ window.JOGOS = [
   },
   {
     id: "mare-dourada",
-    versao: "2.0.1", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
+    versao: "2.1.0", // a mesma do arquivo do jogo (window.VERSAO_JOGO)
     atualizadoEm: "2026-12-29",
     nome: "Maré Dourada",
     genero: "Esporte",
@@ -966,6 +966,7 @@ window.JOGOS = [
       "Gosta do jeito antigo de surfar? O botão Jogo antigo abre a versão 1.4 igualzinha, com salas só dela. A ideia é de Heitorcoser."
     ],
     mecanicas: [
+      "Tutorial de 11 passos que ensina surfando, com câmera lenta nas horas difíceis",
       "Cinco praias: do mar manso da Baía ao Canhão das ondas gigantes",
       "Catorze tipos de onda, com tubo medido no desenho dela",
       "Pranchinha, long, gun e bodyboard, cada uma com seu jeito de correr",
@@ -976,14 +977,15 @@ window.JOGOS = [
       "Salas online por código, com voz, e salas públicas",
       "Jogo antigo (1.4) num botão, com salas separadas"
     ],
-    novidades: "Lançamento na Arcádia, com ondas, surfistas, pranchas, praia e física novos, e o jogo antigo guardado num botão.",
+    novidades: "Tutorial novo: você aprende surfando, um passo por vez, no toque ou no teclado, com câmera lenta na hora de ficar de pé. No celular, as dicas agora falam dos botões da tela.",
     controles: [
       ["W", "Rema, e bombeia a prancha na parede"],
       ["A e D", "Vira: toque ajusta a linha, segurar leva ao lábio"],
       ["Espaço", "Fica de pé, salta no lábio e fura a onda"],
       ["Ctrl", "Abaixa para caber no tubo"],
       ["S", "Freia e fica mais fundo no tubo"],
-      ["B, G e P", "Prancha e surfista, praia, e salas online"],
+      ["B, G e P", "Prancha e surfista, ir ao pico, e salas online"],
+      ["L", "Abre o tutorial, que também está na tela inicial e em Configurações"],
       ["No celular", "Dedo esquerdo rema e vira, direito olha, e os botões fazem o resto"]
     ],
     avisos: "Se travar, baixe a Qualidade em Configurações. O jogo também diminui a imagem sozinho quando o aparelho não aguenta. Nas salas públicas você encontra gente que não conhece.",

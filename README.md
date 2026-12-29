@@ -99,6 +99,7 @@ Surfe em 3D numa praia de fim de tarde. Ideia de Heitorcoser.
 - **Onda numa peça só:** a água sobe a parede, o lábio cai, o tubo abre e a espuma explode. O mar é uma conta do tempo, igual para todo mundo na sala
 - **Prancha com peso:** quatro pranchas, dez desafios, batidas, aéreos, tubo, duck dive e skimboard
 - **Caldo de verdade:** a correnteza joga o corpo, a cordinha puxa e a câmera mergulha junto
+- **Tutorial:** 11 passos que ensinam surfando, no toque ou no teclado, com câmera lenta para quem está sozinho. Abre sozinho só para quem nunca jogou
 - **Jogo antigo:** `antigo/index.html` é a versão 1.4 guardada como era, com salas online próprias
 - **Como foi feito:** `js/jogo.js` é o jogo, `js/surfista.js` são os bonecos e `js/perfil.js` o perfil das ondas, os dois gerados pelos arquivos de `estudio/`
 

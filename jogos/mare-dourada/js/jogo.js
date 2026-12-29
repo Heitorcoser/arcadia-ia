@@ -34,6 +34,8 @@ const modsOn = () => MODS.speed !== 1 || MODS.lowGrav || MODS.noWipe || MODS.big
 const VOICE = { on: false, stream: null, calls: new Map(), audios: new Map(), talking: false };
 const CHAT = { last: 0, n: 0, seen: {} };
 const ODD = { cursed: false, pale: null, paleOn: false, paleT: 200, paleLife: 0, px: 0, pz: 0, lamp: null, morseQ: null, morseT: 120, morseI: 0, morseS: 0, ghostUntil: 0, curseT: 0, said: 0, cfg: null };
+// aula de surfe (tutorial): o resto está perto de "Ir para o pico"
+const TUT = { on: false, i: 0, t: 0, ok: 0, ritmo: 1, pico: false, teclado: !IS_TOUCH, ac: {}, alvo: null, cfg: { ws: 0.8, types: Object.fromEntries(['pico', 'direita', 'esquerda'].map(k => [k, true])), beach: 'farol' } };
 function saveCfg() { try { localStorage.setItem('mare-dourada-cfg', JSON.stringify(CFG)); } catch (e) { } }
 if (typeof CFG.weather !== 'boolean') CFG.weather = true;
 const QUAL = {
@@ -1755,7 +1757,7 @@ const crouchKey = () => !!(keys.ControlLeft || keys.ControlRight || keys.KeyC);
 /* Tela cheia com trava de teclado (Keyboard Lock). Numa página comum NENHUM site consegue impedir o Ctrl+W de
    fechar a aba. Em tela cheia o Chrome e o Edge deixam o jogo ficar com essas teclas: Ctrl+W vira "agachar + remar".
    O Esc fica de fora da trava, então ele continua saindo da tela cheia normalmente. */
-const LOCK_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyG', 'KeyR', 'KeyT', 'KeyN', 'KeyC', 'KeyB', 'KeyP', 'KeyO', 'KeyH', 'KeyM', 'KeyF', 'Space'];
+const LOCK_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyG', 'KeyR', 'KeyT', 'KeyN', 'KeyC', 'KeyB', 'KeyP', 'KeyO', 'KeyH', 'KeyM', 'KeyF', 'KeyL', 'Space'];
 let kbLocked = false, ctrlWarned = false;
 function goFullscreen(on = true) {
   const el = document.documentElement;
@@ -1808,6 +1810,8 @@ if (isTouch) {
     const l = Math.hypot(dx, dy); if (l > 45) { dx *= 45 / l; dy *= 45 / l; }
     knob.style.transform = `translate(${dx}px,${dy}px)`; touchAxis.x = dx / 45; touchAxis.y = -dy / 45;
   }
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') TUT.teclado = false; }, true);
+  addEventListener('keydown', () => { TUT.teclado = true; });   // tablet com teclado: os textos acompanham o que a pessoa usa
   const hold = (id, code) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); pressed[code] = true; keys[code] = true; }); const up = () => { keys[code] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); };
   hold('tAct', 'KeyE'); hold('tJump', 'Space'); hold('tDuck', 'KeyC');
   let lid = null, lx = 0, ly = 0;
@@ -1820,11 +1824,17 @@ if (isTouch) {
 const $ = id => document.getElementById(id);
 const hud = { now: $('sNow'), total: $('sTotal'), best: $('sBest'), spd: $('spd'), mode: $('mode'), hint: $('hint'), wave: $('wave'), pops: $('pops') };
 let hintCache = '', modeCache = '';
-function setHint(html) { if (html !== hintCache) { hud.hint.innerHTML = html; hintCache = html; } }
+/* No celular as dicas falam dos botões da tela, não das teclas. O círculo da esquerda vira seta (↑ rema, ← → vira). */
+const noDedo = t => t.replace(/corra \(<b>Shift<\/b>\) e aperte/, 'corra e toque em').replace(/aperte <b>/g, 'toque em <b>').replace(/aperte (?=ESPAÇO|B\b)/g, 'toque em ')
+  .replace(/<b>E<\/b> pegar a prancha/, 'Toque em <b>Prancha</b> para pegar').replace(/<b>E<\/b> larga/, '<b>Largar</b> deixa').replace(/<b>E<\/b>( sai| para sair)?/g, (m, q) => '<b>Sair</b>' + (q === ' sai' ? '' : q || ''))
+  .replace(/<b>ESPAÇO<\/b> ficar de pé/, 'Toque em <b>Em pé</b>').replace(/<b>ESPAÇO<\/b>/g, () => '<b>' + (S.mode === 'wipe' ? '↑' : S.mode === 'paddle' ? (S.canCatch ? 'Em pé' : 'Furar') : S.mode === 'ride' ? 'Aéreo' : 'Skim') + '</b>').replace(/<b>↑<\/b> ou <b>↑<\/b>/, '<b>↑</b>')
+  .replace(/ESPAÇO/g, 'Furar').replace(/<b>A\/D<\/b>/g, '<b>←\u00a0→</b>').replace(/<b>W<\/b>/g, '<b>↑</b>').replace(/<b>S<\/b>/g, '<b>↓</b>').replace(/<b>Ctrl<\/b> abaixa/, '<b>Abaixar</b> encolhe').replace('<b>↑</b> ou <b>↑</b>', '<b>↑</b>')
+  .replace(/ \(B\)/, '').replace(/reme com W/, 'reme para a praia').replace(/ \(W\)/, ' (↑)').replace('toque em B', 'veja em Prancha');
+function setHint(html) { if (IS_TOUCH && !TUT.teclado) html = noDedo(html); if (html !== hintCache) { hud.hint.innerHTML = html; hintCache = html; } }
 function setMode(label, cls) { const k = label + cls; if (k !== modeCache) { hud.mode.textContent = label; hud.mode.className = cls; modeCache = k; } }
 function pop(text, sub = '', bad = false) {
   const d = document.createElement('div'); d.className = 'pop' + (bad ? ' bad' : ''); d.textContent = text;
-  if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); }
+  if (sub) { const s = document.createElement('small'); s.textContent = IS_TOUCH && !TUT.teclado ? noDedo(sub) : sub; d.appendChild(s); }
   hud.pops.appendChild(d); setTimeout(() => d.remove(), 1800);
   while (hud.pops.children.length > 3) hud.pops.firstChild.remove();
   // os outros jogadores veem as suas manobras e vacas no canto da tela
@@ -2498,7 +2508,9 @@ let started = false;
 let last = performance.now();
 function frame(now) {
   if (pausado) return;
-  const dt = Math.min((now - last) / 1000, 0.05); ajustaRes(now - last); last = now;
+  const real = Math.min((now - last) / 1000, 1), k = TUT.on ? aulaRitmo(real) : 1;
+  const dt = Math.min(real, 0.05) * k; ajustaRes(now - last); last = now;
+  if (k < 0.999) { NET.clockOff -= real * 1000 * (1 - k); TUT.relogio = true; }   // câmera lenta: o mar anda no mesmo passo
   runFrame(dt);
   requestAnimationFrame(frame);
 }
@@ -2509,7 +2521,7 @@ function runFrame(dt) {
   waterU.uLevel.value = LEVEL; waterU.uEnv.value.set(ENV.wind, ENV.chop, ENV.cloud, ENV.rain); waterU.uEnv2.value.set(ENV.sea, ENV.storm, 0, 0);
   applyWeather(); updateRain(dt);
   water.material.uniforms.uTime.value = T; farWater.material.uniforms.uTime.value = T;
-  if (REPLAY.on) replayStep(dt); else if (started) step(dt); else idleCam(dt);
+  if (REPLAY.on) replayStep(dt); else if (started) { step(dt); if (TUT.on) aulaPasso(dt); } else idleCam(dt);
   recUpdate(dt);
   lipSpray(dt);
   updateSpray(dt);
@@ -2562,6 +2574,8 @@ function step(dt) {
   if (take('Enter') || take('NumpadEnter')) chatOpen();
   if (take('F8')) modsOpen();
   if (take('KeyG')) goPeak();
+  if (take('KeyL')) aulaAbre(!TUT.on);
+  if (take('KeyN') && TUT.on) aulaPula();
   if (take('KeyQ')) { if (REC.ready) replayStart(); else pop('Ainda não tem replay', 'pegue uma onda primeiro'); }
   voiceTalk(!!keys.KeyV);
   if (S.mode !== 'ride') S.tubeCam = lerp(S.tubeCam || 0, 0, 1 - Math.exp(-3 * dt));
@@ -3482,7 +3496,7 @@ function applyQuality() {
 }
 function waveLabel() {
   // altura que a onda tem DE VERDADE ao quebrar: a que quebra muito longe ainda não empinou tudo (mesma conta do waveAt)
-  const c = waveCfg(), B = BEACHES[c.beach] || BEACHES.farol, mult = Math.min(c.ws, B.max) * B.mult;
+  const c = waveCfg(true), B = BEACHES[c.beach] || BEACHES.farol, mult = Math.min(c.ws, B.max) * B.mult;
   const real = m => { const zb = clamp(125 + 28 * m + B.zAdd, 90, B.zMax), sh = clamp((Z0 - 80 - zb) / 110 + B.shB + clamp(0.1 * (m - 1), 0, 0.6), 0, 1); return 3.7 * m * (1.3 + 2.4 * sh * sh) / 3.7 * Math.min(1, (Z0 - zb) / 50); };
   const f = v => v.toFixed(1).replace('.', ',');
   return B.name + ' · ≈ ' + f(real(mult)) + ' m · séries até ' + f(real(mult * 1.66)) + ' m';
@@ -3491,7 +3505,7 @@ function syncSettingsUI() {
   const locked = !NET.isHost && !!NET.hostCfg;
   $('hostNote').hidden = !locked; $('waveSize').disabled = locked;
   document.querySelectorAll('[data-type]').forEach(b => { b.disabled = locked; });
-  const cfgNow = waveCfg(), Bn = BEACHES[cfgNow.beach] || BEACHES.farol;
+  const cfgNow = waveCfg(true), Bn = BEACHES[cfgNow.beach] || BEACHES.farol;
   document.querySelectorAll('[data-beach]').forEach(b => { b.disabled = locked; b.setAttribute('aria-pressed', String(b.dataset.beach === cfgNow.beach)); });
   $('waveSize').max = String(Bn.max);
   document.querySelectorAll('[data-type]').forEach(b => { b.hidden = !!(Bn.types && !Bn.types.includes(b.dataset.type)); });
@@ -3556,7 +3570,7 @@ $('go').addEventListener('click', () => {
   camera.position.set(0, 3.5, -30);
   enterWalk();
   setHint('Sua prancha está na areia, marcada pela seta amarela');
-  if ((MP.prefill || MP.prefillPub) && !$('bMp').hidden) mpOpen(true);
+  if ((MP.prefill || MP.prefillPub) && !$('bMp').hidden) mpOpen(true); else if (AULA_NOVATO) aulaAbre(true);   // primeira vez: começa pela aula
   canvas.focus && canvas.focus();
 });
 /* ---------- Multiplayer online ----------
@@ -3571,9 +3585,10 @@ let tShift = 0;                            // só para testes
 const NET = { muted: new Set(), chat: null, room: null, user: null, on: false, joinedAt: Date.now(), clockOff: 0, offSamples: [], hostPeer: null, hostCfg: null,
   avatars: new Map(), lastSend: 0, ev: null, evN: 0, names: {}, seenEv: {}, isHost: true, count: 1 };
 function seaTime() { return ((((Date.now() + NET.clockOff) / 1000 + tShift) % SEA_PERIOD) + SEA_PERIOD) % SEA_PERIOD; }
-function waveCfg() {
+function waveCfg(real) {
   if (ODD.cursed) return ODD.cfg || (ODD.cfg = { ws: 0.5, types: Object.fromEntries(TYPE_KEYS.map(k => [k, k === 'cheia'])), beach: 'baia' });
   if (!NET.isHost && NET.hostCfg && !MODS.ownWaves) return NET.hostCfg;
+  if (TUT.on && !NET.room && !real) return TUT.cfg;   // na aula o mar é médio; as ondas escolhidas nos Ajustes voltam no fim
   return { ws: CFG.waveSize, types: CFG.types, beach: CFG.beach };
 }
 const PEER_COLS = [[0x2fd0bc, 0xfdf6e8], [0x3d6fb6, 0xffd166], [0xe8506e, 0xfdf6e8], [0x8a5cf6, 0x2fd0bc], [0xffd166, 0x23394a], [0x3fa34d, 0xffd166], [0xff9f1c, 0x23394a], [0x2b2d42, 0xff7a59]];
@@ -3785,6 +3800,7 @@ function updateNet(dt) {
 function setNet(text, cls) { const n = $('net'); if (!n) return; if (n.textContent !== text) n.textContent = text; n.className = cls; }
 function attachRoom(room, viaClaude) {
   NET.room = room; NET.via = viaClaude ? 'claude' : 'peer';
+  if (TUT.relogio) { NET.clockOff = 0; TUT.relogio = false; }   // a câmera lenta da aula tinha atrasado o mar deste aparelho
   room.onPeers(onRoomPeers, () => { NET.room = null; NET.on = false; setNet('Multiplayer desconectado · recarregue a página', 'off'); for (const p of [...NET.avatars.keys()]) dropAvatar(p); $('players').hidden = true; });
   room.onConnection(c => { NET.on = c; if (c) renderPlayers(room.peers()); else if (NET.room === room) setNet('Reconectando…', ''); });
   netSend();
@@ -4015,6 +4031,106 @@ function replayStep(dt) {
   $('rbFill').style.width = (100 * REPLAY.t / REPLAY.dur).toFixed(1) + '%';
 }
 
+/* ---------- Aula de surfe (tutorial) ----------
+   Ensina jogando: um passo por vez, no controle que a pessoa está usando. Cada passo termina quando ela FAZ a coisa.
+   Sozinho na praia, o tempo anda mais devagar na hora de levantar e enquanto se aprende a virar (câmera lenta).
+   Abre sozinha só para quem nunca jogou; depois, pelo botão Tutorial (tela inicial e Configurações) ou L.
+   Não mexe em recorde, desafios nem ajustes: só guarda que a aula já foi vista. */
+const AULA_K = 'mare-dourada-tutorial';
+const dedo = (a, b) => TUT.teclado ? b : a;
+const naOnda = () => S.mode === 'ride' || S.mode === 'air';
+// a próxima onda que ainda não quebrou onde a pessoa está
+function aulaOnda() { let nw = null, eta = 99; for (const w of W) { const e = (w.zc - S.pos.z) / C; if (e > -0.6 && e < eta && brokenAge(w, S.pos.x) < 0.3 && WTYPES[w.type] && !WTYPES[w.type].zAbs) { eta = e; nw = w; } } return { nw, eta }; }
+// como pegar a onda, na ordem em que acontece: ir ao pico, virar, esperar, remar, levantar
+function aulaPega() {
+  const { nw, eta } = aulaOnda(), longe = nw && nw.zBreak - S.pos.z > 16;
+  if (S.canCatch) return { h: 'Agora: de pé!', p: dedo('Toque em <b>Em pé</b>.', 'Aperte <b>Espaço</b>.'), a: 'tJump', k: 0.3 };
+  if (longe && eta > 1.5 || !nw) return clock < peakCool - 1 ? { h: 'Espere a onda', p: 'A próxima já vem lá do fundo. Fique parado.' } : { h: 'Volte para o pico', p: dedo('Toque em <b>Pico</b>, no alto da tela.', 'Aperte <b>G</b>.'), a: 'bPeak' };
+  if (Math.cos(S.heading) > -0.6) return { h: 'Vire para a praia', p: dedo('Círculo <b>para o lado</b> até o bico apontar para a areia.', 'Use <b>A</b> ou <b>D</b> até o bico apontar para a areia.'), a: 'stick' };
+  if (eta > 2.6) return { h: 'Espere a onda', p: 'Ela vem por trás de você e chega em <b>' + Math.ceil(eta - 2.4) + ' s</b>. Fique parado.' };
+  return { h: 'Reme agora!', p: dedo('Círculo <b>para cima</b> e não solte. O botão vai virar <b>Em pé</b>.', 'Segure <b>W</b> e não solte. Já já é a hora do <b>Espaço</b>.'), a: 'stick', k: 0.6 };
+}
+const AULA = [
+  { h: 'Ande pela areia', p: () => dedo('Arraste o <b>círculo</b> da esquerda.', '<b>W A S D</b> anda. <b>Shift</b> corre.'), a: 'stick', feito: a => a.anda > 3.5 },
+  { h: 'Olhe em volta', p: () => dedo('Arraste o dedo no <b>lado direito</b> da tela.', 'Mexa o <b>mouse</b>. Se não girar, clique no jogo.'), a: 'aulaDedo', feito: a => a.olha > 0.4 },
+  { h: 'Pegue a prancha', p: () => dedo('Vá até a <b>seta amarela</b> e toque em <b>Prancha</b>.', 'Vá até a <b>seta amarela</b> e aperte <b>E</b>.'), a: () => Math.hypot(board.position.x - S.pos.x, board.position.z - S.pos.z) < 2.4 ? 'tAct' : 'stick', feito: () => S.hasBoard },
+  { h: 'Entre no mar', p: () => 'Ande para dentro da água até deitar na prancha.', a: 'stick', feito: () => S.mode === 'paddle' },
+  { h: 'Reme e vire', p: () => dedo('Círculo <b>para cima</b> rema. <b>Para os lados</b> vira a prancha.', '<b>W</b> rema. <b>A</b> e <b>D</b> viram a prancha.'), a: 'stick', mar: 1, feito: a => a.rema > 2 && a.vira > 0.5 },
+  { h: 'Fure a onda', mar: 1, feito: a => a.fura > 0.7,
+    p: () => S.duck ? dedo('Segure <b>Furar</b> para ficar embaixo.', 'Segure <b>Espaço</b> para ficar embaixo.') : Math.cos(S.heading) < 0.2 ? 'Vire o bico para o fundo do mar.' : waterH(S.pos.x, S.pos.z) - terrainH(S.pos.x, S.pos.z) < 1.15 ? 'Aqui é raso. Reme mais para o fundo.' : dedo('Toque em <b>Furar</b> para passar por baixo da espuma.', 'Aperte <b>Espaço</b> para passar por baixo da espuma.'),
+    a: () => S.duck || Math.cos(S.heading) > 0.2 && waterH(S.pos.x, S.pos.z) - terrainH(S.pos.x, S.pos.z) >= 1.15 ? 'tJump' : 'stick' },
+  { h: 'Vá para o pico', p: () => 'É onde a onda começa a quebrar. ' + dedo('Toque em <b>Pico</b>, no alto da tela.', 'Aperte <b>G</b>.'), a: 'bPeak', comeca: () => { TUT.pico = false; }, feito: () => TUT.pico || naOnda() },
+  { h: 'Pegue a onda', onda: 1, feito: () => naOnda() },
+  { h: 'Vire na onda', onda: 1, p: () => dedo('Toque curto <b>para o lado</b> ajusta a linha. Segurando, você sobe até o lábio.', 'Toque curto em <b>A</b> ou <b>D</b> ajusta a linha. Segurando, você sobe até o lábio.'), a: 'stick', k: 0.45, feito: a => a.linha > 0.45 },
+  { h: 'Ganhe velocidade', onda: 1, p: () => dedo('Círculo <b>para cima</b> acelera. <b>Para baixo</b> freia.', '<b>W</b> acelera. <b>S</b> freia.'), a: 'stick', k: 0.5, feito: a => a.corre > 0.8 },
+  { h: 'Saia da onda', p: () => dedo('Toque em <b>Sair</b> antes que ela feche em você.', 'Aperte <b>E</b> antes que ela feche em você.'), a: 'tAct', k: 0.6, feito: () => !naOnda() },
+  { h: 'Pronto, o mar é seu', fim: 1, p: () => '', feito: () => false }
+];
+function aulaFim() {
+  return [['Tubo', dedo('segure <b>Abaixar</b> quando o lábio passar por cima.', 'segure <b>Ctrl</b> ou <b>C</b> quando o lábio passar por cima.')],
+    ['Aéreo', dedo('suba rápido e toque em <b>Aéreo</b> na crista.', 'suba rápido e aperte <b>Espaço</b> na crista.')],
+    ['Caldo', dedo('círculo <b>para cima</b> nada até a prancha.', '<b>W</b> nada até a prancha.')],
+    ['Desafios', dedo('estão no botão <b>Prancha</b>, no alto.', 'aperte <b>B</b>. Lá você também troca a prancha.')]].map(([t, d]) => '<li><strong>' + t + ':</strong> ' + d + '</li>').join('');
+}
+function aulaMira(id) { if (id === TUT.alvo) return; if (TUT.alvo) $(TUT.alvo).classList.remove('alvo'); TUT.alvo = id || null; if (id) $(id).classList.add('alvo'); }
+function aulaTexto(id, html) { if (TUT[id] !== html) { TUT[id] = html; $(id).innerHTML = html; } }
+function aulaVai(i) {
+  TUT.i = i; TUT.t = 0; TUT.ok = 0; TUT.ac = { anda: 0, olha: 0, rema: 0, vira: 0, fura: 0, linha: 0, corre: 0 };
+  const q = AULA[i]; if (q.comeca) q.comeca();
+  $('aula').classList.remove('feito'); $('aula').classList.toggle('fim', !!q.fim); $('aulaL').hidden = !q.fim; $('aulaPula').hidden = !!q.fim;
+  $('aulaN').textContent = q.fim ? 'Aula completa' : (i + 1) + ' de ' + (AULA.length - 1); $('aulaB').style.width = 100 * i / (AULA.length - 1) + '%';
+  $('aulaSai').firstChild.textContent = q.fim ? 'Surfar' : 'Fechar aula';
+}
+function aulaAbre(on) {
+  if (on === false) {
+    if (!TUT.on) return; TUT.on = false; aulaMira(null); $('aula').hidden = true; $('app').classList.remove('aula');
+    try { localStorage.setItem(AULA_K, '1'); } catch (e) { }
+    return;
+  }
+  if (!started) return;
+  if (REPLAY.on) replayStop();
+  openSettings(false); boardOpen(false); mpOpen(false); menuOpen(false); $('help').hidden = true;
+  if (S.ride && !naOnda()) endRide('lost'); else if (S.ride) endRide('kick');
+  respawn();
+  TUT.on = true; TUT.ritmo = 1; $('aula').hidden = false; $('app').classList.add('aula'); aulaVai(0); aulaPasso(0);
+}
+function aulaPula() { if (AULA[TUT.i].fim) aulaAbre(false); else aulaVai(TUT.i + 1); }
+let aulaYaw = 0, aulaPit = 0;
+function aulaPasso(dt) {
+  const q = AULA[TUT.i], a = TUT.ac, ax = axisX(), ay = axisY();
+  TUT.t += dt / Math.max(TUT.ritmo, 0.1);
+  // o que a pessoa já fez neste passo
+  if (S.mode === 'walk') a.anda += Math.hypot(S.vx, S.vz) * dt;
+  if (clock - lastLook < 0.1) a.olha += Math.abs(angDiff(camYaw, aulaYaw)) + Math.abs(camPitch - aulaPit); aulaYaw = camYaw; aulaPit = camPitch;
+  if (S.mode === 'paddle') { if (ay > 0.3) a.rema += dt; a.vira += Math.abs(ax) > 0.15 ? Math.abs(ax) * 1.9 * dt : 0; if (S.duck) a.fura = Math.max(a.fura, S.duck.t); }
+  if (naOnda() && S.ride && S.ride.time > 0.5) { if (Math.abs(ax) > 0.3) a.linha += dt; if (ay > 0.3) a.corre += dt; }
+  if (TUT.ok) { if ((TUT.ok -= dt / Math.max(TUT.ritmo, 0.1)) <= 0) aulaVai(TUT.i + 1); return; }
+  if (TUT.t > 1 && !q.fim && q.feito(a)) { TUT.ok = naOnda() ? 0.6 : 0.9; $('aula').classList.add('feito'); $('aulaB').style.width = 100 * (TUT.i + 1) / (AULA.length - 1) + '%'; aulaMira(null); return; }
+  // o que dizer agora: o passo, ou o que falta para poder fazer o passo
+  let d = { h: q.h, p: q.p ? q.p() : '', a: typeof q.a === 'function' ? q.a() : q.a, k: q.k };
+  const agua = q.mar || q.onda || TUT.i === 6;
+  if (q.fim) aulaTexto('aulaL', aulaFim());
+  else if (S.mode === 'wipe') d = { h: 'Tomou um caldo', p: 'Acontece com todo mundo. ' + dedo('Círculo <b>para cima</b> nada até a prancha.', '<b>W</b> nada até a prancha.'), a: 'stick' };
+  else if (agua && S.mode === 'skim') d = { h: 'Isto é skim', p: dedo('Toque em <b>Descer</b> e entre no mar de novo.', 'Aperte <b>E</b> para descer e entre no mar de novo.'), a: 'tAct' };
+  else if ((agua || TUT.i === 3) && S.mode === 'walk' && !S.hasBoard) d = { h: 'Cadê a prancha?', p: AULA[2].p(), a: AULA[2].a() };
+  else if (agua && S.mode === 'walk') d = TUT.i >= 6 ? { h: 'Volte para o pico', p: dedo('Toque em <b>Pico</b>, no alto da tela.', 'Aperte <b>G</b>.'), a: 'bPeak' } : { h: 'Volte para o mar', p: AULA[3].p(), a: 'stick' };
+  else if (q.onda && !naOnda()) d = aulaPega();
+  TUT.k = d.k || 1;
+  aulaTexto('aulaH', d.h); aulaTexto('aulaP', d.p); aulaMira(TUT.teclado ? null : d.a);
+}
+// câmera lenta só para quem está sozinho: com outras pessoas o mar é o mesmo para todos
+function aulaRitmo(real) {
+  const k = NET.room || REPLAY.on || !started || TUT.ok && !naOnda() ? 1 : TUT.k || 1;
+  return TUT.ritmo += (k - TUT.ritmo) * (1 - Math.exp(-6 * real));
+}
+// nunca jogou: nenhum recorde, desafio, apelido ou ajuste guardado neste aparelho (nem do jogo antigo)
+function aulaNovato() { try { return !['mare-dourada-tutorial', 'mare-dourada-best-novo', 'mare-dourada-best', 'mare-dourada-desafios', 'mare-dourada-nome', 'mare-dourada-cfg'].some(k => localStorage.getItem(k)); } catch (e) { return false; } }
+const AULA_NOVATO = aulaNovato();
+$('bTut').addEventListener('click', () => { menuOpen(false); aulaAbre(true); });
+$('aulaPula').addEventListener('click', e => { e.currentTarget.blur(); aulaPula(); });   // blur: senão o Espaço apertaria o botão de novo
+$('aulaSai').addEventListener('click', () => aulaAbre(false));
+$('goAula').addEventListener('click', () => { $('go').click(); aulaAbre(true); });
+
 /* ---------- Ir para o pico (G) ----------
    Leva você, deitado na prancha, para logo além de onde a próxima onda vai quebrar, de frente para a areia: é só
    remar (W) quando ela chegar e ficar de pé (Espaço). Espera de 8 s entre um uso e outro. */
@@ -4035,9 +4151,9 @@ function goPeak() {
   rig.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0));
   camYaw = Math.PI; lastLook = -10;
   camera.position.set(x, waterH(x, z + 8) + 3, z + 8);
-  peakCool = clock + 8;
+  peakCool = clock + 8; TUT.pico = true;
   const tb = Math.max(0, Math.round(-best.e));
-  pop('No pico!', (WTYPES[best.type] ? WTYPES[best.type].name : 'Onda') + (tb ? ' · quebra em ' + tb + ' s' : '') + ' · reme com W');
+  pop('No pico!', (WTYPES[best.type] ? WTYPES[best.type].name : 'Onda') + (tb ? ' · quebra em ' + tb + ' s' : '') + (TUT.on ? '' : ' · reme com W'));
 }
 $('bPeak').addEventListener('click', goPeak);
 $('bReplay').addEventListener('click', replayStart);
@@ -4503,7 +4619,7 @@ function mpRender() {
    - O endereço do site leva "&t=hora" para o app não reaproveitar a página guardada (até 10 min velha).
    - Se sair um app novo (APK/EXE), aparece um aviso com o link da release.
    A versão e de onde o jogo está rodando aparecem no menu de Configurações. */
-const GAME_VERSION = '2.0.1';
+const GAME_VERSION = '2.1.0';
 const APP_SITE = 'https://heitorcoser.github.io/mare-dourada/';
 const APP_INFO = { version: GAME_VERSION, where: 'site' };
 function showVersion() { const el = document.getElementById('verInfo'); if (el) el.textContent = 'Versão ' + APP_INFO.version + ' · ' + APP_INFO.where; }
