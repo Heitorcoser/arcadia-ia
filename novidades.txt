@@ -95,12 +95,13 @@ texto: Agora são 1.244 descobertas e 70 segredos. Chegaram também encomendas, 
 tipo: atualizacao
 jogo: four-nights-in-forest
 versao: 1.0.1
-texto: Lanterna consertada. A luz sai de onde você olha, sem atraso, ilumina mais e não trava o jogo ao acender.
+titulo: Four Nights in Forest: lanterna consertada
+texto: A luz agora sai de onde você olha, sem atraso. Na mata, ela também ficou mais forte.
 
 [2026-12-27 01:44]
 tipo: novo
 jogo: quase-infinito
-texto: Comece com um papel vazio e onze elementos. Junte tudo com tudo, porque toda mistura dá em alguma coisa.
+texto: Comece com um papel vazio e onze elementos. Junte tudo com tudo, porque quase toda mistura dá em alguma coisa.
 
 [2026-12-27 01:14]
 tipo: novo
@@ -141,7 +142,7 @@ tipo: atualizacao
 jogo: a-escolha
 versao: 1.1.1
 titulo: A Escolha 1.1
-texto: Agora dá para nascer em 26 países, aprender idiomas e tirar cidadania. São 255 situações para decidir.
+texto: Agora dá para nascer em 26 países, aprender idiomas e tirar cidadania. São 255 situações para decidir. Escolher onde nascer é dos planos Pro e Pro Max.
 
 [2026-12-21 16:00]
 tipo: novo
@@ -163,7 +164,7 @@ tipo: atualizacao
 jogo: tudo-pode
 versao: 1.1.0
 titulo: Tudo Pode 1.1
-texto: Jogue em 3D, com a câmera atrás do personagem. Também dá para comprar casas, ter negócios e assaltar casas.
+texto: Jogue em 3D, com a câmera atrás do personagem. Também dá para comprar casas, ter negócios e assaltar casas. Exclusivo dos planos Pro e Pro Max.
 
 [2026-12-20 18:00]
 tipo: novo
@@ -173,7 +174,7 @@ texto: Uma cidade nova a cada vida, e você faz o que quiser: vira prefeito, vai
 [2026-12-20 14:19]
 tipo: site
 titulo: Sua IA no Studio, pelo celular
-texto: Conecte sua IA ao Studio e crie jogos conversando com ela. Agora funciona no celular.
+texto: Conecte ao Studio uma IA que aceite MCP, como o Claude, e crie jogos conversando com ela. Agora funciona no celular.
 
 [2026-12-20 12:57]
 tipo: site
@@ -195,7 +196,7 @@ Para todo mundo, o Marketplace ganhou personagens prontos, como o Floppa quadrad
 [2026-12-20 02:30]
 tipo: site
 titulo: Mais peças no Studio
-texto: Coloque NPCs, efeitos de luz, vídeos e imagens no seu jogo. A busca ajuda a achar cada objeto.
+texto: Coloque NPCs, efeitos de luz, imagens e vídeos no seu jogo, e ache cada objeto pela busca. Enviar vídeo do aparelho é só nos planos Developer.
 
 [2026-12-20 02:20]
 tipo: site
@@ -225,7 +226,7 @@ texto: Com o plano Pro, os cards dos jogos ganham estilos novos. No Pro Max dá 
 [2026-12-20 01:24]
 tipo: site
 titulo: Arcatix e planos
-texto: Quando alguém joga o seu jogo, você ganha Arcatix, a moeda da Arcádia. Use para assinar um plano, ou experimente com o teste grátis.
+texto: O tempo que jogadores com conta passam no seu jogo rende Arcatix, a moeda da Arcádia. Use para assinar um plano, ou experimente com o teste grátis.
 
 [2026-12-20 00:29]
 tipo: site
@@ -240,7 +241,7 @@ texto: Jogos da comunidade, amigos e perfis carregam mais rápido.
 [2026-12-19 03:28]
 tipo: site
 titulo: Studio de molduras
-texto: Desenhe uma moldura para a sua foto e publique no Marketplace.
+texto: Desenhe uma moldura para a foto de perfil e publique no Marketplace. Para usar no seu perfil, precisa do plano Pro ou Pro Max.
 
 [2026-12-19 03:10]
 tipo: atualizacao
