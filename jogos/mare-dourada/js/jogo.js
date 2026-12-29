@@ -3454,7 +3454,7 @@ const RES = { k: 1, m: 16, lento: 0, folga: 0, espera: 3 };
 // jogo antigo (versão 1.4): outra página. Na cópia de teste abre num quadro por cima e este aqui fica parado
 let pausado = false;
 function abreAntigo() {
-  if (!window.COPIA_TESTE) { location.href = 'antigo/index.html'; return; }
+  if (!window.COPIA_TESTE) { started = false; location.href = 'antigo/index.html'; return; }   // started: sem o aviso de "sair do site?"
   pausado = true; try { audio.ctx.suspend(); } catch (e) { }
   if (document.pointerLockElement) document.exitPointerLock();
   const f = document.createElement('iframe'); f.id = 'quadroAntigo'; f.src = 'antigo/index.html#quadro'; f.allow = 'autoplay; fullscreen; pointer-lock'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99;background:#0f2230'; document.body.appendChild(f); f.addEventListener('load', () => f.focus());

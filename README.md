@@ -34,6 +34,7 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Maré Dourada** | Esporte | Surfe em 3D, com tubos e ondas gigantes | Livre (sem fim) |
 | **Noite em Claro** | Terror | Sobrevivência em casa, em primeira pessoa | 12, 22 ou 42 min por noite |
 | **Corujão: Simulador de Lan House** | Simulação | Gestão de lan house dos anos 2000 | Várias horas |
 | **O Avesso da Escola** | Quebra-cabeça | Minijogos de ciência, matemática e religiões (educativo) | Várias horas |
@@ -64,6 +65,15 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 | **Raio certeiro** | Arcade | Descer a tempestade (você é o raio) | Níveis de 15–25 s |
 | **Lanterna do Abismo** | Quebra-cabeça | Luz e espelhos no fundo do mar | Níveis de 1–3 min |
 | **Losters: Perdido** | RPG | RPG de batalhas por turno (estilo Undertale) | Várias horas (18 fases) |
+
+### Maré Dourada
+Surfe em 3D numa praia de fim de tarde. Ideia de Heitorcoser.
+
+- **Onda numa peça só:** a água sobe a parede, o lábio cai, o tubo abre e a espuma explode. O mar é uma conta do tempo, igual para todo mundo na sala
+- **Prancha com peso:** quatro pranchas, dez desafios, batidas, aéreos, tubo, duck dive e skimboard
+- **Caldo de verdade:** a correnteza joga o corpo, a cordinha puxa e a câmera mergulha junto
+- **Jogo antigo:** `antigo/index.html` é a versão 1.4 guardada como era, com salas online próprias
+- **Como foi feito:** `js/jogo.js` é o jogo, `js/surfista.js` são os bonecos e `js/perfil.js` o perfil das ondas, os dois gerados pelos arquivos de `estudio/`
 
 ### Noite em Claro
 Terror em 3D: uma noite inteira acordado sem acordar a família. Ideia de Heitorcoser.
@@ -434,6 +444,7 @@ Jogo `"Livre"` abre para todos. Jogo com idade só abre numa conta com data de n
 ## Créditos
 - Jogos e plataforma criados por Claude (Anthropic)
 - [three.js](https://threejs.org) r160 (r170 em Four Nights in Forest, em Floppa: Último Sinal, em Corujão e em Noite em Claro)
+- three.js r128, [PeerJS](https://peerjs.com) e [MQTT.js](https://github.com/mqttjs/MQTT.js) (licença MIT) e letra Bowlby One SC (licença OFL), em Maré Dourada
 - Letras Rozha One, Bricolage Grotesque e Caveat Brush (licença OFL), em Noite em Claro
 - Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Noite em Claro: nomes em `jogos/noite-em-claro/som/creditos.json`
 - Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão

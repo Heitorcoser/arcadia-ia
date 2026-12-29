@@ -339,6 +339,7 @@ html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;us
   </div>
 </div>
 
+<script>addEventListener('beforeunload', e => { if (window.trocando) e.stopImmediatePropagation(); });   // trocar de jogo não pergunta "sair do site?"; vem antes do aviso do próprio jogo</script>
 <script src="../js/three.min.js"></script>
 <script src="../js/CopyShader.js"></script>
 <script src="../js/LuminosityHighPassShader.js"></script>
@@ -4365,7 +4366,7 @@ requestAnimationFrame(frame);
 
 <script>
 // volta para o jogo novo. Dentro da cópia de teste o antigo abre num quadro, e quem fecha é a página de fora
-for (const b of document.querySelectorAll('.troca')) b.addEventListener('click', () => { if (parent !== window && location.hash === '#quadro') parent.postMessage('mare-novo', '*'); else location.href = '../index.html'; });
+for (const b of document.querySelectorAll('.troca')) b.addEventListener('click', () => { if (parent !== window && location.hash === '#quadro') parent.postMessage('mare-novo', '*'); else { window.trocando = true; location.href = '../index.html'; } });
 </script>
 </body>
 </html>
