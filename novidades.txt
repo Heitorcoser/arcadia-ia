@@ -52,6 +52,12 @@
 #  Não precisa mudar a versão do site para publicar só um texto.
 # ======================================================================
 
+[2026-12-29 04:49]
+tipo: novo
+jogo: ultimo-a-sair
+titulo: Último a Sair: uma noite no shopping
+texto: O shopping fechou, e você ficou dentro. De dia, vasculhe as lojas dos três andares e monte uma base com os móveis. De noite a luz cai, e criaturas cegas caçam pelo som e pelo cheiro. Jogue sozinho ou online, com até 6 pessoas. Para 14 anos ou mais.
+
 [2026-12-29 03:01]
 tipo: novo
 jogo: kyonara
