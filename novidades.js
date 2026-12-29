@@ -135,10 +135,8 @@
   const foto = id => { try { return `<img src="${capa(jogo(id))}" alt="" loading="lazy">`; } catch (e) { return ''; } };
 
   const CSS = `
-  .nv-abrir{position:relative}
   .nv-num{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent2);color:#04212a;font-size:12px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
   .nv-num[hidden]{display:none}
-  .nv-barra{display:none}
   .nv-casa{margin:26px 0 0}
   .nv-casa:empty{display:none}
   .nv-topo{display:flex;align-items:baseline;gap:14px;margin-bottom:12px}
@@ -185,13 +183,8 @@
   .nv-pe:empty{display:none}
   .nv-vazio{padding:56px 28px;text-align:center;color:var(--muted)}
   .nv-mais{padding:20px 28px 26px;border-top:1px solid var(--line);text-align:center}
-  .nv-abrir:focus-visible,.nv-tela :focus-visible,.nv-casa :focus-visible,.nv-barra:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  .nv-tela :focus-visible,.nv-casa :focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
   .nv-folha:focus{outline:0}
-  @media (max-width:1100px){
-    .nv-abrir{display:none}
-    .nv-barra.on{display:flex;width:100%;align-items:center;gap:10px;margin:14px 0 -12px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:600;font-size:14px;text-align:left}
-    .nv-barra svg{width:16px;height:16px;margin-left:auto;color:var(--muted)}
-  }
   @media (max-width:820px){
     .nv-tres{grid-template-columns:minmax(0,1fr)}
     .nv-mini,.nv-mini:first-child,.nv-mini:last-child{padding:14px 0;border-left:0}
@@ -214,7 +207,6 @@
   function desenharCasa() {
     const n = contar(), num = n > 9 ? '9+' : String(n);
     document.querySelectorAll('.nv-num').forEach(x => { x.hidden = !n; x.textContent = num; x.setAttribute('aria-label', n === 1 ? '1 novidade não vista' : num + ' novidades não vistas'); });
-    const barra = document.querySelector('.nv-barra'); if (barra) { barra.classList.toggle('on', !!n); barra.querySelector('span').textContent = n === 1 ? 'novidade para ver' : 'novidades para ver'; }
     const casa = document.getElementById('novidades-casa'); if (!casa) return;
     // o lançamento do jogo que já está no destaque não se repete; e um jogo só aparece uma vez
     const topo = lista.find(e => e.tipo === 'novo'), usados = new Set(), tres = [];
@@ -272,18 +264,16 @@
   function fechar() {
     if (!aberta()) return; esconder();
     // replaceState, e não history.back(): depois de jogar, "voltar" recarregaria o jogo escondido no iframe
-    if (location.hash === '#novidades') history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash === '#novidades') history.replaceState(null, '', location.pathname + location.search + (window.ArcadiaMenu ? ArcadiaMenu.endereco() : ''));
   }
   const coberta = () => ['#player', '#detalhes'].some(s => { const x = document.querySelector(s); return x && x.classList.contains('open'); });
 
   async function iniciar(o) {
     jogos = o.jogos || []; capa = o.capa || capa; aoMudar = o.aoMudar || aoMudar;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    const seta = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg>';
-    const criar = document.querySelector('header .criar');
-    if (criar) criar.insertAdjacentHTML('beforebegin', '<button type="button" class="criar nv-abrir" data-novidades>Novidades<b class="nv-num" hidden></b></button>');
+    // o botão fica no menu do index.html ([data-novidades] com um .nv-num dentro)
     const hero = document.getElementById('hero');
-    if (hero) { hero.insertAdjacentHTML('beforebegin', `<button type="button" class="nv-barra" data-novidades><b class="nv-num" hidden></b><span></span>${seta}</button>`); hero.insertAdjacentHTML('afterend', '<section class="nv-casa" id="novidades-casa" aria-label="Novidades"></section>'); }
+    if (hero) hero.insertAdjacentHTML('afterend', '<section class="nv-casa" id="novidades-casa" data-em="inicio" aria-label="Novidades"></section>');
 
     document.addEventListener('click', e => {
       const a = e.target.closest('[data-novidades]'); if (a) { abrir(a.dataset.novidades); return; }
