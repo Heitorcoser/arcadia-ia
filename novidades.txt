@@ -180,6 +180,11 @@ tipo: site
 titulo: Filtro de palavrões
 texto: Palavrões agora viram #### no chat, nos títulos, nas descrições e nos perfis.
 
+[2026-12-20 03:08]
+tipo: site
+titulo: Nomes ofensivos precisam ser trocados
+texto: Quem tem um nome de jogador ofensivo escolhe outro antes de jogar. Até trocar, ele aparece como ########.
+
 [2026-12-20 02:54]
 tipo: site
 titulo: Studio antigo e personagens prontos
@@ -191,6 +196,11 @@ Para todo mundo, o Marketplace ganhou personagens prontos, como o Floppa quadrad
 tipo: site
 titulo: Mais peças no Studio
 texto: Coloque NPCs, efeitos de luz, vídeos e imagens no seu jogo. A busca ajuda a achar cada objeto.
+
+[2026-12-20 02:20]
+tipo: site
+titulo: Regras de idade
+texto: A data de nascimento é pedida uma vez só, para aplicar as regras de idade. Ela não aparece no perfil.
 
 [2026-12-20 02:12]
 tipo: site
@@ -206,6 +216,11 @@ texto: No Studio, abra 2, 3 ou 4 jogadores lado a lado e veja o multiplayer func
 tipo: site
 titulo: Troque de conta rapidinho
 texto: Guarde até 5 contas no aparelho e troque sem digitar a senha de novo.
+
+[2026-12-20 01:45]
+tipo: site
+titulo: Cards dos jogos do seu jeito
+texto: Com o plano Pro, os cards dos jogos ganham estilos novos. No Pro Max dá para mudar cor, borda, brilho e formato.
 
 [2026-12-20 01:24]
 tipo: site
