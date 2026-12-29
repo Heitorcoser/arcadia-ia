@@ -38,18 +38,30 @@
   function ir(t) {
     if (!TELAS[t]) return; fecharGaveta();
     const url = location.pathname + location.search + enderecoDe(t);
-    if (sobra()) history.replaceState(null, '', url); else if (location.hash !== enderecoDe(t)) history.pushState(null, '', url);
+    // no máximo uma parada além do início: trocar de aba não empilha
+    if (APP || sobra() || (history.state && history.state.tela)) history.replaceState({ tela: 1 }, '', url); else if (location.hash !== enderecoDe(t)) history.pushState({ tela: 1 }, '', url);
     mostrar(t);
   }
   /* o que abre por cima (menu, ficha do jogo, jogo): o voltar do celular fecha isso antes de sair do site.
-     Quem fecha pelo X não chama history.back(): a parada fica marcada como "sobra" e a próxima abertura usa ela. */
+     Quem fecha pelo X não chama history.back(): a parada fica marcada como "sobra", a próxima abertura usa ela, e o voltar pula.
+     No app Android nada entra no histórico: quem cuida do voltar é window.arcadiaVoltar, e o app só fecha se o histórico
+     estiver vazio (com paradas, o voltar ia e vinha entre o início e a última aba para sempre).
+     Uma função de fechar que devolve false diz "daqui não fecha": aí o voltar sai do site. */
+  const APP = /ArcadiaApp/.test(navigator.userAgent);
   const folhas = [], sobra = () => !!(history.state && history.state.sobra);
   const folha = {
-    abriu(fechar) { if (folhas.includes(fechar)) return; try { if (sobra()) history.replaceState({ folha: 1 }, ''); else history.pushState({ folha: 1 }, ''); } catch (e) { return; } folhas.push(fechar); },
+    abriu(fechar) { if (folhas.includes(fechar)) return; try { if (APP) ; else if (sobra()) history.replaceState({ folha: 1 }, ''); else history.pushState({ folha: 1 }, ''); } catch (e) {} folhas.push(fechar); },
     fechou(fechar) { const i = folhas.lastIndexOf(fechar); if (i < 0) return; folhas.splice(i, 1); if (history.state && history.state.folha) history.replaceState(folhas.length ? { folha: 1 } : { sobra: 1 }, ''); },
   };
+  let parada = 0;
   function peloEndereco(e) {
-    if (e && e.type === 'popstate' && folhas.length) { folhas.pop()(); return; }
+    if (e && e.type === 'popstate') {
+      parada++;
+      if (folhas.length) { if (folhas.pop()() === false) history.back(); return; }
+      // parada repetida (sobra) ou outra aba: segue voltando até o início ou até sair do site
+      const t = doEndereco() || (/^(#inicio)?$/.test(location.hash) ? 'inicio' : ''), st = history.state;
+      if (t && st && tela !== 'busca' && (t === tela || (st.tela && t !== 'inicio' && tela !== 'inicio'))) { const n = parada; history.back(); setTimeout(() => { if (n === parada && t !== tela) mostrar(t, true); }, 250); return; }
+    }
     const t = doEndereco(); if (t) mostrar(t, true); else if (!location.hash || location.hash === '#inicio') { if (tela !== 'busca') mostrar('inicio', true); } }
 
   /* ---------------- números nos ícones ---------------- */
@@ -204,6 +216,7 @@
     const q = s => e.target.closest(s); let x;
     if (q('[data-lupa]')) { document.body.classList.add('mn-buscando'); $('#busca').focus(); return; }
     if (q('[data-lupa-fechar]')) { const b = $('#busca'); b.value = ''; b.dispatchEvent(new Event('input')); fecharBusca(); return; }
+    if (q('header .logo') && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); ir('inicio'); return; }
     if (q('[data-menu]')) { gavetaAberta() ? fecharGaveta() : abrirGaveta(); return; }
     if (e.target.id === 'mn-gaveta' || q('[data-fechar-gaveta]')) { fecharGaveta(); return; }
     if ((x = q('[data-ir-tela]'))) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); ir(x.dataset.irTela); return; }
@@ -231,13 +244,14 @@
     if (window.ArcadiaMensagens) ArcadiaMensagens.iniciar({ aoMudar: numeros, aoNuvem: o.aoMudar });
     $('#busca').addEventListener('input', e => { const v = e.target.value.trim(); if (v && tela !== 'busca') mostrar('busca'); else if (!v && tela === 'busca') { const estava = buscando(); mostrar(doEndereco() || 'inicio'); if (estava) document.body.classList.add('mn-buscando'); } });
     $('#busca').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); }); // fecha o teclado e deixa ver os resultados
+    try { const st = history.state; if (!st || st.folha) history.replaceState(st ? { sobra: 1 } : { base: 1 }, ''); } catch (e) {} // página recarregada com algo aberto
     addEventListener('popstate', peloEndereco); addEventListener('hashchange', peloEndereco);
     addEventListener('arcadia-conta', contaMudou);
     addEventListener('arcadia-presenca', e => { const n = Number(e.detail && e.detail.pedidos) || 0, antes = pedidos(); pedidosDaPresenca = n; if (n !== antes) carregarAmizades(true); numeros(); });
     // quem está on-line muda: atualiza de 5 em 5 min, só com a página à vista e sem jogo aberto
     setInterval(() => { if (!document.hidden && !$('#player').classList.contains('open') && (tela === 'inicio' || tela === 'amigos')) carregarAmizades(true); }, 300000);
     const antes = window.arcadiaVoltar; // botão voltar do Android
-    window.arcadiaVoltar = () => { if (folhas.length) { folhas[folhas.length - 1](); return true; } if (antes && antes()) return true; if (buscando()) { $('[data-lupa-fechar]').click(); return true; } if (tela && tela !== 'inicio') { ir('inicio'); return true; } return false; };
+    window.arcadiaVoltar = () => { if (folhas.length) return folhas[folhas.length - 1]() !== false; if (antes && antes()) return true; if (buscando()) { $('[data-lupa-fechar]').click(); return true; } if (tela && tela !== 'inicio') { ir('inicio'); return true; } return false; };
     mostrar(doEndereco() || 'inicio'); contaMudou(); carregarAmizades();
   }
   window.ArcadiaMenu = { folha, iniciar, ir, endereco: () => enderecoDe(tela), tela: () => tela };

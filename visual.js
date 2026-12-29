@@ -330,13 +330,14 @@
     if (!temPro()) { if (C() && C().planos) C().planos('loja'); return; }
     rascunho = JSON.parse(JSON.stringify(atual)); abaS = aba || 'fundo';
     if (!painel) { painel = document.createElement('div'); painel.className = 'av-studio'; document.body.appendChild(painel); if (!estilo) aplicar(atual); }
-    renderStudio(); requestAnimationFrame(() => painel.classList.add('on'));
+    renderStudio(); requestAnimationFrame(() => painel.classList.add('on')); if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar);
   }
   function fecharStudio(salvar) {
     if (!painel) return;
     if (salvar) { guardar(rascunho); msgS(''); } else aplicar(atual);
-    painel.classList.remove('on'); rascunho = null;
+    painel.classList.remove('on'); rascunho = null; if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(peloVoltar);
   }
+  const peloVoltar = () => fecharStudio(false);
   const trava = (t) => `<div class="trava"><b>💎 Só no Pro Max</b><p style="margin:6px 0 10px">${t}</p><button class="bt ouro" data-av-planos>Ver o Pro Max</button></div>`;
   function renderStudio() {
     const v = rascunho, max = temMax();

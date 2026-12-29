@@ -161,11 +161,11 @@
     $('#pl-x').onclick = fechar;
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && f.classList.contains('on')) fechar(); });
   }
-  function fechar() { const f = $('#pl-fundo'); if (f) f.classList.remove('on'); document.body.style.overflow = ''; }
+  function fechar() { const f = $('#pl-fundo'); if (f) f.classList.remove('on'); document.body.style.overflow = ''; if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(fechar); }
   function msg(t, ok) { const m = $('#pl-msg'); if (m) { m.textContent = t || ''; m.className = 'pl-msg ' + (ok ? 'ok' : t ? 'erro' : ''); } }
   async function abrir(qual = 'loja') {
     montar(); tela = qual === 'dono' ? 'dono' : 'loja'; if (qual === 'comparar') aba = 'comparar'; else if (qual === 'loja') aba = 'planos';
-    $('#pl-fundo').classList.add('on'); document.body.style.overflow = 'hidden';
+    $('#pl-fundo').classList.add('on'); document.body.style.overflow = 'hidden'; if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); // o voltar do celular fecha
     const c = C();
     if (!c || !c.logado()) { renderSemConta(); return; }
     $('#pl-conteudo').innerHTML = '<div class="pl-corpo" style="padding:40px;text-align:center;color:#b7aedb">Carregando…</div>';

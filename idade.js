@@ -73,13 +73,13 @@
     if (!porque) return true;
     const velha = document.getElementById('ai-idade'); if (velha) return false;
     const focoAntes = document.activeElement, voltarAntes = window.arcadiaVoltar; // botão "voltar" do Android fecha esta tela primeiro
-    const fechar = () => { f.remove(); removeEventListener('keydown', tecla, true); window.arcadiaVoltar = voltarAntes; if (focoAntes && focoAntes.focus) focoAntes.focus(); };
+    const fechar = () => { f.remove(); if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(fechar); removeEventListener('keydown', tecla, true); window.arcadiaVoltar = voltarAntes; if (focoAntes && focoAntes.focus) focoAntes.focus(); };
     const tecla = e => {
       if (e.key === 'Escape') { e.stopPropagation(); fechar(); }
       if (e.key === 'Tab') { const bs = [...f.querySelectorAll('button')], i = bs.indexOf(document.activeElement); e.preventDefault(); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
     };
     const f = tela(jogo.nome, min, porque, { voltar: fechar, entrar: () => { fechar(); const C = window.ArcadiaConta; if (C) C.abrir('entrar'); } });
-    addEventListener('keydown', tecla, true); window.arcadiaVoltar = () => { fechar(); return true; };
+    addEventListener('keydown', tecla, true); window.arcadiaVoltar = () => { fechar(); return true; }; if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar);
     return false;
   }
   window.ArcadiaIdade = { minima, motivo, liberar };

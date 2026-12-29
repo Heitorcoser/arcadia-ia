@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="termos.js" defer></script>
-<script src="idade.js?v=1.77.1"></script>
+<script src="idade.js?v=1.77.2"></script>
 <!-- app instalável (PWA): no iPhone, Safari → Compartilhar → Adicionar à Tela de Início -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0a0f">
@@ -238,7 +238,7 @@
     .hero{min-height:440px}
   }
 </style>
-<link rel="stylesheet" href="menu.css?v=1.77.1">
+<link rel="stylesheet" href="menu.css?v=1.77.2">
 </head>
 <body>
 <!-- desenhos do menu (os mesmos ícones servem para menu.js e mensagens.js) -->
@@ -426,7 +426,7 @@
 /* Versão e cache: o app (Android/Windows) e o navegador guardam arquivos antigos por um tempo.
    Aqui o site pergunta ao servidor (sem cache) qual é a versão atual, recarrega se esta página
    estiver velha e carrega jogos.js/conta.js com ?v=versão, para nunca usar um arquivo antigo. */
-const VERSAO_HTML = "1.77.1";
+const VERSAO_HTML = "1.77.2";
 (function () {
   const carregar = v => {
     const q = v ? "?v=" + encodeURIComponent(v) : ""; let n = 0;
@@ -666,11 +666,20 @@ window.ARCADIA_INICIAR = () => {
 
   // ---------- ações ----------
   function abrirDetalhes(id) { jogoAberto = JOGOS.find(j => j.id === id); renderModal(); $("#detalhes").classList.add("open"); $("#detalhes").scrollTop = 0; document.body.style.overflow = "hidden"; folha("abriu", fecharDetalhes); }
-  function fecharDetalhes() { if (!$("#detalhes").classList.contains("open")) return; $("#detalhes").classList.remove("open"); document.body.style.overflow = ""; folha("fechou", fecharDetalhes); }
+  function fecharDetalhes() { if (!$("#detalhes").classList.contains("open")) { folha("fechou", fecharDetalhes); return; } $("#detalhes").classList.remove("open"); document.body.style.overflow = ""; folha("fechou", fecharDetalhes); }
   // menu.js guarda o que está aberto por cima, para o voltar do celular fechar isso antes de sair do site
   function folha(oque, fechar) { if (window.ArcadiaMenu) ArcadiaMenu.folha[oque](fechar); }
-  // location.replace: abrir um jogo não cria uma parada a mais no botão voltar
-  function noQuadro(url) { const f = $("#frame"); try { f.contentWindow.location.replace(new URL(url, location.href).href); } catch (e) { f.src = url; } }
+  /* Cada jogo abre num quadro (iframe) novo, e sair joga o quadro fora. Reaproveitar o mesmo quadro falhava com jogo que
+     pergunta "sair do site?": quem tocava em Cancelar ficava com o jogo velho escondido, e o próximo jogo abria nele.
+     Quadro novo também não cria paradas no botão voltar. Alguns jogos salvam no "beforeunload", então ele é avisado antes.
+     chat.js e moderacao.js olham o src do quadro para saber qual jogo está aberto. */
+  function noQuadro(url) {
+    const velho = $("#frame"), novo = velho.cloneNode(false);
+    try { velho.contentWindow.dispatchEvent(new Event("beforeunload", { cancelable: true })); } catch (e) {}
+    if (url) novo.setAttribute("src", url); else novo.removeAttribute("src");
+    velho.replaceWith(novo);
+  }
+  const doJogoAberto = w => { const q = $("#frame").contentWindow; try { for (let i = 0; w && i < 5; i++, w = w.parent) { if (w === q) return true; if (w === w.parent) break; } } catch (e) {} return false; };
 
   // jogos só de um plano (ex.: plano: "pro"): quem não tem vê a tela de planos (com o teste grátis)
   const nomePlanoJ = j => (window.ArcadiaConta && ArcadiaConta.nomesPlanos && ArcadiaConta.nomesPlanos[j.plano]) || { pro: "Pro", promax: "Pro Max", devpro: "Developer Pro", devpromax: "Developer Pro Max" }[j.plano] || j.plano;
@@ -700,10 +709,10 @@ window.ARCADIA_INICIAR = () => {
     if (window.ArcadiaPlanos) ArcadiaPlanos.entrouNoJogo($("#player"), null); // anúncio dos planos (só para quem não tem plano)
   }
   function sairDoJogo() {
-    if (!$("#player").classList.contains("open")) return;
+    if (!$("#player").classList.contains("open")) { folha("fechou", sairDoJogo); return; }
     const j = jogoAberto;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    noQuadro("about:blank");
+    noQuadro("");
     $("#player").classList.remove("open"); folha("fechou", sairDoJogo);
     if (window.ArcadiaPlanos) ArcadiaPlanos.saiuDoJogo($("#player"));
     if (window.ArcadiaConta && ArcadiaConta.jogando) ArcadiaConta.jogando('');
@@ -732,6 +741,7 @@ window.ARCADIA_INICIAR = () => {
       gravar(LS_ST, stats);
       toast("Jogo concluído! Volte à plataforma para dar sua nota.");
     }
+    if (!doJogoAberto(e.source)) return; // recado atrasado de um jogo que já fechou
     if (d.evento === "sair") sairDoJogo();
     if (d.evento === "abrir-planos" || d.evento === "abrir-conta") { sairDoJogo(); fecharDetalhes(); const C = window.ArcadiaConta; if (C) setTimeout(() => d.evento === "abrir-conta" ? C.abrir && C.abrir() : C.planos && C.planos("loja"), 150); }
   });
@@ -1015,10 +1025,10 @@ window.ARCADIA_INICIAR = () => {
   $i('instalar-android').onclick = async ev => { if (!pedido) return; ev.preventDefault(); ev.stopPropagation(); pedido.prompt(); try { await pedido.userChoice; } catch (e) {} pedido = null; $i('instalar-android').style.display = 'none'; };
 })();
 </script>
-<script src="filtro.js?v=1.77.1" defer></script>
-<script src="moderacao.js?v=1.77.1" defer></script>
-<script src="chat.js?v=1.77.1" defer></script>
-<script src="perfil.js?v=1.77.1" defer></script>
-<script src="grupos.js?v=1.77.1" defer></script>
+<script src="filtro.js?v=1.77.2" defer></script>
+<script src="moderacao.js?v=1.77.2" defer></script>
+<script src="chat.js?v=1.77.2" defer></script>
+<script src="perfil.js?v=1.77.2" defer></script>
+<script src="grupos.js?v=1.77.2" defer></script>
 </body>
 </html>
