@@ -175,7 +175,7 @@ for i,A in enumerate(AND):
     # paredes
     entra=fora.boundary.buffer(.3) if i==0 else Polygon()
     frente=unary_union([s.f.buffer(.5,cap_style=2) for s in todas]+[s.g.buffer(.5) for s in todas if s.box]); mc=anda.boundary.difference(frente).difference(boca).difference(entra); sai_=anda.boundary.intersection(entra)
-    D=dict(nome=A['nome'],apelido=A['apelido'],loja=[],muro=sentido(segs(mc),anda),saida=sentido(segs(sai_,1.),anda),servico=[],porta_fundos=fundos,peca=[],lamp=[],vao=[[[r2(x),r2(y)] for x,y in v.exterior.coords[:-1]] for v in vaos])
+    fd=sentido(segs(unary_union([s.g for s in todas if s.box]).buffer(.3).boundary.intersection(unary_union([solo,anda]).buffer(.7).buffer(-.45).boundary.buffer(.5)).difference(anda.buffer(.2)) if any(s.box for s in todas) else Polygon(),1.),unary_union([solo,anda])); print('fundo',len(fd)); D=dict(nome=A['nome'],apelido=A['apelido'],fundo=fd,loja=[],muro=sentido(segs(mc),anda),saida=sentido(segs(sai_,1.),anda),servico=[],porta_fundos=fundos,peca=[],lamp=[],vao=[[[r2(x),r2(y)] for x,y in v.exterior.coords[:-1]] for v in vaos])
     for g in sv: D['servico'].append(dict(forma=[[r2(x),r2(y)] for x,y in g.exterior.coords[:-1]],furos=[[[r2(x),r2(y)] for x,y in r.coords[:-1]] for r in g.interiors],muro=sentido(segs(g.boundary.difference(boca).difference(cf)),g)))
     D['piso']=[dict(fora=[[r2(x),r2(y)] for x,y in g.exterior.coords[:-1]],furos=[[[r2(x),r2(y)] for x,y in r.coords[:-1]] for r in g.interiors]) for g in [anda.buffer(.45,join_style=2).difference(vao)] for g in (g.geoms if g.geom_type=='MultiPolygon' else [g])]
     ids=list(PEC)
