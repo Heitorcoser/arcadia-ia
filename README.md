@@ -40,6 +40,7 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Último a Sair** | Terror | Sobrevivência num shopping gigante, em primeira pessoa | Sem fim (dias de 15 min) |
 | **Maré Dourada** | Esporte | Surfe em 3D, com tubos e ondas gigantes | Livre (sem fim) |
 | **Noite em Claro** | Terror | Sobrevivência em casa, em primeira pessoa | 12, 22 ou 42 min por noite |
 | **Corujão: Simulador de Lan House** | Simulação | Gestão de lan house dos anos 2000 | Várias horas |
@@ -80,6 +81,16 @@ Surfe em 3D numa praia de fim de tarde. Ideia de Heitorcoser.
 - **Caldo de verdade:** a correnteza joga o corpo, a cordinha puxa e a câmera mergulha junto
 - **Jogo antigo:** `antigo/index.html` é a versão 1.4 guardada como era, com salas online próprias
 - **Como foi feito:** `js/jogo.js` é o jogo, `js/surfista.js` são os bonecos e `js/perfil.js` o perfil das ondas, os dois gerados pelos arquivos de `estudio/`
+
+### Último a Sair
+Terror em 3D: sobreviver num shopping abandonado de três andares, contando os dias. Ideia de Heitorcoser.
+
+- **Shopping inteiro aberto:** 281 lojas, praça de alimentação, banheiros e bebedouros, com quase todo móvel solto para carregar
+- **Base:** gire, tombe, empilhe e pregue. Elas escalam, então base sem teto não segura ninguém
+- **Três criaturas:** Tateante (cega, segue som e cheiro), Sacola (só anda sem ninguém olhar) e Imitador (usa o rosto de um jogador)
+- **Celular:** joguinhos, planta, vídeos, sites e o Criaturas de ficção, com pistas de verdade
+- **Até 6 pessoas** no mesmo shopping. Quem abre a sala simula tudo e guarda a base
+- **Como foi feito:** `js/sim.js` e `js/outras.js` são as regras sem desenho, `js/predio.js` e `js/mundo.js` desenham, e `estudio/tudo.sh` refaz planta, móveis, luz e texturas
 
 ### Noite em Claro
 Terror em 3D: uma noite inteira acordado sem acordar a família. Ideia de Heitorcoser.
@@ -453,6 +464,8 @@ Jogo `"Livre"` abre para todos. Jogo com idade só abre numa conta com data de n
 - three.js r128, [PeerJS](https://peerjs.com) e [MQTT.js](https://github.com/mqttjs/MQTT.js) (licença MIT) e letra Bowlby One SC (licença OFL), em Maré Dourada
 - Letras Rozha One, Bricolage Grotesque e Caveat Brush (licença OFL), em Noite em Claro
 - Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Noite em Claro: nomes em `jogos/noite-em-claro/som/creditos.json`
+- Letras Barlow Semi Condensed, Bowlby One, National Park, Shrikhand e Special Elite (licença OFL), em Último a Sair
+- Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Último a Sair: nomes em `jogos/ultimo-a-sair/som/creditos.json`
 - Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão
 - Letras Bowlby One, Patrick Hand e Gochi Hand (licença OFL), em Floppa: Último Sinal
 - Letras League Spartan e Atkinson Hyperlegible Next (licença OFL), em O Avesso da Escola
