@@ -254,7 +254,8 @@
     novasAoAbrir = new Set(lista.filter(ehNova).map(e => e.id));
     const pos = id ? lista.findIndex(e => e.id === id) : -1; if (pos >= mostrar) mostrar = pos + 5;
     desenharLista(); tela.classList.add('on'); document.documentElement.classList.add('nv-aberto'); tela.scrollTop = 0;
-    if (location.hash !== '#novidades') history.pushState(null, '', '#novidades');
+    if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); // o voltar do celular fecha
+    if (location.hash !== '#novidades') history.replaceState(history.state, '', location.pathname + location.search + '#novidades');
     tela.querySelector('.nv-folha').focus({ preventScroll: true });
     if (pos > 0) { const a = [...tela.querySelectorAll('[data-nv]')].find(x => x.dataset.nv === id), cab = tela.querySelector('.nv-cab'); if (a) tela.scrollTop = a.getBoundingClientRect().top - cab.offsetHeight - 8; }
     marcarVistas(); desenharCasa();
@@ -263,8 +264,8 @@
   function esconder() { if (!aberta()) return; tela.classList.remove('on'); document.documentElement.classList.remove('nv-aberto'); novasAoAbrir = new Set(); if (voltarFoco && voltarFoco.isConnected) voltarFoco.focus({ preventScroll: true }); }
   function fechar() {
     if (!aberta()) return; esconder();
-    // replaceState, e não history.back(): depois de jogar, "voltar" recarregaria o jogo escondido no iframe
-    if (location.hash === '#novidades') history.replaceState(null, '', location.pathname + location.search + (window.ArcadiaMenu ? ArcadiaMenu.endereco() : ''));
+    if (location.hash === '#novidades') history.replaceState(history.state, '', location.pathname + location.search + (window.ArcadiaMenu ? ArcadiaMenu.endereco() : ''));
+    if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(fechar);
   }
   const coberta = () => ['#player', '#detalhes'].some(s => { const x = document.querySelector(s); return x && x.classList.contains('open'); });
 

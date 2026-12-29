@@ -74,7 +74,7 @@
     if (topo && !$('[data-arc-chat]')) { bTopo = novo(); topo.insertBefore(bTopo, conta && conta.parentNode === topo ? conta : null); }
     const barra = $('#player .player-bar .sp') || $('#barra a');
     if (barra) { bJogo = novo(); if (barra.id === 'barra' || barra.tagName === 'A') barra.parentNode.insertBefore(bJogo, barra); else barra.insertBefore(bJogo, barra.firstChild); }
-    const frame = $('#player #frame'); if (frame) { new MutationObserver(() => jogoDoFrame(frame)).observe(frame, { attributes: true, attributeFilter: ['src'] }); jogoDoFrame(frame); }
+    const player = $('#player'); if (player && $('#frame', player)) { const ver = () => { const f = $('#frame', player); if (f) jogoDoFrame(f); }; new MutationObserver(ver).observe(player, { childList: true }); ver(); } // cada jogo abre num quadro novo
     addEventListener('message', doJogo);
     addEventListener('arcadia-conta', () => { zerar(); testar(); });
     addEventListener('arcadia-presenca', e => { if (e.detail && e.detail.chatPrivado) { privado = e.detail.chatPrivado; bolinhas(); } });
@@ -157,11 +157,11 @@
   function abrir(t, id) {
     if (!logado()) { if (C()) C().abrir('entrar'); return; }
     if (t === 'conversa' && id) { tela = 'conversa'; com = String(id); } else if (t === 'sala' || t === 'amigos') tela = t;
-    aberto = true; ultimaNova = Date.now(); painel.classList.add('on'); document.body.classList.add('ch-lado'); desenhar(); agendar(0);
+    aberto = true; ultimaNova = Date.now(); painel.classList.add('on'); document.body.classList.add('ch-lado'); if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(fechar); desenhar(); agendar(0);
     if (!inicio) carregarInicio();
     const i = $('.ch-pe input', painel); if (i && matchMedia('(pointer: fine)').matches) i.focus();
   }
-  function fechar() { aberto = false; painel.classList.remove('on'); document.body.classList.remove('ch-lado'); bolinhas(); if (emJogo && quadro) try { quadro.focus(); } catch (e) {} agendar(ritmo() || 1e6); }
+  function fechar() { aberto = false; painel.classList.remove('on'); document.body.classList.remove('ch-lado'); if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(fechar); bolinhas(); if (emJogo && quadro) try { quadro.focus(); } catch (e) {} agendar(ritmo() || 1e6); }
   async function carregarInicio() {
     const g = geracao;
     try { const j = await C().api('chatInicio'); if (g !== geracao) return; inicio = j; eu = j.eu; privado = j.privado || {}; if (aberto) desenhar(); bolinhas(); }

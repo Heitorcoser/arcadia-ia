@@ -61,8 +61,8 @@
     const barra = $('#player .player-bar .sp') || $('#player .player-bar'); if (!barra || $('#md-denunciar')) return;
     const b = document.createElement('button'); b.className = 'btn small'; b.id = 'md-denunciar'; b.textContent = '🚩 Denunciar'; b.title = 'Denunciar este jogo'; b.hidden = true; b.style.marginRight = '6px';
     b.onclick = abrirDenuncia; barra.insertBefore(b, barra.firstChild);
-    const frame = $('#frame'), ver = () => { b.hidden = !idDoFrame(); };
-    if (frame) new MutationObserver(ver).observe(frame, { attributes: true, attributeFilter: ['src'] });
+    const ver = () => { b.hidden = !idDoFrame(); };
+    new MutationObserver(ver).observe($('#player'), { childList: true }); // cada jogo abre num quadro novo
     ver();
   }
 

@@ -271,8 +271,8 @@
   const caixa = () => $('#ct-caixa');
   function abrir(tela, extra) { $('#ct-fundo').classList.add('on'); document.body.style.overflow = 'hidden'; if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar); render(tela, extra); }
   function fechar() { if (!$('#ct-fundo').classList.contains('on')) return; $('#ct-fundo').classList.remove('on'); document.body.style.overflow = ''; if (window.ArcadiaMenu) ArcadiaMenu.folha.fechou(peloVoltar); }
-  // voltar do celular: fecha como o X; tela sem X (nome barrado, data de nascimento) continua aberta
-  function peloVoltar() { if ($('#ct-fundo .ct-x')) fechar(); else if (window.ArcadiaMenu) ArcadiaMenu.folha.abriu(peloVoltar); }
+  // voltar do celular: fecha como o X; tela sem X (nome barrado, data de nascimento) não fecha, e o voltar sai do site
+  function peloVoltar() { if (!$('#ct-fundo .ct-x')) return false; fechar(); }
   function erroTela(t, ok) { const e = $('#ct-erro'); if (e) { e.textContent = t || ''; e.classList.toggle('ct-ok', !!ok); } }
   async function ocupado(botao, fn) {
     const txt = botao.innerHTML; botao.disabled = true; botao.innerHTML = '<span class="ct-girando"></span>Aguarde…'; erroTela('');
