@@ -40,6 +40,7 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Pavio Curto** (12+) | Estratégia | Duelo de sorte e cálculo na mesa, com itens | 3 a 10 min |
 | **Não É Que Eu Goste de Você!** (12+) | Romance | História com escolhas e minijogos | 14 dias de história |
 | **Último a Sair** | Terror | Sobrevivência num shopping gigante, em primeira pessoa | Sem fim (dias de 15 min) |
 | **Kyonara** | Plataforma | Fases, minijogos e boss em preto e branco | Uns 15 min |
@@ -102,6 +103,14 @@ Surfe em 3D numa praia de fim de tarde. Ideia de Heitorcoser.
 - **Tutorial:** 11 passos que ensinam surfando, no toque ou no teclado, com câmera lenta para quem está sozinho. Abre sozinho só para quem nunca jogou
 - **Jogo antigo:** `antigo/index.html` é a versão 1.4 guardada como era, com salas online próprias
 - **Como foi feito:** `js/jogo.js` é o jogo, `js/surfista.js` são os bonecos e `js/perfil.js` o perfil das ondas, os dois gerados pelos arquivos de `estudio/`
+
+### Pavio Curto
+Mesa em 3D com cara de xilogravura: um canhão, cargas misturadas e velas. Ideia e regra do tiro de Heitorcoser.
+
+- **A regra:** vazia nas suas velas, joga de novo. Vazia nas de outro, vem o troco: um tiro nas suas, e a vez passa
+- **Onze itens**, seis rivais, mesa de até quatro e tutorial jogável
+- **Online de 2 a 4:** todos os aparelhos trancam as cargas juntos, então nem quem abriu a sala sabe a ordem. Se alguém cai, a mesa espera; se cai quem abriu, outro assume
+- **Como foi feito:** `js/regras.js` é o jogo sem desenho, `js/junto.js` e `js/cripto.js` o sorteio online, `js/rede.js` a sala, `js/cena.js` e `js/direcao.js` o que se vê. `estudio/` refaz modelos, sons e músicas
 
 ### Último a Sair
 Terror em 3D: sobreviver num shopping abandonado de três andares, contando os dias. Ideia de Heitorcoser.
@@ -486,6 +495,8 @@ Jogo `"Livre"` abre para todos. Jogo com idade só abre numa conta com data de n
 - Letras Rozha One, Bricolage Grotesque e Caveat Brush (licença OFL), em Noite em Claro
 - Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Noite em Claro: nomes em `jogos/noite-em-claro/som/creditos.json`
 - Letras Barlow Semi Condensed, Bowlby One, National Park, Shrikhand e Special Elite (licença OFL), em Último a Sair
+- Letra Londrina Solid (licença OFL), em Pavio Curto
+- Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Pavio Curto: nomes em `jogos/pavio-curto/som/creditos.json`
 - Sons gravados de domínio público (CC0) do Freesound, via ESC-50, em Último a Sair: nomes em `jogos/ultimo-a-sair/som/creditos.json`
 - Letra Zen Maru Gothic (licença OFL) e voz テスト女性3, de kay, feita no Fish Audio, em Não É Que Eu Goste de Você!
 - Letras Shrikhand, Barlow Semi Condensed, Kalam e VT323 (licença OFL), em Corujão

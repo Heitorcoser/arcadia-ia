@@ -16,7 +16,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => Promise.all(BASE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 // jogos com idade mínima: apaga a cópia offline guardada antes da trava de idade (idade.js). A próxima visita guarda a nova.
-const COM_IDADE = /\/jogos\/(ultimo-a-sair|noite-em-claro|four-nights-in-forest|escuridao|ball-fight|a-escolha|hospital-vida-plena|tudo-pode|losters|odio-el-chocolate|zona-quente|baia-neon|a-casa-que-lembra)\/(index\.html)?$/;
+const COM_IDADE = /\/jogos\/(pavio-curto|ultimo-a-sair|noite-em-claro|four-nights-in-forest|escuridao|ball-fight|a-escolha|hospital-vida-plena|tudo-pode|losters|odio-el-chocolate|zona-quente|baia-neon|a-casa-que-lembra)\/(index\.html)?$/;
 const tirarSemTrava = () => caches.open(VERSAO).then(c => c.keys().then(ks => Promise.all(ks.filter(k => COM_IDADE.test(new URL(k.url).pathname)).map(k => c.delete(k)))));
 self.addEventListener('activate', e => {
   e.waitUntil(tirarSemTrava().catch(() => {}).then(() => caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'arcadia-dados-v1').map(k => caches.delete(k))))).then(() => self.clients.claim()));
