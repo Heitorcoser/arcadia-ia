@@ -24,7 +24,9 @@ MODELOS E MOVIMENTOS
 - Quadriciclo: Mint.gg, CC0.
 - Helicóptero UH-60: helijah (Emmanuel Baranger) e Detlef Faber, CC BY 4.0. Mudei: letreiro apagado, menos polígonos.
 - Barril, tambor, caixotes, barreira, gerador, caixa médica, pedra: Poly Haven, CC0.
-- Ainda fora do jogo, guardados para a etapa dos caças: "Mig 29 (9-13)", de Rifeor, CC BY 4.0, sketchfab.com/3d-models/mig-29-9-13-2c8a8f454fa04a8b914aa9a227f67bbe ; "SEPECAT Jaguar", de helijah (Emmanuel Baranger), CC BY 4.0, sketchfab.com/3d-models/sepecat-jaguar-c0ac78b8a5de491a96606ec077418c98 ; "City Bus - rigged", de Yo.Ri, CC BY 4.0, sketchfab.com/3d-models/city-bus-rigged-5236-36646fcf41da498ca24a02f4b6fb1d95
+- Caça MiG-29: "Mig 29 (9-13)", de Rifeor, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/mig-29-9-13-2c8a8f454fa04a8b914aa9a227f67bbe
+- Caça Jaguar: "SEPECAT Jaguar", de helijah (Emmanuel Baranger), Sketchfab, CC BY 4.0. sketchfab.com/3d-models/sepecat-jaguar-c0ac78b8a5de491a96606ec077418c98
+  Nos dois mudei: estrelas, números, emblemas e letreiros apagados, trem de pouso recolhido, versões mais leves, pintura em quatro tamanhos (a de 8k só no Ultra). Conversão em guerra/v2/conv.
 - Obuseiro e drone de olho: feitos por código neste projeto (estudio/heli.py).
 - Os quatro primeiros grupos (menos o sedã) vieram pelo pacote github.com/00dust81-hub/complete-3d-combat-pack. NÃO usei dele os modelos de "42manako" e "Muhamad Mirza Arrafi": não consegui confirmar a origem.
 TEXTURAS

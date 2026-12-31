@@ -8,7 +8,7 @@ export class Nomes {
     const j = this.j, cam = j.mo.cam, c = cam.position, v = this.v ||= c.clone(), L = []; if (j.voa || !j.guerra || !j.maos?.s) return L; this.n++; const ct = j.contorno; if (ct) ct.f = cam.getWorldDirection(ct._f ||= c.clone());
     for (const s of this.gente()) { if (s.fora || s.some_ || s.sd?.morto) { s.nv = 0; continue; } const d = Math.hypot(s.x - c.x, s.yv + 1 - c.y, s.z - c.z), ini = j.guerra.hostil(s, j.maos.s) ? 1 : 0, car = s.noCarro; if (d < .7 || d > (ini ? 210 * Math.max(1, j.zoom || 1) : 1500)) continue;
       if (ini) { if (car && !s.sent?.B?.ext) { s.nv = 0; continue; } if (s.nv === undefined || (this.n + s.linha) % 5 == 0) s.nv = ct?.nota(s, c, d) > 0 ? 1 : 0; if (!s.nv) continue; }
-      const alto = s.queda ? .95 : s.dt_ > .5 ? 1 : car ? 1.95 : s.agacha ? 1.85 : 2.28; v.set(s.x, s.yv + alto, s.z).project(cam); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) continue; L.push({ s, x: v.x * .5 + .5, y: .5 - v.y * .5, d, ini }); }
+      const alto = s.queda ? .95 : s.dt_ > .5 ? 1 : car ? 1.95 : s.agacha ? 1.85 : 2.28; v.set(s.x, s.yv + alto, s.z).project(cam); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) continue; const [px, py] = j.mo.lente ? j.mo.lente(v.x * .5 + .5, .5 - v.y * .5) : [v.x * .5 + .5, .5 - v.y * .5]; L.push({ s, x: px, y: py, d, ini }); }
     return L;
   }
   quadro() {
