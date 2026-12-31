@@ -4,6 +4,7 @@ import { T } from './motor.js'; import { BASES } from './areas.js'; import { lim
 const SOMC = [[/^Sair|Pular|Desc/, 'sair'], [/janela/, 'janela'], [/Pendurar/, 'pendura'], [/de pé/i, 'levanta'], [/cima/, 'cima'], [/motor/i, 'motor'], [/far[óo]/i, 'farol'], [/buzin/i, 'buzina'], [/vidro/i, 'vidro'], [/porta|capô/i, 'porta'], [/banco|volante|dirij/i, 'banco'], [/olhando/, 'olho'], [/estrada/, 'estrada'], [/^Para o/, 'para'], [/Ataca/, 'alvo'], [/Patrulha/, 'volta'], [/Cancela/, 'dispensa'], [/Chama|grupo/i, 'gente'], [/devagar|Pisa/, 'lugar'], [/Atira|arma/i, 'atira']];
 const CURTO = { 'Vai para onde estou olhando': 'Vai para onde olho', 'Ataca os inimigos': 'Ataca', 'Patrulha a região': 'Patrulha', 'Ir para o banco do lado': 'Banco do lado', 'Ir para o banco de trás': 'Banco de trás', 'Ir para o volante': 'Volante', 'Abaixar no banco': 'Abaixar' };
 const metros = d => d < 95 ? `${Math.max(5, Math.round(d / 5) * 5)} metros` : `${Math.round(d / 10) * 10} metros`;
+const EQUIPA = /^(Lançar o drone|Antena|Rede|Granada|Fumaça|Pôr a carga|Isca|Jogar pedra)$/;
 export class Acoes {
   constructor(j) { this.j = j; this.t = 0; this.P = []; this.folego = 0; this.radio_ = new Radio(this); j.ouviu = (x, z, R, tipo, quem) => this.ouve && this.ouviu(x, z, R, tipo, quem); }
   radio() { this.radio_.abre(); }
@@ -21,6 +22,9 @@ export class Acoes {
       { nome: 'Jogar pedra', ico: 'pedra', diz: 'O barulho chama quem estiver perto', nao: this.P.length > 6 || this.tj > this.t ? 'Espere um pouco' : 0, faz: () => this.pedra() },
       { nome: 'Granada', ico: 'granada', diz: `Você tem ${j.granada.n}. A tecla J também joga`, nao: j.granada.pode(), faz: () => j.granada.prepara(0) },
       { nome: 'Fumaça', ico: 'fumaca', diz: `Você tem ${j.granada.nf}. Tapa a visão de todo mundo. A tecla N também joga`, nao: j.granada.pode(1), faz: () => j.granada.prepara(0, 1) },
+      { nome: 'Lançar o drone', ico: 'drone', diz: `Você tem ${j.drone?.n ?? 0}. A tecla U também lança. Botão direito explode`, nao: j.drone?.pode(), faz: () => j.drone.lanca() },
+      { nome: 'Antena', ico: 'antena', diz: `Corta o sinal de drone inimigo. Você tem ${j.anti?.na ?? 0}`, nao: j.anti?.pode(0), faz: () => j.anti.poe(0) },
+      { nome: 'Rede', ico: 'rede', diz: `Segura drone por cima da trincheira. Você tem ${j.anti?.nr ?? 0}`, nao: j.anti?.pode(1), faz: () => j.anti.poe(1) },
       { nome: 'Comer', ico: 'comer', diz: j.comida?.L.length ? `No bolso: ${j.comida.L.length}. A tecla K também come` : '', nao: j.comida?.pode(), faz: () => j.comida.come() },
       { nome: 'Pôr a carga', ico: 'bomba', diz: 'Dez segundos. Gruda no carro que você olhar', nao: j.granada.podeCarga(), faz: () => j.granada.poeCarga() },
       { nome: 'Isca', ico: 'isca', diz: `Você tem ${G?.nIsca ?? 2}`, nao: (G?.nIsca ?? 2) < 1 ? 'Acabaram. Guarde uma que já pôs' : 0, faz: () => G.poeIsca() },
@@ -28,7 +32,7 @@ export class Acoes {
     ];
     const e = this.grupoPerto(), S = [], nao = e ? 0 : 'Nenhum aliado olhando para você', sinal = (nome, ico, f, fala, diz) => ({ nome, ico, diz, nao, faz: () => this.sinal(e, f, fala) });
     S.push(sinal('Venham comigo', 'venha', e => { e.ordem = 'segue'; }, 'Grupo com você'), sinal('Fiquem aqui', 'fique', e => { e.ordem = 'fica'; }, 'Grupo parado'), e?.trava ? sinal('Podem atirar', 'atira', e => { e.trava = 0; }, 'Fogo liberado') : sinal('Não atirem', 'segura', e => { e.trava = 1; }, 'Grupo segurando o fogo', 'Só atiram se forem achados'), sinal('Olhem para lá', 'olho', e => { const [X, Z] = j.motoristas.carona.mirado(); for (const s of e.V) s.cb.suspeita(X, Z, .9); }, 'Grupo de olho ali'), { ...sinal('Vão por conta', 'volta', e => { e.ordem = null; }, 'Grupo livre'), nao: nao || (e.ordem ? 0 : 'Eles já estão livres') });
-    j.roda.abre({ cor: 'pessoal', paginas: [{ nome: 'Ações', L }, { nome: 'Sinais com a mão', L: S }] }, 'KeyZ');
+    j.roda.abre({ cor: 'pessoal', paginas: [{ nome: 'Ações', L: L.filter(o => !EQUIPA.test(o.nome)) }, { nome: 'Equipamento', L: L.filter(o => EQUIPA.test(o.nome)) }, { nome: 'Sinais com a mão', L: S }] }, 'KeyZ');
   }
   teto() { const j = this.j; return j.col.coberto(j.p.x, j.p.y + 1.7, j.p.z); }
   deita(v) { const j = this.j; if (v && j.dir?.car) return; j.deitado = v ? 1 : 0; j.som?.toca('pano', { v: .5, dentro: 1 }); if (v) j.som?.toca('folha', { v: .25, at: .2 }); }

@@ -72,7 +72,7 @@ vec3 tom(vec3 x){x*=uExp;x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);return pow(clam
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+uTempo*7.3)*43758.5453);}
 float cl(vec3 c){float x=dot(c,vec3(.299,.587,.114))*uExp;return x/(x+.7);}
 vec3 le(vec2 p){return texture(a,clamp(p,vec2(0.),1.-px/esc)*esc).rgb;}
-void main(){vec2 p=u;vec2 c=u-.5;float r=length(c*vec2(asp,1.));if(E3.y>0.){float k=E3.y*.34;p=.5+c*(1.+k*r*r)/(1.+k*(.25*asp*asp+.25));}if(E3.z>0.){p+=c*r*r*.22;if(h(vec2(floor(u.y*90.),floor(uTempo*24.)))<E3.w*.35)p.x+=(h(vec2(floor(u.y*40.),1.))-.5)*.12*E3.w;}
+void main(){vec2 p=u;vec2 c=u-.5;float r=length(c*vec2(asp,1.));if(E3.y>0.){float k=E3.y*.34;p=.5+c*(1.+k*r*r)/(1.+k*(.25*asp*asp+.25));}if(E3.z>0.){float kd=.30*E3.z;p=.5+c*(1.+kd*r*r)/(1.+kd*(.25*asp*asp+.25));if(h(vec2(floor(u.y*90.),floor(uTempo*24.)))<E3.w*.35)p.x+=(h(vec2(floor(u.y*40.),1.))-.5)*.12*E3.w;}
 if(E1.z>.01){float w=E1.z;p+=vec2(sin(uTempo*1.7+u.y*5.),cos(uTempo*1.3+u.x*4.))*.011*w;}
 vec3 s=le(p);
 #ifdef AA
@@ -84,12 +84,12 @@ s+=texture(b,p).rgb*.55;
 #endif
 s=tom(s);float l=dot(s,vec3(.3,.59,.11));
 if(E2.y>.01){float g=l*1.15+h(u*300.)*.09;s=mix(s,vec3(.16,1.,.32)*pow(g,.8),E2.y);s*=1.-smoothstep(.42,.56,r)*E2.y;}
-s=mix(s,vec3(l),clamp(E1.w+E3.z*.35,0.,1.));s=mix(vec3(l),s,.96);s=mix(s,s*s*(3.-2.*s),.34);s=mix(s*vec3(.955,.99,1.03),s*vec3(1.035,1.,.955),smoothstep(.15,.75,l));
+s=mix(s,vec3(l),clamp(E1.w+E3.z*.22,0.,1.));s=mix(vec3(l),s,.96);s=mix(s,s*s*(3.-2.*s),.34);s=mix(s*vec3(.955,.99,1.03),s*vec3(1.035,1.,.955),smoothstep(.15,.75,l));
 s*=1.-smoothstep(.45,1.2,r)*(.17+E1.y*.6);
 if(E1.x>0.){float v=smoothstep(.28,.95,r+sin(uTempo*3.)*.02);s=mix(s,s*vec3(.55,.05,.04)+vec3(.1,0.,0.),v*E1.x);}
 if(E3.y>0.){/* gravação: borda da lente, claro estourado, cor lavada, grão e blocos de vídeo */float C=E3.y;vec2 q3=c*r*r*.010*C;s.r=mix(s.r,tom(le(p+q3)).r,.8*C);s.b=mix(s.b,tom(le(p-q3)).b,.8*C);float l3=dot(s,vec3(.3,.59,.11));s=mix(s,mix(vec3(l3),s,.80)*vec3(.98,1.01,1.0),C);s=mix(s,clamp((s-.02)*1.13,0.,1.),C);vec2 bl=floor(u*vec2(asp,1.)*90.);s+=(h(floor(u*vec2(asp,1.)*480.))-.5)*(.05+.05*(1.-l3))*C;s+=(h(bl+floor(uTempo*8.))-.5)*.014*C;s*=mix(1.,1.-smoothstep(.70,1.08,r)*.8,C);}
 if(E3.x>0.){float w=smoothstep(E3.x,E3.x-.004,r);s*=w;s=mix(s,s*vec3(.96,1.,.97),1.);}
-if(E3.z>0.){s+=(h(u*700.)-.5)*(.08+E3.w*.5);s*=.92+.08*sin(u.y*900.);}
+if(E3.z>0.){/* vídeo do drone: cor vazando para o lado, claro lavado, grão e linhas finas */vec2 k3=vec2(.0016+.004*E3.w,0.)+c*r*.007;s.r=mix(s.r,tom(le(p+k3)).r,.8);s.b=mix(s.b,tom(le(p-k3)).b,.8);s=clamp((s-.03)*1.10,0.,1.);s=mix(s,s*vec3(.97,1.02,.98)+vec3(.012,.016,.018),.8);s+=(h(floor(u*vec2(asp,1.)*420.)*.013)-.5)*(.045+E3.w*.45);s*=1.-(.035+.10*E3.w)*step(.5,fract(u.y*170.));s*=1.-.42*smoothstep(.55,1.05,r);}
 s+=(h(u*911.)-.5)*.018;s=mix(s,vec3(1.),E2.w);s*=1.-E2.x;o=vec4(s,1.);}`, this.uF, { ...o, def: {} });
   }
   tempo(h, dt = 0) { // cor do céu conforme a hora, a nuvem e a chuva
