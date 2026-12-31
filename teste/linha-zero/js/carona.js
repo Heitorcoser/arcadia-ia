@@ -10,7 +10,7 @@ export class Carona {
   // ---------- lugares ----------
   vagas(c) { const L = [], R = c.res || []; this.B[c.t].forEach((b, i) => { const g = c.gente?.[i]; if (!b.ext && ((!g || g !== 'eu' && g.sd?.morto) && !R[i])) L.push(i); }); return L; }
   // dá para usar? anda = precisa rodar
-  serve(c, anda = 1) { if (anda && this.G?.t < (c.semS || 0) || c.queimado || c.quei > .1 || c.fogo > 0 || c.emPe < .6) return 0; if (!anda) return 1; return c.saude > 25 && c.gas > 2 && !c.dono && !c.gente?.[0] && !c.res?.[0] && Math.hypot(...c.v) < 1 && !c.R.some(r => r.fura || r.quebra) ? 1 : 0; }
+  serve(c, anda = 1) { if (c.lanca) return 0; if (anda && this.G?.t < (c.semS || 0) || c.queimado || c.quei > .1 || c.fogo > 0 || c.emPe < .6) return 0; if (!anda) return 1; return c.saude > 25 && c.gas > 2 && !c.dono && !c.gente?.[0] && !c.res?.[0] && Math.hypot(...c.v) < 1 && !c.R.some(r => r.fura || r.quebra) ? 1 : 0; }
   porta(c, i) { const b = this.B[c.t][i]; return c.mundo(b.fora[0], 0, b.fora[1]); }
   // ---------- mandar alguém ----------
   viagem(c, o) { const v = { c, L: [], t: 0, modo: 'espera', ...o }; this.V.push(v); return v; }

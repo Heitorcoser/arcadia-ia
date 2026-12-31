@@ -36,6 +36,7 @@ export class Placar {
     for (const c of j.vei.L) if (c.daBase && c.lado == P.lado && !c.queimado) { const [u, v] = this.px(c.g[0], c.g[2]); x.fillStyle = '#1d1c18'; x.fillRect(u - 4, v - 3, 8, 6); } for (const s of j.gente.L) if (!s.fp && s.lado == P.lado && !s.sd?.morto) { const [u, v] = this.px(s.x, s.z); x.beginPath(); x.arc(u, v, 3.6, 0, 7); x.fillStyle = s.queda ? '#e8a020' : '#fff'; x.fill(); x.strokeStyle = TIMES[P.lado].cor; x.lineWidth = 2; x.stroke(); }
     for (const a of j.contorno?.A || []) { const [u, v] = this.px(a.x, a.z), q = Math.min(1, (25 - (j.guerra.t - a.t)) / 6); if (q <= 0) continue; x.globalAlpha = q; x.fillStyle = '#c8261a'; x.beginPath(); x.moveTo(u, v - 9); x.lineTo(u + 9, v); x.lineTo(u, v + 9); x.lineTo(u - 9, v); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.stroke(); x.globalAlpha = 1; }
     { const [u, v] = this.px(j.p.x, j.p.z), g0 = naGrade(j.p.x, j.p.z), g1 = naGrade(j.p.x - Math.sin(j.yaw), j.p.z - Math.cos(j.yaw)); x.save(); x.translate(u, v); x.rotate(Math.atan2(g1[1] - g0[1], g1[0] - g0[0])); x.beginPath(); x.moveTo(12, 0); x.lineTo(-8, 8); x.lineTo(-4, 0); x.lineTo(-8, -8); x.closePath(); x.fillStyle = '#ffd84a'; x.fill(); x.strokeStyle = '#1d1c18'; x.lineWidth = 2; x.stroke(); x.restore(); }
+    j.missil?.noMapa(x, this);
   }
   // ---------- fim da partida ----------
   // ---------- sala com amigos ----------

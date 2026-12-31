@@ -4,7 +4,7 @@ import { T } from './motor.js'; import { BASES } from './areas.js'; import { lim
 const SOMC = [[/^Sair|Pular|Desc/, 'sair'], [/janela/, 'janela'], [/Pendurar/, 'pendura'], [/de pé/i, 'levanta'], [/cima/, 'cima'], [/motor/i, 'motor'], [/far[óo]/i, 'farol'], [/buzin/i, 'buzina'], [/vidro/i, 'vidro'], [/porta|capô/i, 'porta'], [/banco|volante|dirij/i, 'banco'], [/olhando/, 'olho'], [/estrada/, 'estrada'], [/^Para o/, 'para'], [/Ataca/, 'alvo'], [/Patrulha/, 'volta'], [/Cancela/, 'dispensa'], [/Chama|grupo/i, 'gente'], [/devagar|Pisa/, 'lugar'], [/Atira|arma/i, 'atira']];
 const CURTO = { 'Vai para onde estou olhando': 'Vai para onde olho', 'Ataca os inimigos': 'Ataca', 'Patrulha a região': 'Patrulha', 'Ir para o banco do lado': 'Banco do lado', 'Ir para o banco de trás': 'Banco de trás', 'Ir para o volante': 'Volante', 'Abaixar no banco': 'Abaixar' };
 const metros = d => d < 95 ? `${Math.max(5, Math.round(d / 5) * 5)} metros` : `${Math.round(d / 10) * 10} metros`;
-const EQUIPA = /^(Lançar o drone|Antena|Rede|Granada|Fumaça|Pôr a carga|Isca|Jogar pedra)$/;
+const EQUIPA = /^(Lançar o drone|Antena|Torreta|Rede|Granada|Fumaça|Pôr a carga|Isca|Jogar pedra)$/;
 export class Acoes {
   constructor(j) { this.j = j; this.t = 0; this.P = []; this.folego = 0; this.radio_ = new Radio(this); j.ouviu = (x, z, R, tipo, quem) => this.ouve && this.ouviu(x, z, R, tipo, quem); }
   radio() { this.radio_.abre(); }
@@ -24,6 +24,7 @@ export class Acoes {
       { nome: 'Fumaça', ico: 'fumaca', diz: `Você tem ${j.granada.nf}. Tapa a visão de todo mundo. A tecla N também joga`, nao: j.granada.pode(1), faz: () => j.granada.prepara(0, 1) },
       { nome: 'Lançar o drone', ico: 'drone', diz: `Você tem ${j.drone?.n ?? 0}. A tecla U também lança. Botão direito explode`, nao: j.drone?.pode(), faz: () => j.drone.lanca() },
       { nome: 'Antena', ico: 'antena', diz: `Corta o sinal de drone inimigo. Você tem ${j.anti?.na ?? 0}`, nao: j.anti?.pode(0), faz: () => j.anti.poe(0) },
+      { nome: 'Torreta', ico: 'torreta', diz: `Atira sozinha em inimigo e drone. Você tem ${j.torre?.n ?? 0}`, nao: j.torre?.pode(), faz: () => j.torre.poe() },
       { nome: 'Rede', ico: 'rede', diz: `Segura drone por cima da trincheira. Você tem ${j.anti?.nr ?? 0}`, nao: j.anti?.pode(1), faz: () => j.anti.poe(1) },
       { nome: 'Comer', ico: 'comer', diz: j.comida?.L.length ? `No bolso: ${j.comida.L.length}. A tecla K também come` : '', nao: j.comida?.pode(), faz: () => j.comida.come() },
       { nome: 'Pôr a carga', ico: 'bomba', diz: 'Dez segundos. Gruda no carro que você olhar', nao: j.granada.podeCarga(), faz: () => j.granada.poeCarga() },
@@ -51,9 +52,17 @@ export class Acoes {
   // a pedra batendo: quem ouvir vai olhar, e não sabe que foi você
   batePedra(q, R, h) { const j = this.j, p = q.p, m = h?.mat || 'terra', S = { metal: 'lata', chapa: 'lata', lataria: 'lata', madeira: 'madeira', concreto: 'concreto', tijolo: 'concreto', reboco: 'concreto', asfalto: 'asfalto' }[m] || (h ? 'terra' : null), duro = S && S != 'terra'; if (S) j.som?.toca(S, { p: [...p], v: .34 / (1 + q.n * .7), ref: 4, max: 60, tom: 1.35, solto: .2 }); if (q.n < 3) { j.ef?.poeira?.(p, [0, 1, 0], [.36, .31, .24], .35, .03, .25); j.guerra?.barulho(p[0], p[2], duro ? R * 1.5 : R, 'pedra', null); } }
   // ---------- escutar ----------
-  ouviu(x, z, R, tipo, quem) { if (quem?.fp || tipo == 'passo' || tipo == 'motor') return; const f = { voz: 1.9, tiro: 1, pedra: 1.5 }[tipo]; if (f) this.marcaSom(x, z, R * f, tipo == 'voz' ? 'voz' : tipo == 'tiro' ? 'tiro' : 'barulho', tipo + (quem?.linha ?? acaso())); }
+  ouviu(x, z, R, tipo, quem) { if (quem?.fp || tipo == 'passo' || tipo == 'motor') return; if (tipo == 'tiro' && dist(x, z, this.j.p.x, this.j.p.z) < 70) this.ouve.zum = this.t + 1.3; /* tiro perto tapa o ouvido */ const f = { voz: 1.9, tiro: 1, pedra: 1.5 }[tipo]; if (f) this.marcaSom(x, z, R * f, tipo == 'voz' ? 'voz' : tipo == 'tiro' ? 'tiro' : 'barulho', tipo + (quem?.linha ?? acaso())); }
   marcaSom(x, z, R, nome, id) { const j = this.j, d = dist(x, z, j.p.x, j.p.z); if (d > R * (1 - (j.mo.chuva || 0) * .5) || d < 1.5) return; const e = d * .07, X = x + (acaso() - .5) * e * 2, Z = z + (acaso() - .5) * e * 2; this.ouve.n++; j.roda.marca([X, j.mapa.altura(X, Z) + 1.2, Z], nome + (d < 40 ? ', perto' : d > 150 ? ', longe' : ''), { id: 'o' + id, cor: 'som', ico: nome == 'motor' ? 'carro' : nome == 'tiro' ? 'atira' : 'ouvir', t: 4 }); }
-  escuta(dt) { const o = this.ouve, j = this.j; if (Math.hypot(j.p.x - o.x, j.p.z - o.z) > .4 || !this.livre() || j.dir?.car) { this.ouve = null; j.ouvindo = 0; return; } j.ouvindo = 1; if ((o.te -= dt) < 0) { o.te = .55; for (const s of j.gente.L) if (!s.fp && s.linha >= 0 && !s.noCarro && !s.queda && (s.vr || 0) > .5) this.marcaSom(s.x, s.z, s.vr > 3.4 ? 70 : 32, 'passos', 'p' + s.linha); for (const c of j.vei.L) if (c.ligado) this.marcaSom(c.g[0], c.g[2], 260, 'motor', 'c' + (c.id_ ??= acaso())); } if ((o.t -= dt) < 0) { if (!o.n) j.diz?.('Nada por perto'); this.ouve = null; j.ouvindo = 0; } }
+  escuta(dt) { const o = this.ouve, j = this.j; if (Math.hypot(j.p.x - o.x, j.p.z - o.z) > .4 || !this.livre() || j.dir?.car) { this.ouve = null; j.ouvindo = 0; return; } j.ouvindo = 1; if ((o.te -= dt) < 0) { o.te = .55; for (const s of j.gente.L) if (!s.fp && s.linha >= 0 && !s.noCarro && !s.queda && (s.vr || 0) > .5) this.marcaSom(s.x, s.z, s.vr > 3.4 ? 70 : 32, 'passos', 'p' + s.linha); for (const c of j.vei.L) if (c.ligado) this.marcaSom(c.g[0], c.g[2], 260, 'motor', 'c' + (c.id_ ??= acaso())); this.drones(o); } if ((o.t -= dt) < 0) { if (!o.n) j.diz?.('Nada por perto'); this.ouve = null; j.ouvindo = 0; } }
+  // drone no ar: o zumbido chega a uns 300 metros. Chuva, vento e tiro perto encurtam. De quem é, só dá para saber vendo de perto
+  drones(o) {
+    const j = this.j, R = 300 * (1 - (j.mo.chuva || 0) * .5) * (1 - lim(((j.clima?.f ?? .28) - .28) * .5, 0, .3)) * (this.t < (o.zum || 0) ? .4 : 1), y = j.p.y + j.h;
+    for (const c of j.drone?.L || []) {
+      if (c.est != 'voa' || c.foi || c.rem && !c.tem) continue; const D = () => Math.hypot(c.p[0] - j.p.x, c.p[1] - y, c.p[2] - j.p.z), d = D(); if (d > R) continue; o.n++; const id = c.oid ||= 'd' + acaso(); if (!o.dr?.has(id)) (o.dr ||= new Map()).set(id, [0, 1, 2].map(() => (acaso() - .5) * 2)); const e = o.dr.get(id), ve = d < 75 && j.col.ve(j.p.x, y, j.p.z, ...c.p) > .3, meu = c.dono === j.maos?.s, amigo = c.lado == (j.lado | 0), rv = ((c.p[0] - j.p.x) * c.v[0] + (c.p[1] - y) * c.v[1] + (c.p[2] - j.p.z) * c.v[2]) / (d || 1), nome = meu ? 'seu drone' : ve ? amigo ? 'drone amigo' : 'drone inimigo' : 'drone';
+      j.roda.marca(null, nome + (rv < -4 ? ', chegando' : rv > 4 ? ', indo embora' : d < 45 ? ', perto' : d > 150 ? ', longe' : ''), { id: 'o' + id, cor: ve || meu ? amigo ? 'meu' : 'mau' : 'som', ico: 'drone', t: 2.4, segue: () => { if (c.est != 'voa' || c.foi || !j.drone.L.includes(c)) return null; const k = ve ? 0 : D() * .05; return [c.p[0] + e[0] * k, c.p[1] + e[1] * k * .5, c.p[2] + e[2] * k]; } }).e.className = ve || meu ? amigo ? 'meu' : 'mau' : 'som';
+    }
+  }
   // ---------- o tempo todo ----------
   quadro(dt) {
     const j = this.j, k = j.tec; this.t += dt; if (j.deitado) { if (j.voa || j.caido || j.dir?.car || j.cuidar?.sd.morto) j.deitado = 0; } if (this.ouve) this.escuta(dt); if (this.folego > 0) { if ((this.folego -= dt) <= 0) { this.folego = -4; j.som?.toca('folego', { v: .5, dentro: 1 }); } } else if (this.folego < 0) this.folego = Math.min(0, this.folego + dt); j.folego = this.folego;
@@ -76,12 +85,15 @@ class Radio {
       { nome: 'Carro para mim', ico: 'carro', diz: 'Alguém vem te buscar', nao: so || (no ? 'Você já está num carro' : minha ? 'Você já tem um motorista' : 0), faz: () => this.fala(() => this.carro()) },
       { nome: 'Dispensar motorista', ico: 'dispensa', nao: minha ? 0 : 'Nenhum motorista com ordem sua', faz: () => this.fala(() => this.dispensa(minha)) },
       { nome: 'Passar o inimigo', ico: 'alvo', diz: 'Mire nele ou no lugar', nao: so, faz: () => this.fala(() => this.inimigo(), this.alvo()) },
-      { nome: 'Pedir morteiro', ico: 'morteiro', diz: 'Quatro tiros no lugar que você olha', nao: so || (this.t < (this.tmo ?? -1) ? `Eles recarregam. Faltam ${Math.ceil((this.tmo - this.t) / 10) * 10} segundos` : 0), faz: () => this.fala(() => this.morteiro(), this.alvo()) },
       { nome: 'Onde vocês estão?', ico: 'ponto', nao: so, faz: () => this.fala(() => this.posicoes()) }
     ];
     if (P) L.push({ nome: a ? 'Atacar ' + a.letra_ : 'Atacar área', ico: 'bandeira', diz: a ? a.nome : 'Olhe para uma área', nao: so || (!a ? 'Olhe para uma área' : a.dono == (j.lado | 0) ? 'Ela já é do seu time' : 0), faz: () => this.fala(() => this.manda(a, 'ataca')) }, { nome: a ? 'Defender ' + a.letra_ : 'Defender área', ico: 'escudo', diz: a ? a.nome : '', nao: so || (!a ? 'Olhe para uma área' : a.dono == (j.lado | 0) ? 0 : 'Ela não é do seu time'), faz: () => this.fala(() => this.manda(a, 'defende')) });
     L.push({ nome: 'Venham comigo', ico: 'venha', diz: 'O grupo mais perto te segue', nao: so || (Q.some(e => e.ordem != 'segue' && this.dist(e) < 260) ? 0 : 'Ninguém a menos de 260 metros'), faz: () => this.fala(() => this.segue()) }); if (Q.some(e => e.ordem || e.chama || e.mando)) L.push({ nome: 'Cancelar ordens', ico: 'volta', faz: () => this.fala(() => { for (const e of this.grupos()) { if (e.ordem) { e.ordem = null; this.solta(e); } e.chama = e.mando = null; } this.diz('Entendido. Cada grupo por conta própria.'); }) });
-    j.roda.abre({ cor: 'radio', paginas: [{ nome: 'Rádio', L }] }, 'KeyX');
+    const A = [
+      { nome: 'Pedir morteiro', ico: 'morteiro', diz: 'Quatro tiros no lugar que você olha', nao: so || (this.t < (this.tmo ?? -1) ? `Eles recarregam. Faltam ${Math.ceil((this.tmo - this.t) / 10) * 10} segundos` : 0), faz: () => this.fala(() => this.morteiro(), this.alvo()) },
+      { nome: 'Pedir míssil', ico: 'missil', diz: 'Mire no prédio. Ele cai onde você olha', nao: so || j.missil?.naoRadio(), faz: () => this.fala(() => j.missil.radio(this), j.missil.olhado()) }
+    ];
+    j.roda.abre({ cor: 'radio', paginas: [{ nome: 'Rádio', L }, { nome: 'Apoio pesado', L: A }] }, 'KeyX');
   }
   // apertar o botão e falar: faz barulho de voz, a chuva forte pode comer o recado, e o outro lado pode estar na escuta
   fala(f, x) { const j = this.j, G = j.guerra; if (this.t < this.te) return; this.te = this.t + 1.6; this.x = x; j.som?.toca('clique', { v: .5, tom: 1.25, dentro: 1 }); G.barulho(j.p.x, j.p.z, 20, 'voz', j.maos.s); const ch = lim(((j.mo.chuva || 0) - .45) * .7, 0, .35); this.fila.push({ t: 1.1 + acaso() * .9, f: () => { if (acaso() < ch) return this.diz('...ouvindo... chiado... repete.'); f(); } }); if (acaso() < .2) this.fila.push({ t: 5 + acaso() * 6, f: () => this.vaza() }); }

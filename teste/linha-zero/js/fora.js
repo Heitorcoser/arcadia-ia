@@ -16,7 +16,7 @@ export const EXT = {
 const FIRME = { janela: 11.5, pe: 10, pendura: 9, cima: 8 }, NOMES = { jipe: 'no jipe', caminhao: 'no caminhão', blindado: 'no blindado', seda: 'no carro', onibus: 'no ônibus', quadri: 'no quadriciclo' };
 export class Fora {
   constructor(j, B) { this.j = j; this.B = B; this.t = 0; }
-  livre(c, i) { return !c.gente?.[i] && !c.res?.[i]; }
+  livre(c, i) { return !c.lanca && !c.gente?.[i] && !c.res?.[i]; }
   // lugares de fora que dá para alcançar daqui. i: banco de agora; sem ele, quem está no chão, em [x, y, z] do carro
   daqui(c, i, l) { const B = this.B[c.t], L = []; B.forEach((b, k) => { if (!b.ext || !this.livre(c, k)) return; if (i !== undefined ? b.de?.includes(i) || !b.de && !B[i].vira && Math.sign(b.q[0]) == Math.sign(B[i].q[0]) && !B[i].mot && c.t == 'jipe' : b.ext == 'pendura' || b.ext == 'cima' || b.ext == 'pe') L.push([l ? Math.hypot(l[0] - b.fora[0], l[2] - b.fora[1]) : Math.abs(b.q[0] - B[i].q[0]) + Math.abs(b.q[2] - B[i].q[2]), k]); }); return L.sort((a, b) => a[0] - b[0]).map(q => q[1]); }
   // banco de dentro para onde voltar
