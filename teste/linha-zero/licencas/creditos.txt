@@ -1,0 +1,35 @@
+Linha Zero usa modelos, sons e fotos de outras pessoas. Obrigado a cada uma.
+
+MODELOS COM LICENÇA CC BY 4.0 (creativecommons.org/licenses/by/4.0). Todos foram modificados para o jogo.
+Caça MiG-29: "Mig 29 (9-13)", de Rifeor, Sketchfab
+Caça Jaguar: "SEPECAT Jaguar", de helijah (Emmanuel Baranger), Sketchfab
+Helicóptero UH-60: helijah (Emmanuel Baranger) e Detlef Faber
+Blindado: "Abandoned Soviet BTR-80", de GameDev Nick, Sketchfab
+Caminhão: "GAZ-66", de Ashkelon, Sketchfab
+Jipe: "Jeep", de rajibkc, Sketchfab
+Ônibus: "City Bus - rigged", de Yo.Ri, Sketchfab
+SVD: "Dragunov SVD", de gergilin, Sketchfab
+AWM: "AWM Sniper Weapon", de mbooo1, Sketchfab
+Mini Uzi: "UZI", de Satori (gillroyc), Sketchfab
+M4A1: "M4A1 Assault Rifle Game Ready", de polupan.andrew, Sketchfab
+RPG-7: "RPG-7", de paolinorenzo, Sketchfab
+Outras armas e objetos: Sint 3D, pacote Arsenal
+
+OUTROS MODELOS
+Soldados e movimentos: Microsoft Rocketbox, MIT
+Sedã: octopodas/carKit, MIT
+AK-47: Lamoot, OpenGameArt, CC0
+Quadriciclo: Mint.gg, CC0
+Barris, caixotes, gerador e pedras: Poly Haven, CC0
+
+FOTOS DE CHÃO, PAREDE E PLANTAS
+Poly Haven e ambientCG, CC0
+
+SONS
+The Free Firearm Sound Library (Still North Media), USC Sound Effects Library, OpenAIR (Universidade de York), Kenney, rubberduck, HaelDB e muitas gravações CC0 do Freesound e do OpenGameArt
+Tiro da AWM: DennisH18, Pixabay
+
+PROGRAMAS
+three.js e PeerJS, MIT
+
+A lista completa, com endereços, fica no arquivo licencas/LICENCAS.txt do jogo.
