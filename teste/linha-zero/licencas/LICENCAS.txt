@@ -1,0 +1,63 @@
+LICENÇAS E AUTORES. Estes créditos precisam aparecer numa tela "Créditos" do jogo.
+
+MODELOS E MOVIMENTOS
+- Soldados (2 homens de base e 1 mulher de base viraram 5 pessoas) e movimentos capturados: Microsoft Rocketbox, licença MIT. github.com/microsoft/Microsoft-Rocketbox. Mudei: bandeiras e nomes apagados, texturas juntadas, menos polígonos.
+- Armas e vários objetos (caixa de munição, kit médico, galão, binóculo, mochila-rádio, sacos de areia, granada, fumaça, faca, machado, morteiro, rifle de ferrolho): Sint 3D, pacote Arsenal, CC BY 4.0. github.com/inhabitants/sint-3d. Mudei: separei carregador, ferrolho e bomba, reduzi polígonos.
+- AK-47: "High-poly AK-47", de Lamoot, OpenGameArt, CC0. Mudei: peças móveis separadas, menos polígonos, mira ajustada, pintura e desgaste feitos por código.
+- SVD: "Dragunov SVD", de gergilin, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/dragunov-svd-ec5007eb425448bc96ac48f4ab4dcde8
+- AWM: "AWM Sniper Weapon", de mbooo1, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/awm-sniper-weapon-0c969e3071a6463380dbdc1e20b9eb32
+- Mini Uzi: "UZI", de Satori (gillroyc), Sketchfab, CC BY 4.0. sketchfab.com/3d-models/uzi-9ff000cd160245c2809012def6d98230
+- M4A1: "M4A1 Assault Rifle Game Ready", de polupan.andrew, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/m4a1-assault-rifle-game-ready-c2a3c7b3ed4844b895a504f1bbe4f931
+- RPG-7: "RPG-7", de paolinorenzo, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/rpg-7-6c8683f0dbc04d75b610a2e656e639a8
+  Nas cinco mudei: peças móveis separadas, cano aberto, janela do ferrolho, miras e quebra-chama novos, menos polígonos, uzi encurtada. Nenhuma textura dos modelos entrou: as da SVD eram fotos de produto coladas, com marca de verdade. Aço, madeira, plástico e tinta são feitos por código (js/armas.js).
+- AK-74 (dados/ak74.bin): base da AK-47 de Lamoot, CC0 1.0 (OpenGameArt). Freio de boca, carregador, trilho e acabamento feitos aqui (estudio/armas_feitas.py).
+- Espingarda calibre 12, espingarda de dois canos e pistola PM (dados/doze.bin, dupla.bin, pm.bin): modeladas do zero para o Linha Zero em estudio/armas_feitas.py, sem modelo de terceiros.
+- Gola e balaclava: feitas por código neste projeto (estudio/mascara.py).
+- Sedã: octopodas/carKit, MIT. github.com/octopodas/carKit
+- Jipe: "Jeep", de rajibkc, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/jeep-ae6528c1735848a99de368936413fb9b
+  ATENÇÃO: quem publicou escreveu nos comentários que não fez este modelo. Vai ser trocado por um feito do zero. NÃO PUBLICAR o jogo com ele (nem com o banco e o volante dele nas outras cabines).
+- Caminhão: "GAZ-66", de Ashkelon, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/gaz-66-7ded7bb56ffc4f8c9a3ab68de876073e
+  ATENÇÃO: a página foi apagada e não dá mais para confirmar a origem. Vai ser trocado por um feito do zero antes de publicar.
+- Chapa do motor: feita por código neste projeto (js/chapa.js).
+- Blindado: "Abandoned Soviet BTR-80", de GameDev Nick, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/abandoned-soviet-btr-80-32145d6303e5487e9d92097b9845ef02
+  Nos três mudei: estrela, número e marca apagados, cor, janelas abertas e com vidro, cabine montada com peças do próprio jipe, volante e rodas separados, versões leves para longe (estudio/militar.mjs e militar_tex.py).
+- Quadriciclo: Mint.gg, CC0.
+- Helicóptero UH-60: helijah (Emmanuel Baranger) e Detlef Faber, CC BY 4.0. Mudei: letreiro apagado, menos polígonos.
+- Barril, tambor, caixotes, barreira, gerador, caixa médica, pedra: Poly Haven, CC0.
+- Ainda fora do jogo, guardados para a etapa dos caças: "Mig 29 (9-13)", de Rifeor, CC BY 4.0, sketchfab.com/3d-models/mig-29-9-13-2c8a8f454fa04a8b914aa9a227f67bbe ; "SEPECAT Jaguar", de helijah (Emmanuel Baranger), CC BY 4.0, sketchfab.com/3d-models/sepecat-jaguar-c0ac78b8a5de491a96606ec077418c98 ; "City Bus - rigged", de Yo.Ri, CC BY 4.0, sketchfab.com/3d-models/city-bus-rigged-5236-36646fcf41da498ca24a02f4b6fb1d95
+- Obuseiro e drone de olho: feitos por código neste projeto (estudio/heli.py).
+- Os quatro primeiros grupos (menos o sedã) vieram pelo pacote github.com/00dust81-hub/complete-3d-combat-pack. NÃO usei dele os modelos de "42manako" e "Muhamad Mirza Arrafi": não consegui confirmar a origem.
+TEXTURAS
+- Chão e parede: Poly Haven e ambientCG, CC0. Lista em estudio/chao.py.
+- Árvore, moita, capim e girassol (tex/mato, dados/arvores.bin): fotos e plantas escaneadas, todas CC0. ambientCG: LeafSet001, 007, 012, 016, 023 e 024, Foliage002 e 003, Bark001 e 009. Poly Haven: grass_medium_01 e 02, searsia_lucida, wild_rooibos_bush, nettle_plant, weed_plant_02, pine_sapling_small, bark_brown_02, palm_tree_bark, pine_bark. O crescimento dos galhos e a montagem são nossos (estudio/mato).
+- Chão de grama e de folha seca (tex/chao 00 e 01): montado com as mesmas plantas, mais Ground073 (ambientCG) e forest_leaves_04 (Poly Haven), CC0.
+- Reboco (tex/chao 09 e 10): PaintedPlaster008 e PaintedPlaster015 (ambientCG), grey_plaster_02 e blue_plaster_weathered (Poly Haven), CC0.
+- Furo de bala (tex/furo): relevo calculado por nós (estudio/furos.py) com as fotos CC0 do chão e da parede.
+- Poeira, fumaça, fogo e explosão (tex/fumo): simulação nossa (estudio/fumaca.py), sem material de fora.
+- Tela de abertura (tex/abertura.webp): foto do próprio jogo.
+- As fotos CC0 vieram pelo espelho zuujis-cc0 no GitHub, que guarda o endereço de origem de cada arquivo.
+BIBLIOTECAS
+- three.js r170, MIT. PeerJS 1.5.4, MIT (lib/peerjs.min.js, para o online).
+SOM (dados/sons.bin, montado por estudio/sons.py). Só entrou o que está marcado como CC0, domínio público. Mudei: cortes, volume, filtro e mistura.
+- Tiro de AK-47 de perto, eco e longe: The Free Firearm Sound Library (Still North Media, publicada por bart no OpenGameArt), CC0.
+- Recarga e ferrolho de AK-47, clique vazio, sala, pano, cápsula, bala passando, ricochete e impactos marcados como opção 1: projeto aberto JedBorseth/shooter, que declara CC0 e lista cada gravação de origem no CREDITS.md dele (The Free Firearm Sound Library e gravações CC0 do Freesound, entre elas de G.Lamont, GrayJoy, craigsmith, harrisonlace, modusmogulus, qubodup, u1769092, rosshutton, LampEight, WeanBekker, Nox_Sound, serøutōnin--deprivəd).
+- Vidro de carro (thecommondanger, Freesound 587928), bala na lataria (BorekPL 399550), bala no metal (wilhellboy 351371), corpo (u1769092 423301), ricochete (cedarstudios 148840), cápsula (GrayJoy 210102), pente de pistola (serøutōnin--deprivəd 854460), ferrolho de pistola (nikkolaus 442560 e serøutōnin--deprivəd 674744): Freesound, CC0, pelos cortes do projeto fggngnd-dot/Redline.
+- Pente (SpringySpringo, "Gun reload sounds"), impactos (qubodup, "Impact"; BMacZero, "Metal Impact Sounds"), clique (LFA, "equipment clicks III"): OpenGameArt, CC0, pelos cortes de jkdreamr/josh e dufolk/fps-rl.
+- Vidro, metal, madeira, pedra, lama, água e botões: pacotes de rubberduck no OpenGameArt, CC0. Pancadas de chapa e pano: Kenney, Impact Sounds, CC0.
+- Tempo (dados/clima.bin), tudo Freesound CC0, vindo por fggngnd-dot/Redline e JedBorseth/shooter: chuva fraca conleec 149240 e timgormly 157433; chuva forte conleec 171981; chuva na mata Damascus8 671244; chuva no telhado Petrosilia 592996 e mmorgaine 333509; vento Kinoton 656680 e Ramil_SFX 572331; trovão TRP 572432, fran_marenco 796529 e felix.blume 376828. Mudei: cortes, volta contínua, volume e filtro.
+- Carros (dados/carros.bin). Tudo marcado como CC0 nos créditos de quem juntou. Mudei: corte, volume, emenda em laço.
+  . USC Sound Effects Library, da Universidade do Sul da Califórnia, digitalizada por Craig Smith, no Internet Archive (archive.org: Red Library, GOLD TAPE e SSE Library), CC0: motor do caminhão (R16-56), partida e motor que não pega (VEHCar weak battery), porta (R03-15, R03-20, G31-44), batida de caminhão (METLCrsh, R25-09), buzina (G37-03), estouro no escape (R03-12, MOTRComb), pedaço de lata (G26-08, G26-11a), fogo grande (R27-25), pneu na terra (VEHSkid, R16-21), grama (R23-18), explosões (SSE Library EXPLOSIONS, Red Library Explosions), meia-lagarta (GOLD TAPE 15), alavanca do câmbio, freio de mão, raspão de lata (R16-42, METLMvmt), vapor (R19-40). Vieram pelos cortes de paul-bokelman/roadrats, bghryct/TacticalCommand, rudyrdx/night-pass e Aquitano/snowfear.
+  . Motor do sedã e do jipe: Renault 19 gravado por lovretta (Freesound 141240 e 141245). Motor do quadriciclo: AlexanderChe 362941 e martian 181161. Motor do blindado: qubodup 54909. Partida e parada: GiocoSound 401558, roboroo 436793.
+  . Porta jackthemurray 433585, NachtmahrTV 556691, nmscher 86232; capô nmscher 86233; mala jmdh 136535; buzina keweldog 182474; buzina de caminhão trezz77 546528; pneu cantando audible-edge 71739; batida squareal 237375 e magnuswaker 592388; chapa harrisonlace 798843; vidro Joseph Sardin (bigsoundbank s0148) e unfa 221528; sucata SamsterBirdies 587443; pneu furando JohnsonBrandEditing 243375; asfalto DangerLaef 690388; botão tbrook 348225 e Philip_Berger 788643; manivela Rudmer_Rotteveel 591528; chuva no teto Gregor Gatej e GB (Radio Aporee, domínio público); estrada ruim FSR033 (archive.org); fogo pegando Jo000 687010 e ldezem 386385; fogo kingsrow 181562; explosão modusmogulus 737321 e 734094, derplayer 587193, Kinoton 516914. Freesound, CC0, pelos cortes de smarty-kiki/game, Kelsier64/ApocalypseRV e webdevcody/survive-the-night-fps.
+- Espingardas, pistola e AK-74 (dados/armassom.bin): tiros, ecos, bomba, cartucho, pente e ferrolho pelos cortes de JedBorseth/shooter, que declara CC0 e lista cada origem no CREDITS.md (The Free Firearm Sound Library e gravações CC0 do Freesound). Conferir no Freesound antes de publicar.
+- Armas (dados/armassom.bin): M4, Mini Uzi, SVD (opções 2 e 3), AWM (opção 2), ferrolho (opção 2), pentes e ecos: The Free Firearm Sound Library, de bart, Still North Media, CC0 (AR-15, Carl Gustav M45, Marlin 336, Tikka T3, Savage 10), com corpo de gravações CC0 do Freesound (ikbenraar 592264, acidsnowflake 402791, mahecic 812211, moosegravy 431838, FranklinRook1984 538302, craigsmith 486053 e 438567, Brokenphono 344143, chris_81 388051, qubodup 239135 e 187767, misosound 251759) e ecos do OpenAIR, Universidade de York; tudo pelos cortes de JedBorseth/shooter, que lista cada um em godot/assets/CREDITS.md. RPG: klangfabrik (Freesound 249298) e qubodup, CC0. Mini Uzi opção 3: Franki-01234 201671 e SuperPhat 417689, CC0. M4 opção 3: michorvath 427596 e 427598, SuperPhat 404562 e 432366, CC0, pelos cortes de survive-the-night-fps. M4 e Mini Uzi opção 2 e RPG opção 2: fggngnd-dot/Redline, CC0.
+- AWM (opção 1), ferrolho (opção 1) e base da SVD (opção 1): "sniper rifle" 129927, de DennisH18, Pixabay, escolhido pelo dono. Licença do Pixabay: pode usar dentro do jogo, não pode vender nem distribuir o arquivo de som sozinho.
+- As páginas do Freesound e do OpenGameArt não abrem na máquina onde o jogo é feito: a licença foi lida nos créditos dos projetos acima e, em parte, na busca. Conferir uma a uma antes de publicar.
+
+- Gritos, dor e gemido (dados/vozes.bin): gravações de HaelDB, CC0. Pano rasgando, faixa, bolsa, trava e corpo caindo: cortes do projeto aberto survive-the-night-fps, que credita gravações CC0 do Freesound: WasabiWielder 334219, o_ciz 475440, WhiteFire43 641383, Rudmer_Rotteveel 591195, SecureSubset 800275, Rickplayer 531499, suspensiondigital 389701, Ralph0o7 690300, Nox_Sound 557509, BenjaminNelan 410360, leonelmail 504626. Pancada: Kenney, Impact Sounds, CC0. Conferir no Freesound antes de publicar.
+- Manchas de sangue (tex/sangue) e itens de socorro: feitos por código neste projeto (estudio/sangue.py, js/remedios.js), sem foto de ferimento real.
+
+VOZES SÓ PARA TESTE (dados/vozes.bin, falas que começam com vA_ e vP_)
+- Vozes em russo geradas pelo dono no plano grátis do Fish Audio (vozes-ru): SÓ TESTE, na página particular. As páginas das vozes não mostravam a marca "Safe to use". Antes de o jogo ir para a Arcádia: trocar por voz marcada ou aberta. E, em qualquer caso, trocar antes de a Arcádia ligar a compra de planos.
+
+- Ônibus: "City Bus - rigged", de Yo.Ri, Sketchfab, CC BY 4.0. sketchfab.com/grox777. Modificado: placa, número, letreiro, emblema e adesivos tirados, pintura e desgaste novos (estudio/onibus_tex.py), janelas e portas recortadas, mostrador próprio (estudio/onibus.mjs).
