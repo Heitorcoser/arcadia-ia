@@ -72,7 +72,7 @@ export class Cacas {
   // ---------- o tempo todo ----------
   quadro(dt) {
     const j = this.j, P = j.partida, D = P?.D; if (!P?.on || P.espera) { if (!this.L.length) return; } else if (this.dp !== D) { this.dp = D; this.zera(); } this.t += dt;
-    if (P?.on && !D?.fim && !j.rede?.cli && this.on) { if (!this.vem && this.t > this.prox - 45 && (this.falhou || 0) < 3) this.carrega(); if (this.pronto && this.t > this.prox) { const l = acaso() < .5 ? 1 - this.ultA : this.ultA, o = this.planeja(l) || this.planeja(1 - l); if (o) { this.ultA = o.lado; this.prox = this.t + 75 + acaso() * 70; this.entra(o); } else this.prox = this.t + 12; } }
+    if (P?.on && !D?.fim && !j.rede?.cli && this.on) { if (!this.vem && this.t > this.prox - 45 && (this.falhou || 0) < 3) this.carrega(); if (this.pronto && this.t > this.prox && !j.dia?.fechado) { const l = acaso() < .5 ? 1 - this.ultA : this.ultA, o = this.planeja(l) || this.planeja(1 - l); if (o) { this.ultA = o.lado; this.prox = this.t + 75 + acaso() * 70; this.entra(o); } else this.prox = this.t + 12; } }
     /* baixa logo: há caças parados na base */ if (P?.on && !P.espera && !this.vem && this.t > 4 && (this.falhou || 0) < 3) this.carrega();
     for (let i = this.L.length - 1; i >= 0; i--) if (!this.voa(this.L[i], dt)) { this.cala(this.L[i]); this.L.splice(i, 1); } this.cai(dt); this.desenha();
   }
