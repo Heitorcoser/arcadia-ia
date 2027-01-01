@@ -1,0 +1,70 @@
+
+<div id="app">
+  <div id="topo">
+    <div class="logo"><i></i>Arcádia Studio</div>
+    <button class="aba-r" data-faixa="arquivo">Arquivo</button>
+    <button class="aba-r on" data-faixa="inicio">Início</button>
+    <button class="aba-r" data-faixa="modelo">Modelo</button>
+    <button class="aba-r" data-faixa="testar">Testar</button>
+    <button class="aba-r" data-faixa="exibir">Exibir</button>
+    <input id="nome-proj" title="Nome do projeto" spellcheck="false">
+    <span id="salvo"></span>
+    <button class="pilula" id="btn-mcp" title="Conectar uma IA pelo MCP"><i></i><span>MCP</span></button>
+    <a class="pilula" id="ir-plataforma" href="../index.html" style="text-decoration:none;color:inherit">🏠<b style="font-weight:inherit"> Plataforma</b></a>
+    <span id="conta-lugar"></span>
+    <button class="btn-pri" id="btn-publicar">Publicar</button>
+  </div>
+  <div id="faixa"></div>
+  <div id="corpo">
+    <aside class="painel" id="esq">
+      <div class="cab"><span id="cab-esq">🧰 Caixa de ferramentas</span><button class="fechar-gaveta" title="Fechar">✕</button></div>
+      <input id="busca-cx" placeholder="Buscar…" spellcheck="false">
+      <div id="caixa"></div>
+    </aside>
+    <main id="centro">
+      <div id="abas"></div>
+      <div id="conteudo">
+        <div class="vista on" id="vista-cena"><div id="info-cena"></div></div>
+        <div class="vista" id="vista-codigo"></div>
+        <div class="vista" id="vista-previa"></div>
+        <div class="vista" id="vista-jogo"></div>
+        <div id="faixa-jogo"><span>▶ Jogando</span><button class="btn" id="btn-parar-jogo">■ Parar</button></div>
+        <div id="arrastar-arquivos">Solte os arquivos para adicionar ao projeto</div>
+      </div>
+    </main>
+    <aside class="painel" id="dir">
+      <div class="abas-gaveta"><button data-aba-dir="exp" class="on">🌳 Explorer</button><button data-aba-dir="props">⚙️ Propriedades</button><button class="fechar-gaveta" title="Fechar">✕</button></div>
+      <div class="metade" id="metade-exp">
+        <div class="cab">🌳 Explorer<div class="acoes"><button id="exp-novo" title="Inserir objeto">＋</button><button id="exp-recolher" title="Recolher tudo">⊟</button></div></div>
+        <input id="filtro-exp" placeholder="Filtrar…" spellcheck="false">
+        <div id="arvore" tabindex="0"></div>
+      </div>
+      <div class="metade" id="metade-props">
+        <div class="cab">⚙️ Propriedades</div>
+        <div id="props"></div>
+      </div>
+    </aside>
+    <section class="painel" id="baixo">
+      <div class="cab">📟 Saída<div class="acoes"><button id="limpar-saida" title="Limpar">🧹</button></div><button class="fechar-gaveta" title="Fechar">✕</button></div>
+      <div id="saida"></div>
+      <div id="comando"><span>&gt;</span><input id="cmd" placeholder="Barra de comando (JavaScript com a API studio.*). Ex: studio.criar({classe:'Part', propriedades:{Color:'#ff0000'}})" spellcheck="false"></div>
+    </section>
+  </div>
+  <nav id="barra-movel">
+    <button data-g="esq"><span>🧰</span>Caixa</button>
+    <button data-m="marketplace"><span>🛒</span>Marketplace</button>
+    <button data-g="dir"><span>🌳</span>Explorer</button>
+    <button data-g="baixo"><span>📟</span>Saída</button>
+    <button data-m="focar"><span>🎯</span>Focar</button>
+    <button data-m="desfazer"><span>↶</span>Desfazer</button>
+    <button data-m="jogar"><span>▶</span>Jogar</button>
+  </nav>
+</div>
+
+<div class="menu" id="menu"></div>
+<div class="modal-fundo" id="modal"><div class="modal" id="modal-caixa"></div></div>
+<div id="toast"></div>
+<input type="file" id="in-arquivos" multiple hidden>
+<input type="file" id="in-importar" accept=".zip,.json,.arcadia" hidden>
+<input type="file" id="in-pasta" webkitdirectory hidden>
+

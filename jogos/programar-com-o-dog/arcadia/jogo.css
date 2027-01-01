@@ -1,0 +1,36 @@
+
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0d14;color:#e8eaf2;font-family:"Segoe UI",system-ui,sans-serif}
+  #jogo{position:fixed;inset:0}
+  #jogo canvas{display:block;touch-action:none}
+  .as-ui{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+  .as-el{box-sizing:border-box}
+  .as-TextButton{border:0;cursor:pointer;color:inherit;transition:filter .12s,transform .08s}
+  .as-TextButton:hover{filter:brightness(1.12)} .as-TextButton:active{transform:translate(var(--tx,0),var(--ty,0)) scale(.97)}
+  .as-hud{position:absolute;inset:0;pointer-events:none;z-index:6}
+  .as-placar{position:absolute;right:10px;top:10px;min-width:170px;background:rgba(20,22,32,.72);border-radius:10px;padding:6px 10px;font-size:14px;backdrop-filter:blur(6px)}
+  .as-placar>div{display:flex;justify-content:space-between;gap:16px;padding:2px 0}
+  .as-placar-cab{font-weight:700;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:3px;padding-bottom:4px!important}
+  .as-vida{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:220px;height:10px;background:rgba(0,0,0,.5);border-radius:6px;overflow:hidden}
+  .as-vida i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#86efac)}
+  .as-hint{position:absolute;left:0;right:0;top:0;padding:4px 10px;background:#000;color:#fff;font:bold 15px Arial,Helvetica,sans-serif;text-align:center;z-index:7}
+  .as-message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(80,80,80,.55);color:#fff;font:bold 26px Arial,Helvetica,sans-serif;text-align:center;text-shadow:1px 1px 0 #000;z-index:7}
+  /* Studio antigo: interface do jogo com cara de jogo antigo */
+  .as-antigo .as-hud,.as-antigo .ui-el,.as-antigo .as-placar{font-family:Arial,Helvetica,sans-serif!important}
+  .as-antigo .as-placar{background:rgba(190,190,190,.75);color:#000;border:2px solid #fff;border-radius:0;backdrop-filter:none;font-weight:bold;font-size:13px}
+  .as-antigo .as-placar-cab{border-bottom:1px solid #000}
+  .as-vida-antiga{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font:bold 12px Arial,sans-serif;color:#fff;text-shadow:1px 1px 0 #000}
+  .as-vida-antiga>div{width:14px;height:120px;background:#d00;border:2px solid #000;display:flex;align-items:flex-end}
+  .as-vida-antiga i{display:block;width:100%;background:#2ecc40}
+  .as-kick{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.8);font-size:22px;padding:30px;text-align:center}
+  .as-toque{position:absolute;inset:0;z-index:4;touch-action:none}
+  .as-joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2);display:none;transform:translate(-50%,-50%)}
+  .as-joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.45)}
+  .as-pular{position:absolute;right:28px;bottom:36px;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);color:#fff;font-size:34px}
+  #carregando{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:30;background:#0b0d14}
+  #carregando .roda{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#60a5fa;animation:gira 1s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  #erro{position:fixed;left:12px;bottom:12px;right:12px;z-index:40;background:rgba(127,29,29,.92);border-radius:10px;padding:10px 14px;font:13px Consolas,monospace;white-space:pre-wrap;display:none;max-height:40vh;overflow:auto}
+  #barra{position:fixed;left:0;right:0;top:0;height:40px;z-index:50;display:none;align-items:center;gap:12px;padding:0 12px;background:#11131c;border-bottom:1px solid #262a3a;font-size:14px}
+  #barra b{font-weight:700} #barra a{color:#93c5fd;margin-left:auto;text-decoration:none}
+  #moldura{position:fixed;left:0;right:0;bottom:0;top:40px;border:0;width:100%;height:calc(100% - 40px);display:none}
+  .dica{position:absolute;left:12px;bottom:12px;z-index:7;font-size:12px;color:rgba(255,255,255,.65);background:rgba(0,0,0,.35);padding:4px 10px;border-radius:8px;pointer-events:none;transition:opacity 1s}

@@ -52,6 +52,12 @@
 #  Não precisa mudar a versão do site para publicar só um texto.
 # ======================================================================
 
+[2027-01-01 00:57]
+tipo: novo
+jogo: programar-com-o-dog
+titulo: Programar com o Dog: aprenda a fazer seus jogos
+texto: Quer criar um jogo e nunca programou? O Fusível, um cachorro caramelo, ensina do começo. Você escreve o código e o parque de diversões obedece na hora. São 54 lições curtas, em Lua ou JavaScript, até publicar o seu primeiro jogo no Studio. Python, HTML e TypeScript chegam em breve. Livre para todas as idades.
+
 [2026-12-29 23:41]
 tipo: novo
 jogo: pavio-curto

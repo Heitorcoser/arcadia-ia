@@ -40,6 +40,7 @@ Os textos da página de novidades ficam em **`novidades.txt`** (o guia está no 
 
 | Jogo | Gênero | Subgênero | Duração |
 |---|---|---|---|
+| **Programar com o Dog** | Educativo | Aprender a programar, do zero até o próprio jogo | Lições de 3 a 10 min |
 | **Pavio Curto** (12+) | Estratégia | Duelo de sorte e cálculo na mesa, com itens | 3 a 10 min |
 | **Não É Que Eu Goste de Você!** (12+) | Romance | História com escolhas e minijogos | 14 dias de história |
 | **Último a Sair** | Terror | Sobrevivência num shopping gigante, em primeira pessoa | Sem fim (dias de 15 min) |
