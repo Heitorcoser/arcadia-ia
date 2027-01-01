@@ -43,6 +43,8 @@ export function helice() {
   const g = new T.CylinderGeometry(.0085, .0085, .006, 10), p = g.attributes.position, m = g.attributes.normal, b = P.length / 3; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(m.getX(i), m.getY(i), m.getZ(i)); C.push(.05, .05, .055, 8); } for (const i of g.index.array) I.push(i + b);
   const h = new T.BufferGeometry(); h.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); h.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); h.setAttribute('cor', new T.BufferAttribute(new Float32Array(C), 4)); h.setIndex(I); return h;
 }
+// forma simples do drone, para o contorno de quem é ouvido: quatro aros, dois braços cruzados e o corpo
+export function silhueta() { const L = [], K = [1, 1, 1]; for (const [x, y, z] of HUB) { L.push([new T.TorusGeometry(RH, .016, 5, 16).rotateX(Math.PI / 2), K, 0, M(x, y, z)]); L.push([new T.BoxGeometry(.03, .02, Math.hypot(x, z)), K, 0, M(x / 2, .02, z / 2, 0, Math.atan2(x, z))]); } L.push([new T.BoxGeometry(.09, .1, .22), K, 0, M(0, .02, 0)]); return monta(L); }
 export const disco = () => new T.CircleGeometry(RH, 28).rotateX(-Math.PI / 2);
 const LUG = `in vec4 iA,iB,iC,iD;`;
 export const VS = `in vec3 position,normal;in vec4 cor;${LUG}out vec3 vP,vN,vL;flat out vec4 vC;flat out vec4 vD;void main(){vec4 e=vec4(position,1.);vL=position;vC=cor;vD=iD;vP=vec3(dot(iA,e),dot(iB,e),dot(iC,e));vN=vec3(dot(iA.xyz,normal),dot(iB.xyz,normal),dot(iC.xyz,normal));gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
