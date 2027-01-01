@@ -42,9 +42,9 @@ export class Fumacas {
   // ---------- bots ----------
   leva(s) { return s.fum ??= s.niv == 'medico' ? 2 : s.cb?.eq?.lider === s ? 1 : acaso() < .55 ? 1 : 0; }
   // alguém deste lado joga fumaça entre o lugar a proteger (x, z) e quem está atirando para lá. Devolve 1 se jogou
-  tapa(lado, x, z, P, por, so) {
+  tapa(lado, x, z, P, por, so, quem) {
     const j = this.j, G = j.guerra, t = G.t; if (t < this.tl[lado ? 1 : 0] || this.C.length > 3 || !P.length) return 0; let mx = 0, mz = 0; for (const p of P) { mx += p.x; mz += p.z; } mx /= P.length; mz /= P.length; const D = dist(mx, mz, x, z); if (D < 14 || D > 190) return 0;
-    const l = Math.min(11, D * .42), vt = j.mo.U.uVento.value, X = x + (mx - x) / D * l - vt.x * vt.w * 1.6, Z = z + (mz - z) / D * l - vt.z * vt.w * 1.6; if (this.em(X, j.mapa.altura(X, Z) + 1, Z) > .3) return 0; let M = null, m = 1e9; for (const s of G.A[lado ? 1 : 0]) { const c = s.cb; if (!c?.pode || s.noCarro || s.bordo || s.queda || s.lanca || s.ajuda || !s.arma || c.rec > .6 || c.sup > 1.18 || so && c.eq !== so || this.leva(s) < 1) continue; const d = dist(s.x, s.z, X, Z); if (d < 4 || d > 31 || d >= m) continue; m = d; M = s; } if (!M) return 0;
+    const l = Math.min(11, D * .42), vt = j.mo.U.uVento.value, X = x + (mx - x) / D * l - vt.x * vt.w * 1.6, Z = z + (mz - z) / D * l - vt.z * vt.w * 1.6; if (this.em(X, j.mapa.altura(X, Z) + 1, Z) > .3) return 0; let M = null, m = 1e9; for (const s of quem ? [quem] : G.A[lado ? 1 : 0]) { const c = s.cb; if (!c?.pode || s.noCarro || s.bordo || s.queda || s.lanca || s.ajuda && !quem || !s.arma || c.rec > .6 || c.sup > 1.18 || so && c.eq !== so || this.leva(s) < 1) continue; const d = dist(s.x, s.z, X, Z); if (d < 4 || d > 31 || d >= m) continue; m = d; M = s; } if (!M) return 0;
     const V = this.gr.mira([M.x, M.yv + 1.75, M.z], [X, j.mapa.altura(X, Z), Z], M.cb, null); if (!V) return 0; M.fum--; M.lanca = { t: 0, V, fumo: 1 }; this.gr.lg_ = 1; M.cb.ag = 0; this.tl[lado ? 1 : 0] = t + 9 + acaso() * 8; this.n.jogou++; this.n[por] = (this.n[por] || 0) + 1; G.fala(M.cb, por == 'voce' ? 'fumacaVoce' : 'fumaca'); return 1;
   }
   // quem estava olhando para lá e perdeu a vista avisa o grupo

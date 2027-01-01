@@ -15,8 +15,8 @@ export class Reune {
   quadro(dt) {
     if ((this.t -= dt) > 0) return; this.t = 1.6; const G = this.G; let morreu = 0;
     for (const e of [...G.E]) {
-      if (!this.livre(e) || e.V.length > 2 || e.V.length == 2 && e.n0 < 3 && !e.reune) { if (e.reune) e.reune = null; continue; } const s = e.lider, um = e.V.length == 1; if (!s?.cb?.pode || s.ajuda || s.busca || e.V.some(o => o.bordo)) continue; const q = this.acha(e);
-      if (!q && !um) { e.reune = null; continue; } if (e.est != 'calmo' || s.cb.modo != 'calmo') continue;
+      if (!this.livre(e) || e.V.length > 2 || e.V.length == 2 && e.n0 < 3 && !e.reune) { if (e.reune) e.reune = null; continue; } const s = e.lider, um = e.V.length == 1; if (!s?.cb?.pode || s.ajuda || s.busca || e.V.some(o => o.bordo)) continue; if (um && e.casa && G.t < (e.segR || 0)) continue; /* está segurando uma janela da praça: o reforço vem até ele */ const q = this.acha(e);
+      if (!q && !um) { e.reune = null; continue; } if (e.est != 'calmo' || s.cb.modo != 'calmo') { /* sobrou um no meio do tiroteio, com amigos do lado: entra no grupo deles na hora */ if (um && q && dist(s.x, s.z, q.lider.x, q.lider.z) < 45 && !s.noCarro && !q.V.some(o => o.noCarro || o.bordo)) { this.junta(e, q); morreu = 1; } continue; }
       const b = this.P.bases[e.lado], X = q ? q.lider.x : b.x, Z = q ? q.lider.z : b.z, d = dist(s.x, s.z, X, Z), an = e.reune; e.reune = { q, x: X, z: Z }; if (um) { e.obj = null; if (e.casa || e.trin) { G.casas.larga(e); e.trin = null; } if (e.chama) e.chama = null; }
       if (s.noCarro) { this.carro(e, s, X, Z, an); continue; }
       if (q && d < 34 && !q.V.some(o => o.noCarro || o.bordo) && !e.V.some(o => o.noCarro)) { this.junta(e, q); morreu = 1; continue; }

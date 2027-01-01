@@ -138,7 +138,9 @@ export class Carona {
       if (!v.m && !v.mot && !c.dono?.eu && v.por != 'junto' && v.por != 'ordem' && !s0) { const s = v.L.find(s => s.bordo); if (s && this.serve(c)) { c.res[s.bordo.i] = null; s.bordo.i = 0; c.res[0] = s; v.mot = s; } else { this.desce(v); continue; } }
       // você desceu: quem veio com você desce também
       if (!v.m && v.comigo && !eu && Math.hypot(...c.v) < 1.5) { if ((v.td = (v.td || 0) + dt) > .8) this.desce(v, 1); } else v.td = 0; if (v.m && v.por == 'junto' && v.alvo == 'eu' && !D?.car && !j.voa && Math.abs(c.anda) < .5 && dist(c.g[0], c.g[2], j.p.x, j.p.z) < 30) { if ((v.td2 = (v.td2 || 0) + dt) > 2) this.desce(v, 1); } else v.td2 = 0;
-      if (c.fogo > .16 && !v.m) this.desce(v);
+      if (c.fogo > .16 && !v.m) { this.desce(v); continue; }
+      // parado com inimigo na cara: ficar sentado é morrer. Desce todo mundo e briga a pé. Só o blindado com canhão que ainda tem distância para atirar fica
+      if (!eu && !v.comigo && v.por != 'ordem' && v.por != 'junto' && !c.lanca && (v.tcb = (v.tcb ?? acaso() * .5) - dt) < 0) { v.tcb = .5; let p = 0; if (Math.hypot(...c.v) < 1.4) for (const s of c.gente || []) { const k = s && s !== 'eu' && s.cb?.pode ? s.cb.alvo : null; if (!k?.ve || k.isca) continue; const d = dist(c.g[0], c.g[2], k.x, k.z); if (d < 26 && !(c.art && c.blinda > 1 && d > 11)) { p = 1; break; } } v.cara = p ? (v.cara || 0) + .5 : Math.max(0, (v.cara || 0) - .25); if (v.cara > 2.6) { this.desceu_ = (this.desceu_ || 0) + 1; for (const s of v.L) if (s.cb?.eq) s.cb.eq.tsc = this.G.t + 30; v.caca = null; this.desce(v); } }
     }
   }
   // bot ao volante desta viagem. Devolve 1 se já cuidou dele
