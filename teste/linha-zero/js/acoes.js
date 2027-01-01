@@ -34,7 +34,7 @@ export class Acoes {
     ];
     const e = this.grupoPerto(), S = [], nao = e ? 0 : 'Nenhum aliado olhando para você', sinal = (nome, ico, f, fala, diz) => ({ nome, ico, diz, nao, faz: () => this.sinal(e, f, fala) });
     S.push(sinal('Venham comigo', 'venha', e => { e.ordem = 'segue'; }, 'Grupo com você'), sinal('Fiquem aqui', 'fique', e => { e.ordem = 'fica'; }, 'Grupo parado'), e?.trava ? sinal('Podem atirar', 'atira', e => { e.trava = 0; }, 'Fogo liberado') : sinal('Não atirem', 'segura', e => { e.trava = 1; }, 'Grupo segurando o fogo', 'Só atiram se forem achados'), sinal('Olhem para lá', 'olho', e => { const [X, Z] = j.motoristas.carona.mirado(); for (const s of e.V) s.cb.suspeita(X, Z, .9); }, 'Grupo de olho ali'), { ...sinal('Vão por conta', 'volta', e => { e.ordem = null; }, 'Grupo livre'), nao: nao || (e.ordem ? 0 : 'Eles já estão livres') });
-    j.roda.abre({ cor: 'pessoal', paginas: [{ nome: 'Ações', L: L.filter(o => !EQUIPA.test(o.nome)) }, { nome: 'Equipamento', L: L.filter(o => EQUIPA.test(o.nome)) }, { nome: 'Sinais com a mão', L: S }] }, 'KeyZ');
+    j.roda.abre({ cor: 'pessoal', paginas: [{ nome: 'Ações', L: L.filter(o => !EQUIPA.test(o.nome)) }, { nome: 'Equipamento', L: L.filter(o => EQUIPA.test(o.nome)) }, ...(j.pecas ? [j.pecas.pagina()] : []), { nome: 'Sinais com a mão', L: S }] }, 'KeyZ');
   }
   teto() { const j = this.j; return j.col.coberto(j.p.x, j.p.y + 1.7, j.p.z); }
   deita(v) { const j = this.j; if (v && j.dir?.car) return; j.deitado = v ? 1 : 0; j.som?.toca('pano', { v: .5, dentro: 1 }); if (v) j.som?.toca('folha', { v: .25, at: .2 }); }
