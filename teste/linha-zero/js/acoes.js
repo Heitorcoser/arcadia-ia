@@ -92,7 +92,9 @@ class Radio {
     L.push({ nome: 'Venham comigo', ico: 'venha', diz: 'O grupo mais perto te segue', nao: so || (Q.some(e => e.ordem != 'segue' && this.dist(e) < 260) ? 0 : 'Ninguém a menos de 260 metros'), faz: () => this.fala(() => this.segue()) }); if (Q.some(e => e.ordem || e.chama || e.mando)) L.push({ nome: 'Cancelar ordens', ico: 'volta', faz: () => this.fala(() => { for (const e of this.grupos()) { if (e.ordem) { e.ordem = null; this.solta(e); } e.chama = e.mando = null; } this.diz('Entendido. Cada grupo por conta própria.'); }) });
     const A = [
       { nome: 'Pedir morteiro', ico: 'morteiro', diz: 'Quatro tiros no lugar que você olha', nao: so || (this.t < (this.tmo ?? -1) ? `Eles recarregam. Faltam ${Math.ceil((this.tmo - this.t) / 10) * 10} segundos` : 0), faz: () => this.fala(() => this.morteiro(), this.alvo()) },
-      { nome: 'Pedir míssil', ico: 'missil', diz: 'Mire no prédio. Ele cai onde você olha', nao: so || j.missil?.naoRadio(), faz: () => this.fala(() => j.missil.radio(this), j.missil.olhado()) }
+      { nome: 'Pedir míssil', ico: 'missil', diz: 'Mire no prédio. Ele cai onde você olha', nao: so || j.missil?.naoRadio(), faz: () => this.fala(() => j.missil.radio(this), j.missil.olhado()) },
+      { nome: 'Pedir resgate', ico: 'heliresg', diz: 'O helicóptero busca os feridos e leva para a base', nao: j.heli?.nega(j.lado | 0, 'resgate'), faz: () => this.fala(() => j.heli.pede('resgate')) },
+      { nome: 'Pedir helicóptero', ico: 'heli', diz: 'Ele pousa perto e leva você e o grupo', nao: j.heli?.nega(j.lado | 0, 'carona'), faz: () => this.fala(() => j.heli.pede('carona')) }
     ];
     j.roda.abre({ cor: 'radio', paginas: [{ nome: 'Rádio', L }, { nome: 'Apoio pesado', L: A }] }, 'KeyX');
   }

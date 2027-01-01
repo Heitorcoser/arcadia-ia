@@ -255,6 +255,7 @@ export class Veiculos {
   }
   // por onde esta pessoa sai: a porta dela, a do outro lado, as outras, por trás, pela frente ou por cima
   saida(c, i, B) {
+    if (c.heli) return this.j.heli.saida(c, i, B);
     const b = B[i], F = c.F.caixa, L = [[b, i]]; const o = B.findIndex((q, k) => k != i && Math.sign(q.fora[0]) == -Math.sign(b.fora[0]) && Math.abs(q.fora[1] - b.fora[1]) < .5); if (o >= 0) L.push([B[o], o]); B.forEach((q, k) => { if (k != i && k != o) L.push([q, k]); }); if (c.t == 'onibus') L.sort((a, b2) => Math.abs(a[0].fora[1] - b.fora[1]) - Math.abs(b2[0].fora[1] - b.fora[1])); const viu = {}; for (const [q, k] of L) { if (c.t == 'onibus') { if (viu[q.fora[1]]) continue; viu[q.fora[1]] = 1; } const p = this.vaoLivre(c, q.fora[0], q.fora[1], c.t == 'onibus' ? [.85, q.fora[1]] : [q.q[0], q.q[2]]); if (p) return { p, f: q.fora, porta: q.porta, por: k == i ? 'sua' : 'outra', olho: q.olho }; }
     if (!B[1]) { const p = this.vaoLivre(c, -b.fora[0], b.fora[1], [b.q[0], b.q[2]]); if (p) return { p, f: [-b.fora[0], b.fora[1]], por: 'outra', olho: b.olho }; } for (const [z, por] of [[F[5] + .5, 'tras'], [F[2] - .5, 'frente']]) for (const x of [0, F[0] * .6, F[3] * .6]) { const p = this.vaoLivre(c, x, z, [x, z > 0 ? F[5] - .3 : F[2] + .3]); if (p) return { p, f: [x, z], por, olho: b.olho }; }
     const T = MT_.p(c.C, 0, F[4] + .5, .15), y = this.piso(T[0], T[1] + .3, T[2], .3); return y > c.g[1] + .4 && !this.j.col.raio(T[0], y + .15, T[2], 0, 1, 0, 1.6, { menos: c, chao: 0 }) ? { p: [T[0], y, T[2]], f: [0, .15], por: 'cima', olho: b.olho } : null;
