@@ -12,6 +12,7 @@ MODELOS E MOVIMENTOS
   Nas cinco mudei: peças móveis separadas, cano aberto, janela do ferrolho, miras e quebra-chama novos, menos polígonos, uzi encurtada. Nenhuma textura dos modelos entrou: as da SVD eram fotos de produto coladas, com marca de verdade. Aço, madeira, plástico e tinta são feitos por código (js/armas.js).
 - AK-74 (dados/ak74.bin): base da AK-47 de Lamoot, CC0 1.0 (OpenGameArt). Freio de boca, carregador, trilho e acabamento feitos aqui (estudio/armas_feitas.py).
 - Espingarda calibre 12, espingarda de dois canos e pistola PM (dados/doze.bin, dupla.bin, pm.bin): modeladas do zero para o Linha Zero em estudio/armas_feitas.py, sem modelo de terceiros.
+- Metralhadora: modelada do zero por código neste projeto (js/metra.js), sem modelo de terceiros.
 - Gola e balaclava: feitas por código neste projeto (estudio/mascara.py).
 - Sedã: octopodas/carKit, MIT. github.com/octopodas/carKit
 - Jipe: "Jeep", de rajibkc, Sketchfab, CC BY 4.0. sketchfab.com/3d-models/jeep-ae6528c1735848a99de368936413fb9b

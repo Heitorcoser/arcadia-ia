@@ -38,7 +38,7 @@ export class Resgate {
   // caminho de quem corre até o ferido: dá a volta na casa, corre curvado, e desiste se o fogo aperta. Devolve 1 se cuidou do andar
   corre(s, A, dt, x, z, d) {
     const c = s.cb; if (!c) return 0; if (c.sup > 1.05 + c.cor * .3 && d > 7) { /* não dá: volta para trás de alguma coisa */ this.j.socorro.larga(s); c.modo = 'guerra'; c.ac = null; return 1; }
-    if (d < 6) { c.P = null; return 0; } if (!A.rota || dist(A.rota[0], A.rota[1], x, z) > 5) { if (A.pediu) return 0; A.pediu = 1; A.rota = [x, z]; this.G.pede(() => { A.pediu = 0; if (s.ajuda !== A) return; const k = c.alvo; c.vai(x, z, { abrigo: 1, ...(k && k.ok ? { medo: [k.x, k.z, 12] } : {}) }, 5); }); return 0; } if (!c.P) return 0; c.mira = 0; c.ag = 0; c.baixo = 1; c.segue(dt, A.risco ? 5.3 : 4.5); s.abaixa = 0; return 1;
+    const vy = A.v.yv ?? s.yv, ca = this.G.casas.em(x, vy + .3, z), dt_ = Math.abs(s.yv - vy); if (d < 6 && dt_ < 1.3 && (!ca || ca === this.G.casas.em(s.x, s.yv + .3, s.z) && this.j.medico.reto(s, x, z))) { c.P = null; return 0; } if (!A.rota || dist(A.rota[0], A.rota[1], x, z) > 5) { if (A.pediu) return 0; A.pediu = 1; A.rota = [x, z]; this.G.pede(() => { A.pediu = 0; if (s.ajuda !== A) return; const k = c.alvo; c.vai(x, z, { abrigo: 1, casa: this.G.casas.ate(x, vy, z, s), ...(k && k.ok ? { medo: [k.x, k.z, 12] } : {}) }, 5); }); return 0; } if (!c.P) return 0; c.mira = 0; c.ag = 0; c.baixo = 1; c.segue(dt, A.risco ? 5.3 : 4.5); s.abaixa = 0; return 1;
   }
   // ---------- o outro lado ----------
   // derrubou um e não vê mais ninguém: fica de olho, porque alguém vem; ou vai lá ver. Devolve 1 se cuidou deste passo
