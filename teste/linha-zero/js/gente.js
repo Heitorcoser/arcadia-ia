@@ -6,19 +6,83 @@ export const QUEM = ['h1', 'h2', 'h3', 'm1', 'm2'], LUGARES = 120;
 export const PELE = `in vec3 position,normal;in vec2 uv;in vec4 osso,peso,iP,iS;uniform highp sampler2D uOs;void pega(float b,float w,inout vec4 r0,inout vec4 r1,inout vec4 r2){int x=int(b+.5)*3,y=int(iS.x+.5);r0+=texelFetch(uOs,ivec2(x,y),0)*w;r1+=texelFetch(uOs,ivec2(x+1,y),0)*w;r2+=texelFetch(uOs,ivec2(x+2,y),0)*w;}
 // cada cabeça sai diferente: largura, queixo, nariz, altura do rosto. A malha do pano usa a mesma conta
 vec3 rosto(vec3 p,float s){float h=smoothstep(1.47,1.54,p.y)*step(abs(p.x),.17);if(h>0.){vec4 r=fract(s*vec4(7.13,13.7,23.9,41.3))-.5;float y=p.y-OY;p.x*=1.+h*(r.x*.1+r.y*.17*smoothstep(-.02,-.1,y));p.z+=h*(-r.z*.02*smoothstep(-.012,-.03,y)*smoothstep(-.075,-.05,y)*smoothstep(.026,.004,abs(p.x))*smoothstep(OZ+.03,OZ-.015,p.z)-r.y*.012*smoothstep(-.06,-.1,y)*smoothstep(OZ+.06,OZ,p.z));p.y+=h*y*(r.w*.11);}return p;}
-vec3 veste(out vec3 N){vec4 a=vec4(0.),b=a,c=a;
+// corte: o que passa do plano recolhe para dentro do toco, preso num osso só. Buraco grande: a superfície desce até o fundo dele. vQ_ = ponto em repouso já mexido, w = quanto passou do corte
+vec4 vQ_;
+vec3 veste(out vec3 N){vec4 a=vec4(0.),b=a,c=a;vec3 P0=position;vQ_=vec4(P0,-1.);int li=int(iS.x+.5);float so_=-1.;vec4 F0=texelFetch(uOs,ivec2(180,li),0);if(F0.w>.5){for(int i=0;i<5;i++){if(float(i)>=F0.w)break;vec4 A=texelFetch(uOs,ivec2(195+i*2,li),0),U=texelFetch(uOs,ivec2(196+i*2,li),0);float pe=step(99.5,A.w),bo=A.w-pe*100.,b1=floor(U.w),R=fract(U.w);if(pe>.5&&(osso.x<bo-.5||osso.x>b1-.5)){P0=A.xyz+U.xyz*.015;so_=bo;vQ_=vec4(P0,9.);}else if(pe<.5?(osso.x>bo-.5&&osso.x<b1-.5):abs(osso.x-bo)<.5){vec3 D=pe<.5?U.xyz:-U.xyz,q=position-A.xyz;float s=dot(q,D);if(s>-.03){vec3 e=q-D*s;float h=fract(sin(dot(floor(position*55.),vec3(12.9,78.2,37.7)))*4375.5);if(s>0.){float g=1.-smoothstep(0.,.045,s);P0=A.xyz+e*g*(1.-.10*h)-D*(R*.55*(1.-g*g)-.012*h*g);N=D;so_=bo;}else P0+=D*(h-.25)*.020*smoothstep(-.03,0.,s);}vQ_=vec4(P0,s);}}}
+#ifndef DOIS
+if(F0.z>.5){for(int i=0;i<8;i++){if(float(i)>=F0.x)break;vec4 G=texelFetch(uOs,ivec2(187+i,li),0);if(G.w<.030||G.w>1.)continue;vec4 A=texelFetch(uOs,ivec2(156+i*3,li),0),C=texelFetch(uOs,ivec2(158+i*3,li),0);vec3 q=P0-A.xyz+G.xyz*G.w*.12;float al=dot(q,G.xyz);vec3 pl=q-G.xyz*al,w=pl/C.y+G.xyz*(al/(G.w*1.12));float l=length(w);if(l<.96&&!(uv.x<.503&&uv.y>.497&&position.y>1.48)){w*=.96/max(l,.05);float k=dot(w,G.xyz);P0=A.xyz-G.xyz*G.w*.12+(w-G.xyz*k)*C.y+G.xyz*k*G.w*1.12;vQ_.xyz=P0;}}}
+#endif
+if(so_>-.5){pega(so_,1.,a,b,c);}else{
 #ifdef DOIS
 float s=1./(peso.x+peso.y+1e-4);pega(osso.x,peso.x*s,a,b,c);if(peso.y>.02)pega(osso.y,peso.y*s,a,b,c);
 #else
 pega(osso.x,peso.x,a,b,c);if(peso.y>0.)pega(osso.y,peso.y,a,b,c);if(peso.z>0.)pega(osso.z,peso.z,a,b,c);if(peso.w>0.)pega(osso.w,peso.w,a,b,c);
 #endif
-vec4 p=vec4(rosto(position,iS.z),1.);vec3 q=vec3(dot(a,p),dot(b,p),dot(c,p));N=vec3(dot(a.xyz,normal),dot(b.xyz,normal),dot(c.xyz,normal));float esc=1.+(fract(iS.z*5.37)-.5)*.075,g=cos(iP.w),h=sin(iP.w);mat3 R=mat3(g,0.,-h,0.,1.,0.,h,0.,g);N=R*N;return R*q*esc+iP.xyz;}`;
+N=normal;}
+vec4 p=vec4(rosto(P0,iS.z),1.);vec3 q=vec3(dot(a,p),dot(b,p),dot(c,p));N=vec3(dot(a.xyz,N),dot(b.xyz,N),dot(c.xyz,N));float esc=1.+(fract(iS.z*5.37)-.5)*.075,g=cos(iP.w),h=sin(iP.w);mat3 R=mat3(g,0.,-h,0.,1.,0.,h,0.,g);N=R*N;return R*q*esc+iP.xyz;}`;
 // farda, pele, lama. vR é o ponto no corpo em repouso: a camuflagem fica presa ao pano
-export const FARDA = `in vec3 vP,vN,vR;in vec2 vU;flat in vec4 vS;flat in vec4 vI;flat in vec4 vF;out vec4 o;uniform highp sampler2D uOs;uniform sampler2DArray tG,tM;uniform sampler2D uRui;
+// o que tem por dentro: pele, gordura, músculo em feixes, osso, costela, tripa e miolo. dp = quanto desceu abaixo da pele
+const CARNE = `float sm_=1.;
+#define RW(u,s) textureLod(uRui,u,max(lp+log2(s),0.))
+// dobras do miolo: cristas que serpenteiam, com sulco fundo e escuro entre elas
+float dobra(vec2 p,float lp){vec2 w=vec2(RW(p*.11,10.).r,RW(p*.11+.4,10.).g)*5.5+vec2(RW(p*.04+.2,4.).b)*4.;return abs(sin((p.x+w.x)*1.5)*.6+sin((p.y+w.y)*1.5)*.6);}
+vec2 cel(vec2 p){vec2 i=floor(p),f=p-i;float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5);float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b-a);}
+// eixo do osso mais perto: ponto, direção e grossura
+void eixoO(vec3 r,out vec3 p,out vec3 u,out float g){float x=r.x<0.?-1.:1.;vec3 q=vec3(abs(r.x),r.yz);
+#if MUL
+if(q.x>.155&&r.y>.95){if(r.y>1.210+(q.x-.359)*.9){p=vec3(.172,1.380,.061);u=vec3(.740,-.672,.008);g=.0110;}else{p=vec3(.359,1.210,.063);u=vec3(.696,-.620,-.396);g=.0088;}}else if(r.y>.499){p=vec3(.088,.923,0.);u=vec3(.0376,-.9964,.0752);g=.0142;}else{p=vec3(.104,.499,.032);u=vec3(.035,-.996,.077);g=.0128;}
+#else
+if(q.x>.19&&r.y>.95){if(r.y>1.230+(q.x-.416)*.9){p=vec3(.210,1.428,.025);u=vec3(-.7206,.6927,.021)*-1.;g=.0120;}else{p=vec3(.416,1.230,.019);u=vec3(.657,-.703,-.382);g=.0095;}}else if(r.y>.497){p=vec3(.088,.895,0.);u=vec3(.0527,-.9978,-.040);g=.0150;}else{p=vec3(.109,.497,-.016);u=vec3(.020,-.9967,.078);g=.0135;}
+#endif
+p.x*=x;u.x*=x;u=normalize(u);}
+vec3 musculo(vec2 f,float lp){float a=RW(f*vec2(1.,.09),30.).g,b=RW(f*vec2(3.1,.21)+.37,70.).r,c=RW(f*vec2(.23,.16)+.6,10.).b;float k=smoothstep(.30,.72,a*.62+b*.38);vec3 v=mix(vec3(.085,.0050,.0038),vec3(.370,.0330,.0210),k);return v*(.70+.80*c)+vec3(.05,.022,.012)*smoothstep(.70,.80,b)*.6;}
+void buraco(vec4 A,vec4 B,vec4 C,vec4 G,vec3 Q,vec3 w,mat3 M,float lp,float k,float pe,inout vec3 a,inout vec3 n,inout float rug,inout float es,inout float oc){
+vec3 I=G.xyz,c0=A.xyz-I*G.w*.12,q=Q-c0;float R=C.y,da=G.w*1.12,al=dot(q,I);vec3 pl=q-I*al;if(al>da*1.25||dot(pl,pl)>R*R*5.5)return;
+vec3 e1=normalize(cross(I,abs(I.y)>.8?vec3(1.,0.,0.):vec3(0.,1.,0.))),e2=cross(I,e1);vec2 u=vec2(dot(pl,e1),dot(pl,e2));float l=length(u),se=C.z*7.3;vec2 ud=u/max(l,1e-5);
+/* beirada rasgada: a volta inteira muda de raio, com dentes finos por cima */
+vec2 uu=u/R;float n1=RW(uu*.050+se,4.).r-.5,n2=RW(uu*.15+se*1.7,9.).g-.5,n3=RW(u*19.+se,20.).b-.5,n4=RW(ud*.33+se,12.).g-.5,rd=1.+n1*1.5+n2*.95+n3*.60+n4*.35;vec3 qs=pl/R+I*(al/da);float f=length(qs)-rd;
+int z=A.y>1.52?1:A.y>1.13&&abs(A.x)<.20?2:A.y>.86&&abs(A.x)<.19?3:0;
+if(f>0.){ /* em volta: pano esfiapado e encharcado, pele roxa e inchada */
+float t=f*R,v=smoothstep(.016+R*.35,0.,t),fi=RW(vec2(atan(u.y,u.x)*4.,l*30.)+se,30.).g;a=mix(a,a*vec3(.34,.055,.05)+vec3(.006,.0003,.0003),v*.92);if(k>.5){float d=smoothstep(.0045,.0,t-.004*fi);a=mix(a,mix(vec3(.10,.018,.012),vec3(.020,.0014,.0010),fi),d*.8);}else{a=mix(a,vec3(.16,.020,.030),smoothstep(.035,.004,t)*.55);a=mix(a,(z==1?vec3(.15,.016,.014):vec3(.30,.055,.038))*(.5+fi),smoothstep(.0040,.0006,t));}
+n=normalize(n+M*(I*-.0+normalize(pl+1e-6))*smoothstep(.010,.0,t)*.55);rug=mix(rug,.42,v*.85);es=mix(es,.07,v*.8);return;}
+/* dentro: segue o olhar até a parede do fundo */
+float wa=dot(w,I);vec3 ws=(w-I*wa)/R+I*(wa/da);float aa=dot(ws,ws),bb=dot(qs,ws),rr=rd,t=0.;vec3 h=Q;vec2 hu=u;float ha=al;for(int i=0;i<2;i++){float cc=dot(qs,qs)-rr*rr;t=max((-bb+sqrt(max(bb*bb-aa*cc,0.)))/aa,0.);h=Q+w*t;vec3 y=h-c0;ha=dot(y,I);hu=vec2(dot(y,e1),dot(y,e2));float m1=RW(hu*6.+se+ha*3.,7.).r-.5,m2=RW(hu.yx*17.+se+ha*9.,20.).g-.5;rr=rd*(1.+(m1*.55+m2*.30)*smoothstep(0.,.35,ha/da));}
+float dp=max(dot(h-Q,I),0.)+max(ha-G.w*.12,0.)*.25,r1=RW(hu*9.+ha*4.+se,10.).r,r2=RW(hu.yx*27.+ha*21.,28.).g,r3=RW(hu*61.+ha*40.,64.).b;
+vec3 nn=-normalize((hu.x*e1+hu.y*e2)/(R*R)+I*(ha/(da*da)));nn=normalize(nn+(vec3(r1,r2,r3)-.5)*1.1);
+vec3 co,F1,Ux;float g1;eixoO(A.xyz,F1,Ux,g1);if(z>0)Ux=vec3(0.,1.,0.);vec2 fb=vec2(dot(h,normalize(cross(Ux,I)))*26.,dot(h,Ux)*26.);co=musculo(fb+ha*9.,lp);float ru=.30,e_=.15;
+float go=z==3?.016:z==2?.007:z==1?.0025:.0050,be=dp+(r2-.5)*.009+(r1-.5)*.009;
+vec3 gor=mix(vec3(.37,.205,.090),vec3(.20,.026,.016),smoothstep(.36,.56,r1*.55+r2*.45));
+if(z==1){ /* crânio: casca de osso rachada e o miolo embaixo */
+float mi=dobra(hu*80.+ha*50.,lp);vec3 br=mix(vec3(.10,.005,.006),vec3(.34,.060,.060),smoothstep(.04,.42,mi))*(.75+.5*r2);nn=normalize(nn+(e1*(r2-.5)+e2*(r1-.5))*1.3);co=mix(co,br,smoothstep(.010,.013,be));float ra=smoothstep(.0022,.0034,be)*smoothstep(.0100,.0080,be);co=mix(co,mix(vec3(.60,.41,.33),vec3(.24,.022,.016),smoothstep(.30,.50,r1*.6+r2*.4))*(.8+.4*r3),ra);}
+else if(z==3){vec2 w2=hu*36.+vec2(RW(hu*5.+.3,6.).r,RW(hu*5.+.7,6.).g)*4.2;float tb=abs(fract(w2.y+.25*sin(w2.x*1.7))-.5)*2.,cu=sqrt(max(1.-tb*tb,0.));vec3 tr=mix(vec3(.10,.010,.008),vec3(.43,.175,.13),cu)*(.75+.5*r2);tr=mix(tr,vec3(.24,.020,.018),smoothstep(.72,.78,RW(hu*40.+w2.x*.1,40.).r));float d3=smoothstep(.024,.030,be);co=mix(co,tr,d3);nn=normalize(nn+e2*(tb-.5)*1.3*d3);}
+else if(z==2){float d2=smoothstep(.030,.040,be);co=mix(co,mix(vec3(.060,.006,.006),vec3(.22,.050,.045),r1)*(.7+.5*r3),d2);}
+co=mix(co,gor,smoothstep(.0012,.0026,be)*smoothstep(go+.0015,go-.001,be)*(z==1?0.:1.));
+co*=mix(.30,1.45,smoothstep(.30,.66,r1*.45+r2*.35+r3*.20));co=mix(z==1?vec3(.105,.010,.009):vec3(.27,.050,.034),co,smoothstep(.0006,.0019,be));
+/* osso do membro no caminho do olhar; quebrado, aparece o vão e as pontas */
+if(z==0){vec3 oo=Q-F1,oe=oo-Ux*dot(oo,Ux),we=w-Ux*dot(w,Ux);float gr=g1*(1.+(r1-.5)*.10),A2=dot(we,we),B2=dot(oe,we),C2=dot(oe,oe)-gr*gr,di=B2*B2-A2*C2;if(di>0.&&C2>0.){float tb=(-B2-sqrt(di))/A2;vec3 hb=Q+w*tb;float s=dot(hb-A.xyz,Ux),qb=fract(C.x)>.1?1.:0.;vec3 no=normalize(hb-F1-Ux*dot(hb-F1,Ux));float j1=RW(vec2(dot(no,I),dot(no,cross(Ux,I)))*.35+se,8.).r;if(tb>0.&&tb<t+.0015+G.w*.30*smoothstep(.030,.040,G.w)&&(qb<.5||abs(s)>.005+.020*j1)){vec2 bu=vec2(dot(no,cross(Ux,I))*.5,s*9.);float b1=RW(bu*3.,20.).g,b2=RW(bu*vec2(19.,3.),60.).r;co=mix(vec3(.62,.52,.37),vec3(.45,.30,.17),b2);co=mix(co,vec3(.17,.014,.009),smoothstep(.46,.64,b1*.7+r1*.3)*.85);co*=qb>.5?mix(.35,1.,smoothstep(.004+.020*j1,.010+.020*j1,abs(s))):1.;nn=normalize(no+(vec3(b1,b2,r3)-.5)*.35);ru=.36;e_=.12;dp=min(dp,.35*G.w+dot(hb-Q,I)*.5);t=tb;}}}
+/* costelas: uma faixa de osso a um centímetro e meio da pele */
+if(z==2){float tr=(.013+.003*r1)/max(wa,.15);vec3 hr=Q+w*tr;float fa=fract((hr.y+abs(hr.x)*.30)*34.+.2)-.5,rb=.30-abs(fa)+(r2-.5)*.05;vec3 y=hr-c0;float lr=length(vec2(dot(y,e1),dot(y,e2)))/R;if(tr<t&&rb>0.&&lr>.30+.9*(RW(vec2(floor((hr.y+abs(hr.x)*.3)*34.+.2)*.37,se),2.).r-.25)){float cu=abs(fa)/.30;co=mix(vec3(.60,.50,.35),vec3(.20,.022,.014),smoothstep(.48,.66,r1*.6+r3*.4)*.85)*(1.-.35*cu);nn=normalize(-I+vec3(0.,1.,0.)*sign(fa)*cu*.9+(vec3(r1,r2,r3)-.5)*.3);dp*=.35;ru=.36;e_=.12;}}
+/* sangue: filme molhado por cima e cheio na parte de baixo */
+float ba=dot(h-c0,B.xyz)/R,fl=smoothstep(.42,.60,r1*.55+r2*.45+ba*.30+dp/da*.16);co=mix(co,vec3(.060,.0016,.0012),fl*.55*(1.-C.w*.5));co=mix(co,co*vec3(.42,.34,.32)+vec3(.006,.003,.002),C.w);ru=mix(mix(ru,.13,fl),.72,C.w);e_=mix(e_,.06,C.w);
+/* luz: o fundo recebe menos céu, e o sol só entra onde a abertura deixa */
+float fu=clamp(ha/da,0.,1.);oc*=mix(1.,.46,smoothstep(0.,.95,fu));vec3 ls=transpose(M)*uSol;float la=-dot(ls,I);if(la<.05)sm_=.16;else{vec3 ho=h-c0+ls*(ha/la);vec3 hp=ho-I*dot(ho,I);sm_=max(.16,1.-smoothstep(.82,1.12,length(hp)/(R*rd)));}a=co;n=normalize(M*nn);rug=ru;es=e_;}
+// a ponta do membro cortado, em camadas: pele, gordura, feixes de músculo, osso com tutano
+void toco(vec4 Q,int li,float lp,mat3 M,inout vec3 a,inout vec3 n,inout float rug,inout float es,inout float oc){
+vec4 A=vec4(0.),U=A;float m=9.;for(int i=0;i<5;i++){if(float(i)>=vF.w)break;vec4 x=texelFetch(uOs,ivec2(195+i*2,li),0);float d=dot(Q.xyz-x.xyz,Q.xyz-x.xyz);if(d<m){m=d;A=x;U=texelFetch(uOs,ivec2(196+i*2,li),0);}}if(m>.06)return;
+vec3 q=Q.xyz-A.xyz;float s=Q.w*(A.w>99.5?-1.:1.);if(A.w>99.5)s=dot(vR-A.xyz,-U.xyz);vec3 e=q-U.xyz*dot(q,U.xyz),e1=normalize(cross(U.xyz,vec3(.31,.2,.93))),e2=cross(U.xyz,e1);vec2 u=vec2(dot(e,e1),dot(e,e2));float R=fract(U.w),l=length(u);
+float r1=RW(u*7.+U.x,8.).r,r2=RW(u.yx*23.+.4,24.).g,r3=RW(u*57.+.7,60.).b,ang=RW(u/max(l,1e-4)*.3+A.y,10.).g,be=s+(ang-.5)*.016+(r2-.5)*.006;
+be+=.005;if(be<0.){float v=max(smoothstep(-.050,-.004,be),smoothstep(.575,.615,RW(vR.xy*5.+vR.z*3.7,6.).r*.6+RW(vR.zy*13.+vR.x*9.,15.).g*.4+.12*smoothstep(-.20,-.03,be))*smoothstep(-.22,-.10,be));a=mix(a,a*vec3(.26,.035,.03)+vec3(.008,.0004,.0003),v*.96);rug=mix(rug,.42,v*.85);es=mix(es,.06,v*.8);return;}
+bool cab=A.y>1.56;float ro=l/R+(r1-.5)*.16;vec2 ce=cel(u*(cab?95.:115.)+vec2(r1,r2)*.9);vec3 co;float ru=.30,e_=.15;
+/* por cima vai a malha em relevo; aqui é só o fundo escuro que aparece nos vãos */co=mix(vec3(.030,.0020,.0015),vec3(.105,.0085,.0062),smoothstep(.35,.65,r2*.6+r3*.4));
+float fl=smoothstep(.42,.60,r1*.6+r2*.4);co=mix(co,vec3(.040,.0011,.0009),fl*.80);ru=mix(ru,.13,fl);
+/* em volta do toco fica o avesso do pano, encharcado e na sombra */float av=smoothstep(cab?.60:.84,cab?.85:.96,l/R);co=mix(co,vec3(.030,.0020,.0015)*(.6+.9*r3),av);ru=mix(ru,.75,av);e_=mix(e_,.03,av);a=co;n=normalize(n+(vec3(r1,r2,r3)-.5)*1.1);rug=ru;es=e_;sm_*=mix(.45,.25,av);oc*=.45;}
+`;
+export const FARDA = `in vec3 vP,vN,vR;in vec4 vQ;uniform float uFundo;in vec2 vU;flat in vec4 vS;flat in vec4 vI;flat in vec4 vF;out vec4 o;uniform highp sampler2D uOs;uniform sampler2DArray tG,tM;uniform sampler2D uRui;
 vec3 relevo(vec3 n,vec2 g,vec2 u){vec3 x=dFdx(vP),y=dFdy(vP);vec2 a=dFdx(u),b=dFdy(u);vec3 X=cross(y,n),Y=cross(n,x);vec3 t=X*a.x+Y*b.x,q=X*a.y+Y*b.y;float m=inversesqrt(max(max(dot(t,t),dot(q,q)),1e-14));return normalize(n+(t*g.x+q*g.y)*m);}
 vec3 camu(vec3 r,float l,float s,float L){vec2 p=vec2(r.x+r.z*.6,r.y*.92)+s*3.1;if(l<.5){float a=texture(uRui,p*vec2(.62,.9)).r,b=texture(uRui,p*vec2(1.3,1.9)+.37).g,c=texture(uRui,p*vec2(1.9,3.4)+.71).b;vec3 k=mix(vec3(.118,.1,.052),vec3(.05,.062,.024),smoothstep(.47,.56,a));k=mix(k,vec3(.062,.044,.026),smoothstep(.57,.61,b)*.9);k=mix(k,vec3(.2,.17,.1),smoothstep(.62,.65,c)*.7);return k;}
 float z=mix(110.,46.,smoothstep(8.,40.,L));vec2 dx=dFdx(p),dy=dFdy(p);p=floor(p*z)/z;float a=textureGrad(uRui,p*.85,dx*.85,dy*.85).g,b=textureGrad(uRui,p*1.7+.23,dx*1.7,dy*1.7).r,c=textureGrad(uRui,p*3.1+.51,dx*3.1,dy*3.1).b;vec3 k=mix(vec3(.066,.074,.036),vec3(.1,.099,.054),step(.5,a));k=mix(k,vec3(.03,.036,.018),step(.56,b));k=mix(k,vec3(.128,.12,.066),step(.63,c)*.7);return k;}
-void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float L=distance(vP,uCam),l=vS.y,ce=vS.w;vec4 t=texture(tG,vec3(vU,vI.x));float k=clamp((1.-t.a)/.75,0.,1.);bool cab=vU.x>.5&&vU.y<.5;float lu=dot(t.rgb,vec3(.3,.55,.15));
+${CARNE}
+void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float L=distance(vP,uCam),l=vS.y,ce=vS.w,oc=1.;vec4 t=texture(tG,vec3(vU,vI.x));float k=clamp((1.-t.a)/.75,0.,1.);bool cab=vU.x>.5&&vU.y<.5;float lu=dot(t.rgb,vec3(.3,.55,.15));
 #ifndef MAO
 if(L<14.){vec3 m=texture(tM,vec3(vU,vI.x)).xyz;n=relevo(n,(m.xy*2.-1.)*vec2(1.,-1.)*(1.-smoothstep(9.,14.,L)),vU);}
 #else
@@ -50,8 +114,12 @@ if(cab&&vI.x<2.5){float y=vR.y-vI.w,bb=smoothstep(-.03,-.05,y)*smoothstep(-.155,
 #endif
 }rug=mix(rug,.6,pe);es=mix(es,.09,pe);if(k<.3&&pe<.3){rug=.5;es=.12;a*=.8;}
 if(pe>.05&&vF.y>.01)a=mix(a,vec3(dot(a,vec3(.4,.4,.2)))*vec3(1.06,1.,.94),pe*vF.y*.75);
-if(vF.x>.5){vec3 dL=fwidth(vR);float px=max(dL.x+dL.y,dL.z)*.7,lp=log2(max(px*512.,1e-3));
+if(vF.x+vF.w>.5){vec3 dL=fwidth(vR);float px=max(dL.x+dL.y,dL.z)*.7,lp=log2(max(px*512.,1e-3));
 #define RU(u,s) textureLod(uRui,u,max(lp+log2(s),0.))
+
+#ifndef DOIS
+mat3 Mg;vec3 wg;{vec3 x1=dFdx(vP),y1=dFdy(vP),x2=dFdx(vQ.xyz),y2=dFdy(vQ.xyz),t1=normalize(x1),m1=normalize(cross(x1,y1)+1e-14),t2=normalize(x2+1e-9),m2=normalize(cross(x2,y2)+1e-14);Mg=mat3(t1,cross(m1,t1),m1)*transpose(mat3(t2,cross(m2,t2),m2));wg=normalize(transpose(Mg)*(vP-uCam));}
+#endif
 for(int i=0;i<8;i++){if(float(i)>=vF.x)break;ivec2 b=ivec2(156+i*3,int(vS.x+.5));vec4 A=texelFetch(uOs,b,0),C=texelFetch(uOs,b+ivec2(2,0),0);vec3 d=vR-A.xyz;
 if(C.x>4.5){bool cf=vU.x<.503&&vU.y>.497&&vR.y>1.48&&abs(vR.x)<.135;if(dot(d,d)<.012&&(C.x<7.5?cf:!cf&&vR.y>1.&&vR.y<1.5&&abs(vR.x)<.2)){vec4 B=texelFetch(uOs,b+ivec2(1,0),0);float T=A.w,r1=RU(vR.xy*3.1+vR.z*2.3+C.z*9.,6.).r,r2=RU(vR.xy*8.7+vR.zy*3.+C.z*7.,24.).g,r3=RU(vR.yx*vec2(17.,5.)+vR.z*9.,40.).b;
 if(C.x>5.5&&C.x<6.5){vec3 bi=normalize(cross(B.xyz,n));float g=dot(d,B.xyz),e=abs(dot(vR-A.xyz,normalize(cross(B.xyz,normalize(vR-vec3(0.,A.y>1.70?1.69:1.62,A.y>1.70?-.02:.045))))))+(r2-.5)*T*.7,H=B.w,w=T*(.72-.5*abs(g+H*.25)/H);float ra=smoothstep(1.9,1.1,e/max(w,1e-4)+(r1-.5)*1.1)*smoothstep(H*1.05,H*.8,abs(g)+(r2-.5)*.02),co=smoothstep(.95,.45,e/max(w,1e-4))*smoothstep(H,H*.6,abs(g));a*=1.-.4*smoothstep(3.6,1.6,e/max(w,1e-4))*smoothstep(H*1.3,H*.9,abs(g));a=mix(a,mix(vec3(.17,.15,.105),vec3(.052,.047,.036),r3)*(.65+.7*r2),ra);a=mix(a,vec3(.082,.072,.055)*(.6+.8*r3),co*.92);rug=mix(rug,.7,co);es=mix(es,.07,co);n=normalize(n+bi*sign(dot(d,bi))*-.35*ra*(1.-co));}
@@ -62,16 +130,29 @@ a*=1.-.5*smoothstep(2.3,1.,q)*(1.-ra)*(.5+f9);a=mix(a,mix(a*1.6+.02,vec3(.19,.16
 vec3 ce3=vec3(.034,.035,.036)*(.65+.8*f9);float ck=0.;for(int z=0;z<4;z++){float ga=C.z*17.+float(z)*1.9+fract(C.z*(7.+float(z)*3.1))*1.1;vec2 v2=vec2(dot(u,e1),dot(u,e2)),D=vec2(cos(ga),sin(ga));float fo=abs(dot(v2,vec2(-D.y,D.x))+(r2-.5)*.011*smoothstep(0.,.012,l)+(f9-.5)*.0016);ck=max(ck,smoothstep(.0010+px,.0003,fo)*step(0.,dot(v2,D))*step(float(z)*.24,ac+.05));}ce3=mix(ce3,vec3(.0025),ck*.9);float es2=smoothstep(1.5,.2,l/T+(m2-.5)*2.6+(f9-.5)*.9);ce3=mix(ce3,vec3(.19,.185,.17)*(.45+.9*f9),es2*.8);
 a=mix(a,ce3,ra);a=mix(a,vec3(.17,.16,.14),smoothstep(3.4,1.,q)*(1.-ra)*.30*smoothstep(.42,.6,m2));rug=mix(rug,.78,ra);es=mix(es,.05,ra);n=normalize(n-dd*(bo*(m2-.35)*1.1-smoothstep(.70,.95,q)*ra*.55));if(C.x>8.5){float fu=smoothstep(1.15,.8,l/T+den*.3);a=mix(a,vec3(.002),fu);es*=1.-fu;}}}}}
 else if(C.x<2.5){float l=length(d);if(l<A.w*2.6+.03&&(abs(A.x)<.05||A.y>.9||A.x*vR.x>0.)){vec4 B=texelFetch(uOs,b+ivec2(1,0),0);float g=dot(d,B.xyz),e=length(d-B.xyz*g),R=max(A.w,1e-3);vec2 w=vec2(dot(d,cross(B.xyz,vec3(.31,.2,.93)))*3.,g*1.1)+C.z*9.;float r1=RU(w*2.1,6.).r,r2=RU(w*7.3,20.).g,r3=RU(w*vec2(9.,.7),20.).b;
-float q=g>0.?length(vec2(e,g*.52))/R-smoothstep(0.,1.,g/R)*r3*.55:length(vec2(e,g*1.25))/R;q+=(r1-.5)*.75+(r2-.5)*.28;float m=smoothstep(1.02,.80,q),de=smoothstep(.95,.15,q),mo=B.w*(.45+.55*de);bool pl=pe>.5;if(pl)m=max(m*smoothstep(.42,.62,r1*.55+de*.42+r2*.12),smoothstep(.62,.74,r3+.35*(1.-e/R))*step(0.,g)*smoothstep(1.7,1.2,g/R)*smoothstep(R*.8,R*.4,e));
-vec3 sg=mix(a*vec3(.40,.075,.065)+vec3(.0125,.0006,.0006),vec3(.0165,.0010,.0010),de*.85);sg=mix(sg,sg*vec3(.62,.8,.8)+vec3(.004,.002,.001),C.w);if(pl)sg=mix(a*vec3(.55,.09,.075)+vec3(.02,.001,.0008),vec3(.034,.002,.0018),smoothstep(.2,.8,r1*.6+de*.5));a=mix(a,sg,m*(pl?.93:.97));rug=mix(rug,mix(.7,.38,mo),m);es=mix(es,mix(.04,.12,mo),m);
-float f=C.y+(r2-.5)*C.y*.9+(r1-.5)*C.y*.7,h=smoothstep(f+px+.0008,f-px-.0008,l);if(C.y>.001){float fu=smoothstep(f,f*.25,l);vec3 ca=C.x>1.5?mix(vec3(.03,.012,.009),vec3(.09,.02,.014),r2):mix(vec3(.13,.011,.008),vec3(.016,.0012,.001),fu*.92);ca*=.55+.9*r2;a*=1.-smoothstep(f*1.9+px,f,l)*(1.-h)*.55;a=mix(a,ca,h);rug=mix(rug,.16,h);es=mix(es,.5,h);vec3 dd=normalize(d-n*dot(d,n)+1e-5);n=normalize(n-dd*h*(1.-fu)*.75);}}}
+float q=g>0.?length(vec2(e,g*.52))/R-smoothstep(0.,1.,g/R)*r3*.55:length(vec2(e,g*1.25))/R;q+=(r1-.5)*.75+(r2-.5)*.28;float m=smoothstep(1.02,.80,q),de=smoothstep(.95,.15,q),mo=B.w*(.45+.55*de);bool pl=pe>.5;if(pl&&texelFetch(uOs,ivec2(187+i,b.y),0).w>0.){float q1=RU(w*.9+C.z,3.).r,q2=RU(w*vec2(3.1,.55)+C.z*2.,10.).g,q3=RU(w*9.+C.z,30.).b,ql=l/max(C.y,.006);/* na pele o sangue tem beirada: mancha recortada, fios que escorrem e respingos, nunca um degradê */ql=min(l,.9)/clamp(C.y,.006,.016);float be_=.62-ql*.155+(r1-.5)*1.5+(q1-.5)*.9+(r2-.5)*.6;m=smoothstep(.0,.05+px*9.,be_);float fio=abs(fract(dot(d,cross(B.xyz,normalize(vec3(A.x+.001,0.,A.z-.02))))*34.+(q1-.5)*1.5+C.z*3.)-.5);m=max(m,smoothstep(.13,.08,fio+.10*smoothstep(0.,R*2.2,g)+(q2-.5)*.16)*step(0.,g)*step(e,.042)*smoothstep(R*2.6,R*1.9,g+(q1-.5)*.12));m=max(m,smoothstep(.69,.71,q3)*smoothstep(R*2.1,R*.6,l));}else if(pl)m=max(m*smoothstep(.42,.62,r1*.55+de*.42+r2*.12),smoothstep(.62,.74,r3+.35*(1.-e/R))*step(0.,g)*smoothstep(1.7,1.2,g/R)*smoothstep(R*.8,R*.4,e));
+vec3 sg=mix(a*vec3(.40,.075,.065)+vec3(.0125,.0006,.0006),vec3(.0165,.0010,.0010),de*.85);sg=mix(sg,sg*vec3(.62,.8,.8)+vec3(.004,.002,.001),C.w);if(pl)sg=mix(a*vec3(.62,.055,.045)+vec3(.022,.0008,.0006),vec3(.030,.0016,.0014),smoothstep(.25,.75,r1*.55+r2*.2+de*.35));a=mix(a,sg,m*(pl?.93:.97));rug=mix(rug,mix(.7,.38,mo),m);es=mix(es,mix(.04,.12,mo),m);
+vec4 G_=texelFetch(uOs,ivec2(187+i,b.y),0);bool fundo=false;if(G_.w>1.){ /* a cova com relevo é desenhada no lugar: aqui a pele e o pano abrem de verdade */float e9=dot(d,G_.xyz);if(e9>(abs(A.x)<.2&&A.y>.86&&A.y<1.25?-.125:-.06)&&e9<C.y*1.1+.012&&length(d-G_.xyz*e9)<C.y*min(1.03,.97+(RU(vR.xy*5.3+vR.z*4.1+C.z,8.).r-.5)*1.3+(r2-.5)*.45+(r3-.5)*.22))discard;float t9=max(length(d-G_.xyz*e9)-C.y,0.);a=mix(a,a*vec3(.30,.04,.035)+vec3(.010,.0005,.0004),smoothstep(C.y*.9+.012,0.,t9+(r2-.5)*.02)*.92);fundo=true;}else{
+#ifndef DOIS
+fundo=G_.w>0.&&uFundo>.5&&!(eq&&G_.w<.030)&&L<26.;if(fundo)buraco(A,B,C,G_,vQ.xyz,wg,Mg,lp,k,pe,a,n,rug,es,oc);
+#endif
+}
+if(G_.w>0.&&!fundo)C.y=min(C.y,eq?.011:.026);
+float f=C.y+(r2-.5)*C.y*.9+(r1-.5)*C.y*.7,h=smoothstep(f+px+.0008,f-px-.0008,l);if(C.y>.001&&!fundo){float fu=smoothstep(f,f*.25,l);vec3 ca=C.x>1.5?mix(vec3(.03,.012,.009),vec3(.09,.02,.014),r2):mix(vec3(.13,.011,.008),vec3(.016,.0012,.001),fu*.92);ca*=.55+.9*r2;a*=1.-smoothstep(f*1.9+px,f,l)*(1.-h)*.55;a=mix(a,ca,h);rug=mix(rug,.16,h);es=mix(es,.5,h);vec3 dd=normalize(d-n*dot(d,n)+1e-5);n=normalize(n-dd*h*(1.-fu)*.75);}}}
 else{vec4 B=texelFetch(uOs,b+ivec2(1,0),0);float g=dot(d,B.xyz);vec3 u=d-B.xyz*g;float H=A.w,an=atan(u.x,u.z),k=step(dot(u,u),.045)*step(0.,C.w*vR.x);if(C.x<3.5){float vo=fract(g*34.+an*.32+C.z),s1=smoothstep(.0,.13,vo)*smoothstep(1.,.9,vo),r1=RU(vec2(an*.7,g*9.)+C.z,9.).r;k*=smoothstep(H,H-.003-px,abs(g+.006*sin(an+C.z*6.)));vec3 fa=vec3(.60,.565,.48)*(.74+.26*s1)*(.86+.28*r1);fa*=1.+(1.-smoothstep(.35,1.1,px*900.))*.13*sin(vR.y*2300.)*sin((vR.x+vR.z)*2300.);float rr=length(vec2(sin((an-C.y)*.5)*.17,g*1.1))/max(B.w,.001)+(r1-.5)*.9,mm=smoothstep(1.05,.55,rr)*step(.004,B.w);fa=mix(fa,mix(vec3(.16,.012,.009),vec3(.075,.0045,.0035),smoothstep(.8,.2,rr)),mm);a*=1.-.45*smoothstep(H+.012,H,abs(g))*step(dot(u,u),.045);a=mix(a,fa,k);rug=mix(rug,mix(.95,.5,mm),k);es=mix(es,.05,k);n=normalize(n+B.xyz*(smoothstep(.1,.0,vo)-smoothstep(.88,1.,vo))*.35*k);}
 else{k*=smoothstep(H,H-.002-px,abs(g));vec3 ta=vec3(.012,.012,.013)*(1.+.5*sin(g*2600.)*(1.-smoothstep(.4,1.2,px*1100.)));a=mix(a,ta,k);rug=mix(rug,.72,k);es=mix(es,.12,k);n=normalize(n+B.xyz*sign(g)*smoothstep(H*.55,H,abs(g))*.5*k);}}}}
+if(vF.w>.5&&vQ.w>-.06)toco(vQ,int(vS.x+.5),
+#ifdef DOIS
+-9.,mat3(1.),
+#else
+log2(max((fwidth(vQ.x)+fwidth(vQ.y)+fwidth(vQ.z))*360.,1e-3)),mat3(1.),
+#endif
+a,n,rug,es,oc);
 a*=1.-uMolha*.35*ce;rug*=1.-uMolha*.35*ce;es+=uMolha*.08*ce;
-float so=mix(sombra(vP,vN),smoothstep(.45,.8,ce),smoothstep(30.,50.,L));float ao=ce*mix(1.,.6+.4*smoothstep(0.,.5,vR.y),.7)*(.72+.28*n.y);vec3 q=ilumina(a,n,vP,ao,rug,es,0.,so);
+float so=mix(sombra(vP,vN),smoothstep(.45,.8,ce),smoothstep(30.,50.,L));float ao=ce*oc*mix(1.,.6+.4*smoothstep(0.,.5,vR.y),.7)*(.72+.28*n.y);so*=sm_;vec3 q=ilumina(a,n,vP,ao,rug,es,0.,so);
 if(pe>.1){float w=dot(n,uSol);q+=a*uCorSol*vec3(.2,.095,.06)*pe*smoothstep(-.25,.12,w)*(1.-smoothstep(.0,.4,w))*so*.4;}
 o=vec4(nevoa(q,vP),1.);}`;
-const PANO = `in vec3 vP,vN,vR;in vec2 vU;flat in vec4 vS,vI;out vec4 o;uniform sampler2D uRui;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float L=distance(vP,uCam),ce=vS.w,su=texture(uRui,vU*vec2(.13,.11)+vS.z).r,fi=texture(uRui,vU*vec2(1.1,.9)).g,q=fract(vS.z*61.7);vec3 c=vI.z>.75?mix(vec3(.018,.018,.0175),vec3(.05,.052,.032),step(.62,q)):vS.y<.5?mix(vec3(.082,.066,.041),vec3(.038,.045,.024),step(.5,q)):mix(vec3(.042,.047,.03),vec3(.028,.028,.026),step(.55,q));
+const PANO = `in vec3 vP,vN,vR;in vec4 vQ;in vec2 vU;flat in vec4 vS,vI,vF;out vec4 o;uniform sampler2D uRui;uniform highp sampler2D uOs;void main(){if(vF.w>.5&&vQ.w>-.004)discard;/* o pano rasga onde a carne abriu */if(vF.x>.5)for(int i=0;i<8;i++){if(float(i)>=vF.x)break;ivec2 b=ivec2(187+i,int(vS.x+.5));vec4 G=texelFetch(uOs,b,0);if(G.w<=0.)continue;vec4 A=texelFetch(uOs,ivec2(156+i*3,b.y),0),C=texelFetch(uOs,ivec2(158+i*3,b.y),0);vec3 d=vR-A.xyz;float e=dot(d,G.xyz);if(e<(G.w>1.?G.w-1.:G.w)&&length(d-G.xyz*e)<C.y*(1.02+(texture(uRui,vR.xy*9.+vR.z*7.).r-.5)*.9))discard;}vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float L=distance(vP,uCam),ce=vS.w,su=texture(uRui,vU*vec2(.13,.11)+vS.z).r,fi=texture(uRui,vU*vec2(1.1,.9)).g,q=fract(vS.z*61.7);vec3 c=vI.z>.75?mix(vec3(.018,.018,.0175),vec3(.05,.052,.032),step(.62,q)):vS.y<.5?mix(vec3(.082,.066,.041),vec3(.038,.045,.024),step(.5,q)):mix(vec3(.042,.047,.03),vec3(.028,.028,.026),step(.55,q));
 float pt=1.-smoothstep(.3,.8,L);if(pt>0.){vec2 g=vec2(vU.x*19.,vU.y*15.);float r=sin(g.x*6.283),t=sin(g.y*6.283+r*1.2);n=normalize(n+pt*.22*(cross(n,vec3(0.,1.,0.))*cos(g.x*6.283)+vec3(0.,1.,0.)*cos(g.y*6.283)*.6));c*=1.+pt*(.16*r+.12*t);}
 c*=(.7+.5*su)*(.85+.3*fi);c=mix(c,vec3(.12,.095,.066),smoothstep(.5,.8,su)*.3*vI.y);c*=1.-uMolha*.35*ce;float so=mix(sombra(vP,vN),smoothstep(.45,.8,ce),smoothstep(30.,50.,L));vec3 a=ilumina(c,n,vP,ce*(.78+.22*n.y),.95,.03,0.,so);float f=pow(1.-max(dot(n,normalize(uCam-vP)),0.),3.);a+=c*f*.5*ce*uHor;o=vec4(nevoa(a,vP),1.);}`;
 export async function carregaGente(j, pacote) {
@@ -79,8 +160,8 @@ export async function carregaGente(j, pacote) {
 }
 export class Gente {
   constructor(j, pk, g, m, ma) {
-    this.j = j; const mo = this.mo = j.mo; this.E = new Esqueleto(pk); this.pk = pk; this.L = []; const W = this.W = this.E.n * 3 + 31; for (const k in pk.malhas) separa(pk.malhas[k], QUEM.indexOf(k.slice(0, 2))); this.A = new Float32Array(W * 4 * LUGARES); this.os = new T.DataTexture(this.A, W, LUGARES, T.RGBAFormat, T.FloatType); this.os.internalFormat = 'RGBA32F'; this.os.minFilter = this.os.magFilter = T.NearestFilter; this.os.needsUpdate = true; this.livre = [...Array(LUGARES).keys()].reverse(); const U = this.U = { uOs: { value: this.os }, tG: { value: g }, tM: { value: m }, uRui: mo.U.uRui };
-    const VS = PELE + `out vec3 vP,vN,vR;out vec2 vU;flat out vec4 vS,vI;flat out vec4 vF;in vec4 iI;void main(){vF=texelFetch(uOs,ivec2(180,int(iS.x+.5)),0);vP=veste(vN);vR=position;vU=uv;vS=iS;vI=iI;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`; const DR = i => ({ OY: OLHOS[i].toFixed(4), OZ: '(' + OLHOZ[i].toFixed(4) + ')' }), par = {}, mt = (i, d) => par[OLHOS[i] + d] ||= mo.mat(VS, FARDA, U, { def: { ...DR(i), ...(d ? { DOIS: 1 } : {}) } }), mp = i => par['p' + OLHOS[i]] ||= mo.mat(VS, PANO, U, { def: DR(i), side: T.DoubleSide }), ms = i => par['s' + OLHOS[i]] ||= mo.mat(PELE + `void main(){vec3 n;gl_Position=projectionMatrix*viewMatrix*vec4(veste(n),1.);}`, `out vec4 o;void main(){o=vec4(0.);}`, { uOs: U.uOs }, { side: T.DoubleSide, sluz: 1, def: { ...DR(i), DOIS: 1 } }); this.DR = DR;
+    this.j = j; const mo = this.mo = j.mo; this.E = new Esqueleto(pk); this.pk = pk; this.L = []; const W = this.W = this.E.n * 3 + 49; for (const k in pk.malhas) separa(pk.malhas[k], QUEM.indexOf(k.slice(0, 2))); this.A = new Float32Array(W * 4 * LUGARES); this.os = new T.DataTexture(this.A, W, LUGARES, T.RGBAFormat, T.FloatType); this.os.internalFormat = 'RGBA32F'; this.os.minFilter = this.os.magFilter = T.NearestFilter; this.os.needsUpdate = true; this.livre = [...Array(LUGARES).keys()].reverse(); const U = this.U = { uOs: { value: this.os }, tG: { value: g }, tM: { value: m }, uRui: mo.U.uRui, uFundo: { value: 1 } };
+    const VS = PELE + `out vec3 vP,vN,vR;out vec4 vQ;out vec2 vU;flat out vec4 vS,vI;flat out vec4 vF;in vec4 iI;void main(){vF=texelFetch(uOs,ivec2(180,int(iS.x+.5)),0);vP=veste(vN);vR=position;vQ=vQ_;vU=uv;vS=iS;vI=iI;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`; const DR = i => ({ OY: OLHOS[i].toFixed(4), OZ: '(' + OLHOZ[i].toFixed(4) + ')', MUL: i > 2 ? 1 : 0 }), par = {}, mt = (i, d) => par[OLHOS[i] + d] ||= mo.mat(VS, FARDA, U, { def: { ...DR(i), ...(d ? { DOIS: 1 } : {}) } }), mp = i => par['p' + OLHOS[i]] ||= mo.mat(VS, PANO, U, { def: DR(i), side: T.DoubleSide }), ms = i => par['s' + OLHOS[i]] ||= mo.mat(PELE + `void main(){vec3 n;gl_Position=projectionMatrix*viewMatrix*vec4(veste(n),1.);}`, `out vec4 o;void main(){o=vec4(0.);}`, { uOs: U.uOs }, { side: T.DoubleSide, sluz: 1, def: { ...DR(i), DOIS: 1 } }); this.DR = DR;
     const LT = { iP: 4, iS: 4, iI: 4 }; this.g = QUEM.map((q, qi) => { const l = [0, 1, 2, 3].map(n => { const G = mo.geo(pk.malhas[q + '_' + n]), i = mo.inst(G, LT, 48); mo.malha(i, mt(qi, n > 1 ? 1 : 0), mo.mundo, 45 + n * 4); return i; }), s = mo.inst(mo.geo(pk.malhas[q + '_2']), { iP: 4, iS: 4 }, 48); mo.malha(s, ms(qi), mo.somb); const pn = ['gola', 'bala'].map(n => { const i = mo.inst(mo.geo(ma.malhas[q + '_' + n]), LT, 32); mo.malha(i, mp(qi), mo.mundo, 44); return i; }); return { l, s, pn }; });
   }
   /* toda linha sai limpa: um membro arrancado herdava o capacete do dono anterior da linha e ele ficava em pé no ar */
