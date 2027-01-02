@@ -1,7 +1,7 @@
 // Contorno de time: verde no aliado, vermelho no inimigo que você já notou e está vendo. Quem está num carro fechado não ganha contorno; se alguém do time descobre, avisa falando.
 import { T } from './motor.js'; import { lim, chega, dist, acaso, angulo } from './nucleo.js'; import { PELE, QUEM } from './gente.js';
 const COR = [null, [[.10, .85, .22], [1, .09, .05]], [[.12, .5, 1], [1, .56, .04]]];
-const VEI = { seda: 'Carro', jipe: 'Jipe', caminhao: 'Caminhão', blindado: 'Blindado', onibus: 'Ônibus', quadri: 'Quadriciclo' };
+const VEI = { seda: 'Carro', jipe: 'Jipe', caminhao: 'Caminhão', blindado: 'Blindado', tanque: 'Tanque', onibus: 'Ônibus', quadri: 'Quadriciclo' };
 export class Contorno {
   constructor(j) { this.j = j; this.modo = 1; this.vz = 0; this.A = []; }
   faz() {

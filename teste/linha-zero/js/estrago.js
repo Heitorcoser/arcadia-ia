@@ -31,7 +31,7 @@ export class Estrago {
   comeca(c, e, T) { const j = this.j, v = e.vin; if (T - (c.tBate || -9) < .12) return; c.tBate = T; const q = e.P, n = e.n, chao = e.o === 'chao'; j.som?.toca(v > 3.2 && !chao || v > 4 ? 'batida' : chao ? 'batelata' : 'batidinha', { p: q, v: lim(.2 + v / 10), ref: 9, max: 400, ar: 160 }); if (e.mat == 'arvore' && v > 5) j.som?.toca('quebramadeira', { p: q, v: .5, ref: 8, max: 160 }); if (v > 2) for (let i = 0; i < Math.min(16, v * 1.6); i++) j.ef?.poe({ t: i % 3 ? 1 : 2, x: q[0], y: q[1] + (acaso() - .5) * .3, z: q[2], vx: n[0] * 2 + (acaso() - .5) * 4, vy: 1 + acaso() * 2.4, vz: n[2] * 2 + (acaso() - .5) * 4, w: .008 + acaso() * .018, g: 0, a: 1, cor: c.cor, s: acaso(), rot: acaso() * 6, vr: 9, v: 0, d: .8 + acaso(), ar: .5, pe: 1 }); if (v > 4 && !chao) j.ef?.poeira(q, n, e.mat == 'arvore' ? [.2, .16, .1] : [.42, .4, .37], 3, .16, .8); }
   // a pancada vai crescendo: cada estrago acontece quando ela passa do limite dele
   cresce(c, p, e, ant) {
-    const V = this.V, j = this.j, L = p.L, passa = x => ant < x && p.dv >= x, bl = c.blinda ? .3 : 1; if (!L) return; const F = c.F.caixa, frente = p.zo == 0, tras = p.zo == 2, teto = p.zo == 3, lado = L[0] < 0 ? -1 : 1;
+    const V = this.V, j = this.j, L = p.L, passa = x => ant < x && p.dv >= x, bl = c.t == 'tanque' ? .04 : c.blinda ? .3 : 1; if (!L) return; const F = c.F.caixa, frente = p.zo == 0, tras = p.zo == 2, teto = p.zo == 3, lado = L[0] < 0 ? -1 : 1;
     // lata: o quanto afundou de verdade, mais um arranhão nas fracas
     const am = teto ? e.dv * .03 : e.am * .82 + (e.am || p.dv > 3.5 ? 0 : e.dv * .006); if (am > 0) { p.sl = (p.sl || 0) + am; if (p.sl > .014) { const d = c.dirL(...p.n); V.amassa(c, L, d.map(v => v * p.sl), .34 + Math.min(.5, p.am * 1.2)); if (p.am > .1 && frente) V.amassa(c, [L[0] * .3, L[1] + .12, L[2]], d.map(v => v * p.sl * .6), .7); p.sl = 0; } }
     const ch = frente && p.dv > 2.4 ? V.chapa.bate(c, e.dv) : 1; if (e.dv > 0 && frente && p.dv > 2.4) c.saude = Math.max(0, c.saude - e.dv * 4.6 * bl * ch);
@@ -47,7 +47,7 @@ export class Estrago {
   }
   // pancada numa roda: entorta, fura, e por fim quebra o eixo e ela deita para fora
   roda(c, i, d, lado, ponta) {
-    const r = c.R[i]; if (!r || r.quebra) return; const f = { seda: 1, jipe: .62, caminhao: .4, onibus: .4, blindado: .1, quadri: .9 }[c.t] * d; r.dano += f; const s = r.r[0] < 0 ? -1 : 1, eu = c.gente?.[0] === 'eu', diz = (k, x) => { if (eu && !(c.disse ||= {})[k + i]) { c.disse[k + i] = 1; this.j.diz?.(x); } };
+    const r = c.R[i]; if (!r || r.quebra) return; const f = { seda: 1, jipe: .62, caminhao: .4, onibus: .4, blindado: .1, tanque: .004, quadri: .9 }[c.t] * d; r.dano += f; const s = r.r[0] < 0 ? -1 : 1, eu = c.gente?.[0] === 'eu', diz = (k, x) => { if (eu && !(c.disse ||= {})[k + i]) { c.disse[k + i] = 1; this.j.diz?.(x); } };
     if (r.dano > 2.6) { r.pende = lim(r.pende + s * f * .0075 * (ponta ? 1 : -1), -.14, .14); r.tomba = lim(r.tomba + f * .012, 0, .2); if (Math.abs(r.pende) > .03 && r.dir) diz('t', `A roda ${c.R.length == 4 ? NOME[i] + ',' : ''} entortou: o carro puxa para ${r.pende < 0 ? 'a esquerda' : 'a direita'}`); }
     if (r.dano > 7 && !r.fura && acaso() < f * .16) { c.fura(i); this.j.som?.toca('furapneu', { p: r.Pc || c.g, v: .8, ref: 5, max: 80 }); }
     if (r.dano > 12.5) { r.fura = 1; r.quebra = 1; r.raio = r.raio0 * .5; r.tomba = .62; r.pende = s * .12; c.acorda(); this.j.som?.toca('batelata', { p: r.Pc || c.g, v: 1, ref: 7, max: 120 }); diz('q', `O eixo ${c.R.length == 4 ? 'da roda ' + NOME[i] : ''} quebrou`); }
@@ -63,7 +63,7 @@ export class Estrago {
   // ---------- quem está sentado
   machuca(c, p) {
     if (!c.gente || p.dv < 4.5) return; const j = this.j, L = p.L || [0, 0, 0]; c.gente.forEach((s, i) => {
-      if (!s) return; if (p.dv > 4.6 && j.fora?.B[c.t][i]?.ext) return void j.fora.cai(c, i, p.v0); const ci = c.cinto?.[i] ? 1 : 0, ab = c.t == 'quadri' || c.t == 'jipe', junto = p.zo == 1 && Math.sign(L[0]) == (i % 2 ? 1 : -1) ? 1.3 : 1, e = p.dv * (ci && !(p.zo == 1 && junto > 1) ? .5 : 1) * junto * (c.blinda > 1 ? .85 : 1), sev = e - 6.2;
+      if (!s) return; if (p.dv > 4.6 && j.fora?.B[c.t][i]?.ext) return void j.fora.cai(c, i, p.v0); const ci = c.cinto?.[i] ? 1 : 0, ab = c.t == 'quadri' || c.t == 'jipe', junto = p.zo == 1 && Math.sign(L[0]) == (i % 2 ? 1 : -1) ? 1.3 : 1, e = p.dv * (ci && !(p.zo == 1 && junto > 1) ? .5 : 1) * junto * (c.t == 'tanque' ? .35 : c.blinda > 1 ? .85 : 1), sev = e - 6.2;
       if (s === 'eu') { if (j.dir?.fase != 'dentro' && j.dir?.fase != 'muda') return; const E = j.mo.efe; if (e > 6) E.tonto = Math.max(E.tonto || 0, lim((e - 4) / 13)); if (sev > 0) { j.fere?.(e > 12 ? 'peito' : 'tronco', Math.min(95, sev * 9), 'batida'); if (e > 13) j.fere?.('tronco', sev * 4, 'batida'); E.dano = Math.max(E.dano || 0, lim(sev / 9)); if (!ci && !this.dica) { this.dica = 1; j.diz?.('Você bateu sem cinto. B põe o cinto'); } } if (ab && !ci && p.dv > (c.t == 'quadri' ? 5.5 : 9)) j.dir.cospe?.(p.v0); } else if (sev > 0) j.vida?.tranco?.(s, e, c);
     });
   }

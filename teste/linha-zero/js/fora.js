@@ -13,7 +13,7 @@ export const EXT = {
   onibus: PE,
   quadri: [{ q: [0, 1.06, .58], olho: [0, 1.78, .46], fora: [1.1, .5], pe: [0, .52, .40], aberto: .3, garupa: 1 }]
 };
-const FIRME = { janela: 11.5, pe: 10, pendura: 9, cima: 8 }, NOMES = { jipe: 'no jipe', caminhao: 'no caminhão', blindado: 'no blindado', seda: 'no carro', onibus: 'no ônibus', quadri: 'no quadriciclo' };
+const FIRME = { janela: 11.5, pe: 10, pendura: 9, cima: 8 }, NOMES = { jipe: 'no jipe', caminhao: 'no caminhão', blindado: 'no blindado', tanque: 'no tanque', seda: 'no carro', onibus: 'no ônibus', quadri: 'no quadriciclo' };
 export class Fora {
   constructor(j, B) { this.j = j; this.B = B; this.t = 0; }
   livre(c, i) { return !c.lanca && !c.gente?.[i] && !c.res?.[i]; }
