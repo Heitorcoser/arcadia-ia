@@ -3,7 +3,7 @@
 // Casa inteira continua no desenho em lote de sempre. Só a que levou dano ganha desenho e colisão próprios, por isso o resto do mapa não pesa mais.
 // Numa sala, quem abriu decide onde quebra e o que cai; os outros recebem só o lugar e o tamanho.
 import { T } from './motor.js'; import { lim, chega, acaso, dist } from './nucleo.js'; import { arvoreCaixas } from './colisao.js'; import { PLANTAS, CAM } from './predios.js';
-const r = (a = 1) => (acaso() * 2 - 1) * a, NF = 12, SEC = { predio: 4, escola: 3, mercado: 2, galpao: 2, celeiro: 2 }, ANDAR = { predio: [.5, 2.8, 5], escola: [.5, 3.3, 2] }, FORA = { abrigo: 1 };
+const r = (a = 1) => (acaso() * 2 - 1) * a, NF = 12, SEC = { predio: 4, escola: 3, mercado: 2, galpao: 2, celeiro: 2 }, ANDAR = { predio: [.5, 2.8, 5], escola: [.5, 3.3, 2] }, FORA = { abrigo: 1, bunker: 1 };
 // quanto dano cada pedaço aguenta mesmo sem perder parede (bomba no telhado), altura do entulho e miolo da parede
 const AGUENTA = { casa1: 6, casa2: 7.5, casa3: 5, predio: 9, mercado: 9, loja: 7, escola: 9, galpao: 10, celeiro: 7, garagem: 4, banheiro: .7, ponto: 1.6, torre: 3, silo: 4, posto: 8 }, MONTE = { predio: 3.3, escola: 1.9, casa1: .95, casa2: 1, casa3: .85, mercado: 1.2, loja: 1.1, galpao: 1, celeiro: .8, garagem: .7, banheiro: .3, ponto: .4, torre: .7, silo: .7, posto: .7 }, MIOLO = { predio: 22, escola: 8, galpao: 8, posto: 15, celeiro: 20, banheiro: 20, torre: 14, silo: 14, ponto: 15 };
 const DURA = { concreto: .84, metal: .9, tijolo: 1, telha: 1.35, madeira: 1.35, terra: .7 }, chao = (e, base) => e[7] == 2 && e[4] <= base + .06;

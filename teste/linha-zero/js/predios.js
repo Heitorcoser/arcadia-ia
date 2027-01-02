@@ -1,6 +1,6 @@
 // Plantas das construções: paredes com vãos, móveis, vidro, porta, escada, pontos de saque e caminhos. O estúdio transforma isto em malha pronta.
 // Cada planta fica em metros, frente para -z, chão em y=0.
-export const TAM = { casa1: [9, 7], casa2: [11, 8.5], casa3: [9, 7], predio: [44, 12], mercado: [24, 14], loja: [12, 9], escola: [36, 13], galpao: [34, 18], celeiro: [28, 11], garagem: [6, 6], banheiro: [1.4, 1.4], ponto: [4, 2], torre: [5, 5], silo: [6, 6], posto: [16, 13], abrigo: [4.4, 4.4] };
+export const TAM = { casa1: [9, 7], casa2: [11, 8.5], casa3: [9, 7], predio: [44, 12], mercado: [24, 14], loja: [12, 9], escola: [36, 13], galpao: [34, 18], celeiro: [28, 11], garagem: [6, 6], banheiro: [1.4, 1.4], ponto: [4, 2], torre: [5, 5], silo: [6, 6], posto: [16, 13], abrigo: [4.4, 4.4], bunker: [19.8, 13.9] };
 export const CAM = { folhas: 0, mato: 1, lama: 2, folhalama: 3, terra: 4, lavoura: 5, asfalto: 6, cascalho: 7, tijolo: 8, reboco: 9, azul: 10, tabua: 11, telha: 12, zinco: 13, ferrugem: 14, concreto: 15, assoalho: 16, azulejo: 17, papel: 18, linoleo: 19, madeira: 20, pano: 21, laje: 22, pedra: 23, escuro: 24, claro: 25 };
 const ESC = [2.4, 2.2, 2.4, 2.4, 2.2, 2.6, 3, 1.5, 1.6, 2.6, 2.4, 2.2, 2.4, 1.8, 1.4, 2.6, 1.8, 1.5, 1.6, 1.4, 1.5, .5, 2.8, 2.6, 1, 1];
 const DURO = { tijolo: 'tijolo', reboco: 'tijolo', azul: 'tijolo', concreto: 'concreto', laje: 'concreto', azulejo: 'tijolo', papel: 'tijolo', zinco: 'metal', ferrugem: 'metal', telha: 'telha', pano: 'pano', escuro: 'metal', claro: 'pano', terra: 'terra', lama: 'terra', folhas: 'terra' };

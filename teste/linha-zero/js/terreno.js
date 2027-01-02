@@ -63,7 +63,7 @@ o=vec4(nevoa(l,vP),1.);}`, this.U);
     const n0 = V * V, sa = e * 2.5 + .3; this.borda.forEach((b, i) => { const k = (n0 + i) * 4; A[k] = A[b * 4]; A[k + 1] = A[b * 4 + 1]; A[k + 2] = sa; A[k + 3] = A[b * 4 + 3]; for (let c = 0; c < 4; c++) Nn[k + c] = Nn[b * 4 + c]; }); g.attributes.aH.needsUpdate = g.attributes.aN.needsUpdate = true; q.lo = lo; q.hi = hi; q.pronto = 1; q.sujo = 0;
   }
   // perto de trincheira e toca o chão fica duas vezes mais fino, para a parede sair reta
-  cavado(x, z) { return this.m.mods.get((x + MEIO >> 4) * 1024 + (z + MEIO >> 4))?.some(q => q.t == 1); }
+  cavado(x, z) { return this.m.mods.get((x + MEIO >> 4) * 1024 + (z + MEIO >> 4))?.some(q => q.t >= 1); }
   suja(x, z, r) { for (const q of this.pool.values()) if (q.pronto && q.s <= 32 && x + r > q.x && x - r < q.x + q.s && z + r > q.z && z - r < q.z + q.s) q.sujo = 1; }
   quadro(cam, limite = 4) {
     const cx = cam.x, cz = cam.z, cy = cam.y, K = this.K = this.mo.Q.chao, F = this.mo.fr, bx = new T.Box3(); const S = this.vis; for (const q of S) q.g && (q.g.o.visible = false); S.length = 0; this.vez = (this.vez || 0) + 1; const pede = [];

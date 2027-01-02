@@ -11,6 +11,11 @@ export class Guerra {
   grupo(L, o) { L = L.filter(s => s && s.linha >= 0); if (!L.length) return null; const q = new Esquadra(this, L, o); for (const s of L) new Cerebro(this, s, q, o?.cb); this.E.push(q); return q; }
   pede(f) { this.fila.push(f); }
   depois(t, f) { this.dep.push({ t: this.t + t, f }); }
+  // em que bunker a pessoa está, e quanta luz há nela para quem olha. Dentro da terra só valem as lâmpadas
+  noBunker(e) { const B = this.j.bunker; if (!B || !this.j.mapa.naCova(e.x, e.z)) return null; if (e.tbk > this.t) return e.bk_; e.tbk = this.t + .35; return e.bk_ = B.em(e.x, (e.fp ? this.j.p.y : e.yv ?? e.y) + 1, e.z); }
+  claro(e, s, b = this.noBunker(e)) { const V = this.j.visao, l = b ? .1 + .62 * b.k : this.luz; if (!s || !V) return l; if (s.nv_ > .9) return V.usa(s) ? Math.max(l, e.fp && V.ir > .5 ? .9 : .6) : l * .35; return l; }
+  // quanto enxerga a própria mira
+  miraLuz(s) { return this.j.visao?.usa(s) ? Math.max(this.luz, .7) : s.nv_ > .9 ? .1 : this.luz; }
   quadro(dt) {
     const j = this.j, G = j.gente; if (!G || !dt) return; if (j.rede?.cli) return j.rede.guerra(dt); this.t += dt; this.paz -= dt; this.sup = Math.max(0, this.sup - dt * .7); this.nav.t = this.t; if ((this.ta -= dt) < 0) { this.ta = .4; this.vivos = new Set(G.L); this.A = [[], []]; for (const s of G.L) if (!s.fp && s.linha >= 0 && !(s.sd?.morto)) this.A[s.lado ? 1 : 0].push(s); const m = j.mo; this.luz = lim(1 - (m.noite || 0) * .72 - (m.chuva || 0) * .18 - (m.neb || 0) * .5, .13, 1); for (let i = this.E.length - 1; i >= 0; i--) { const e = this.E[i]; e.L = e.L.filter(s => this.vivos.has(s)); if (!e.L.length) this.E.splice(i, 1); } this.passos(); }
     for (let i = this.dep.length - 1; i >= 0; i--) if (this.dep[i].t <= this.t) this.dep.splice(i, 1)[0].f(); const t0 = performance.now(); let n = 0; while (this.fila.length && (n < 1 || performance.now() - t0 < .35)) { this.fila.shift()(); n++; }

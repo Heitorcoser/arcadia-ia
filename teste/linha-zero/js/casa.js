@@ -1,7 +1,7 @@
 // A casa por dentro: caminho pela porta, cômodo, escada e janela; janela e porta viram lugar de atirar e se esconder; o grupo ocupa, defende e invade.
 // O caminho de dentro já vem pronto da planta (pontos "nav" e ligações "lig"). Aqui ele é usado por quem luta.
 import { PI, lim, acaso, angulo, dist } from './nucleo.js';
-const FORA = /^(banheiro|torre|silo|abrigo|ponto|posto|garagem)$/, CABE = { predio: 9, escola: 9, mercado: 5, galpao: 5, celeiro: 4, loja: 4 };
+const FORA = /^(banheiro|torre|silo|abrigo|ponto|posto|garagem)$/, CABE = { predio: 9, escola: 9, mercado: 5, galpao: 5, celeiro: 4, loja: 4, bunker: 7 };
 export class Casas {
   constructor(G) { this.G = G; this.j = G.j; this.T = {}; this.i = 0; }
   // ---------- a planta como grafo ----------
@@ -17,7 +17,7 @@ export class Casas {
   w(b, x, z) { return [b.x + x * b.c + z * b.s, b.z - x * b.s + z * b.c]; }
   l(b, x, z) { const X = x - b.x, Z = z - b.z; return [X * b.c - Z * b.s, X * b.s + Z * b.c]; }
   // em que casa este ponto está
-  em(x, y, z) { for (const b of this.j.col.prediosPerto(x, z, .5)) { if (b.caiu || !this.g(b.t)) continue; const q = this.l(b, x, z), w = b.w / 2, p = b.p / 2; if (Math.abs(q[0]) < w - .1 && Math.abs(q[1]) < p - .1 && y > b.y - .6 && y < b.topo + .3) return b; } return null; }
+  em(x, y, z) { for (const b of this.j.col.prediosPerto(x, z, .5)) { if (b.caiu || !this.g(b.t)) continue; const q = this.l(b, x, z), w = b.w / 2, p = b.p / 2; if (Math.abs(q[0]) < w - .1 && Math.abs(q[1]) < p - .1 && y > b.y - (b.t == 'bunker' ? 3.6 : .6) && y < (b.t == 'bunker' ? b.y + (q[1] < -.9 && Math.abs(q[0]) < 4 ? .9 : Math.abs(q[0]) > 7.6 ? .6 : -.3) : b.topo + .3)) return b; } return null; }
   no(b, x, y, z, soDentro) { const g = this.g(b.t), q = this.l(b, x, z), Y = y - b.y; let M = 0, m = 1e9; g.n.forEach((n, i) => { if (!g.A[i].length || soDentro && n.t == 'fora') return; const d = Math.hypot(n.x - q[0], n.z - q[1]) + Math.abs(n.y - Y) * 4; if (d < m) { m = d; M = i; } }); return M; }
   // o jeito de chegar num ponto qualquer de dentro de uma casa: o cômodo dele e, por fim, ele. undefined = não é dentro
   ate(x, y, z, s) { const b = this.em(x, y + .3, z); if (!b) return undefined; const g = this.g(b.t), q = this.l(b, x, z), Y = y - b.y; let M = -1, m = 1e9; g.n.forEach((n, i) => { if (!g.A[i].length || n.t == 'fora' || Math.abs(n.y - Y) > 1.6 || !this.livre(b, i)) return; const w = this.w(b, n.x, n.z), d = Math.hypot(n.x - q[0], n.z - q[1]) + Math.abs(n.y - Y) * 3 + (s && !this.j.medico?.reto({ x: w[0], z: w[1], y }, x, z) ? 5 : 0); if (d < m) { m = d; M = i; } }); if (M < 0) { M = this.no(b, x, y, z, 1); } const w = this.w(b, g.n[M].x, g.n[M].z), l = dist(w[0], w[1], x, z), k = l > .9 ? (l - .75) / l : 0; return { b, i: M, p: [w[0] + (x - w[0]) * k, w[1] + (z - w[1]) * k, .35, null, y] }; }
@@ -63,7 +63,7 @@ export class Casas {
   // o grupo entra e cada um toma uma janela. ox, oz = o lugar que interessa vigiar
   // janelas boas para vigiar um ponto, uma para cada soldado
   janelas(b, ox, oz, n) { const g = this.g(b.t), l = this.l(b, ox, oz), P = g.P.filter(p => !p.por).map(p => { const ux = l[0] - p.x, uz = l[1] - p.z, d = Math.hypot(ux, uz) || 1; return [p, (ux * p.nx + uz * p.nz) / d + acaso() * .5 + (p.y > .8 ? p.y > 9 ? -.1 : .35 : 0)]; }).sort((a, c) => c[1] - a[1]); const L = []; for (const [p] of P) { if (L.some(q => q.p.i == p.i || Math.hypot(q.p.x - p.x, q.p.z - p.z) < 2.6 && q.p.y == p.y)) continue; const q = this.lugar(b, p); if (q) L.push({ p, q }); if (L.length >= n) break; } return L; }
-  ocupa(e, b, ox, oz, dur = 90) { if (!this.g(b.t) || b.caiu || e.casa || e.trin) return 0; const L = this.janelas(b, ox, oz, e.V.length + 1); if (!L.length) return 0; e.casa = { b, L, ate: this.G.t + dur, che: 0, x: ox, z: oz, t0: this.G.t }; e.pausa = 0; for (const s of e.L) if (s.cb) { s.cb.cs_ = null; s.cb.P = null; } this.G.fala(e.lider.cb, 'paracasa'); return 1; }
+  ocupa(e, b, ox, oz, dur = 90) { if (!this.g(b.t) || b.caiu || e.casa || e.trin) return 0; if (b.t == 'bunker') /* as seteiras olham para um lado só: é para lá que se vigia */ [ox, oz] = this.w(b, 0, -60), dur = Math.max(dur, 210); const L = this.janelas(b, ox, oz, e.V.length + 1); if (!L.length) return 0; e.casa = { b, L, ate: this.G.t + dur, che: 0, x: ox, z: oz, t0: this.G.t }; e.pausa = 0; for (const s of e.L) if (s.cb) { s.cb.cs_ = null; s.cb.P = null; } this.G.fala(e.lider.cb, 'paracasa'); return 1; }
   // chegou reforço: há janela para todos
   cabe(e) { const Q = e.casa; if (!Q) return; const L = this.janelas(Q.b, Q.x, Q.z, e.V.length + 1); for (const o of Q.L) if (o.de?.cb?.pode && e.V.includes(o.de)) { const i = L.findIndex(q => q.p === o.p); if (i >= 0) L[i] = o; else L.unshift(o); } if (L.length) Q.L = L; Q.ate = Math.max(Q.ate, this.G.t + 40); }
   larga(e) { if (!e.casa) return; e.casa = null; e.trilha.length = 0; e.pausa = .5; for (const s of e.L) if (s.cb) { s.cb.cs_ = null; s.s_ = 0; } }
